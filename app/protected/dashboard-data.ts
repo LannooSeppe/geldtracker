@@ -12,7 +12,7 @@ export async function getDashboardData() {
       .order("created_at");
         const { data: recentTransactions, error: historyError } = await supabase
       .from("transactions")
-      .select("id, account_id, type, amount_cents, description, category, transaction_date")
+      .select("id, account_id, type, amount_cents, description, category, transaction_date, receipt_items")
       .order("transaction_date", { ascending: false })
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
