@@ -1,7 +1,17 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 
-export async function getDashboardData() {
+export type TransactionFilters = {
+  accountId?: string;
+  type?: "income" | "expense" | "transfer";
+};
+
+const transactionsPerPage = 25;
+
+export async function getDashboardData(
+  filters: TransactionFilters = {},
+  requestedPage = 1,
+) {
   const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
   
@@ -10,13 +20,33 @@ export async function getDashboardData() {
       .from("accounts")
       .select("id, name, type, opening_balance_cents")
       .order("created_at");
-        const { data: recentTransactions, error: historyError } = await supabase
+    const accountId = accounts?.find((account) => account.id === filters.accountId)?.id;
+    const transactionQuery = supabase
       .from("transactions")
-      .select("id, account_id, type, amount_cents, description, category, transaction_date, receipt_items")
+      .select("id, account_id, type, amount_cents, description, category, transaction_date, receipt_items");
+
+    if (accountId) transactionQuery.eq("account_id", accountId);
+
+    if (filters.type === "transfer") {
+      transactionQuery.not("transfer_id", "is", null);
+    } else if (filters.type) {
+      transactionQuery.eq("type", filters.type).is("transfer_id", null);
+    }
+
+    const maxPage = Math.floor(2_147_483_647 / transactionsPerPage);
+    const page =
+      Number.isSafeInteger(requestedPage) && requestedPage >= 1 && requestedPage <= maxPage
+        ? requestedPage
+        : 1;
+    const offset = (page - 1) * transactionsPerPage;
+    const { data: transactionRows, error: historyError } = await transactionQuery
       .order("transaction_date", { ascending: false })
       .order("created_at", { ascending: false })
       .order("id", { ascending: false })
-      .limit(25);
+      .range(offset, offset + transactionsPerPage);
+
+    const recentTransactions = transactionRows?.slice(0, transactionsPerPage) ?? null;
+    const hasNextTransactionPage = (transactionRows?.length ?? 0) > transactionsPerPage;
   
     const accountNames = new Map(
       accounts?.map((account) => [account.id, account.name]),
@@ -90,6 +120,9 @@ export async function getDashboardData() {
             error,
             recentTransactions,
             historyError,
+            transactionFilters: { accountId, type: filters.type },
+            transactionPage: page,
+            hasNextTransactionPage,
             accountNames,
             changes,
             monthlyIncome,

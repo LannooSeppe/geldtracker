@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { z } from "zod";
+import type { TransactionFilters } from "./dashboard-data";
 
 const receiptItemSchema = z.object({
   name: z.string().trim().min(1),
@@ -21,6 +23,9 @@ type RecentTransactionsProps = {
   recentTransactions: RecentTransaction[] | null;
   accountNames: Map<string, string>;
   historyError: boolean;
+  filters: TransactionFilters;
+  page: number;
+  hasNextPage: boolean;
 };
 
 const euro = new Intl.NumberFormat("nl-BE", {
@@ -37,10 +42,62 @@ export function RecentTransactions({
   recentTransactions,
   accountNames,
   historyError,
+  filters,
+  page,
+  hasNextPage,
 }: RecentTransactionsProps) {
+  const hasFilters = Boolean(filters.accountId || filters.type);
+  const fieldClass = "mt-1 block w-full rounded border bg-background p-2";
+  const pageLinkClass = "rounded border px-3 py-2 text-sm font-medium";
+
+  function pageHref(targetPage: number) {
+    const params = new URLSearchParams();
+    if (filters.accountId) params.set("account", filters.accountId);
+    if (filters.type) params.set("type", filters.type);
+    if (targetPage > 1) params.set("page", String(targetPage));
+
+    const query = params.toString();
+    return query
+      ? "/protected?" + query + "#recente-transacties"
+      : "/protected#recente-transacties";
+  }
+
   return (
-    <section className="space-y-3">
+    <section id="recente-transacties" className="space-y-3">
       <h2 className="text-xl font-semibold">Recente transacties</h2>
+
+      <form
+        action="/protected#recente-transacties"
+        method="get"
+        className="flex flex-wrap items-end gap-3"
+      >
+        <label className="min-w-32 flex-1 text-sm">
+          Rekening
+          <select name="account" defaultValue={filters.accountId ?? ""} className={fieldClass}>
+            <option value="">Alle rekeningen</option>
+            {Array.from(accountNames, ([id, name]) => (
+              <option key={id} value={id}>{name}</option>
+            ))}
+          </select>
+        </label>
+        <label className="min-w-32 flex-1 text-sm">
+          Type
+          <select name="type" defaultValue={filters.type ?? ""} className={fieldClass}>
+            <option value="">Alle types</option>
+            <option value="income">Inkomsten</option>
+            <option value="expense">Uitgaven</option>
+            <option value="transfer">Overschrijvingen</option>
+          </select>
+        </label>
+        <button type="submit" className="rounded border px-3 py-2 text-sm font-medium">
+          Filteren
+        </button>
+        {hasFilters && (
+          <Link href="/protected#recente-transacties" className="py-2 text-sm underline">
+            Wissen
+          </Link>
+        )}
+      </form>
 
       {historyError ? (
         <p role="alert">Je transacties konden niet worden geladen.</p>
@@ -115,7 +172,33 @@ export function RecentTransactions({
           })}
         </ul>
       ) : (
-        <p>Je hebt nog geen transacties geboekt.</p>
+        <p>
+          {page > 1
+            ? "Geen transacties op deze pagina."
+            : hasFilters
+              ? "Geen transacties gevonden voor deze filters."
+              : "Je hebt nog geen transacties geboekt."}
+        </p>
+      )}
+      {!historyError && (page > 1 || hasNextPage) && (
+        <nav aria-label="Pagina’s met transacties" className="flex flex-wrap items-center gap-3">
+          {page > 1 && (
+            <Link href={pageHref(page - 1)} prefetch={false} className={pageLinkClass}>
+              Vorige
+            </Link>
+          )}
+          <span className="text-sm text-muted-foreground">Pagina {page}</span>
+          {hasNextPage && (
+            <Link href={pageHref(page + 1)} prefetch={false} className={pageLinkClass}>
+              Volgende
+            </Link>
+          )}
+          {page > 2 && !recentTransactions?.length && (
+            <Link href={pageHref(1)} prefetch={false} className={pageLinkClass}>
+              Naar pagina 1
+            </Link>
+          )}
+        </nav>
       )}
     </section>
   );

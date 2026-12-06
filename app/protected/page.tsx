@@ -8,7 +8,12 @@ import { TransactionForm } from "./transaction-form";
 import { TransferForm } from "./transfer-form";
 
 type ProtectedPageProps = {
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{
+    status?: string;
+    account?: string | string[];
+    type?: string | string[];
+    page?: string | string[];
+  }>;
 };
 
 export default function ProtectedPage({ searchParams }: ProtectedPageProps) {
@@ -20,12 +25,20 @@ export default function ProtectedPage({ searchParams }: ProtectedPageProps) {
 }
 
 async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
-  const { status } = await searchParams;
+  const { status, account, type, page } = await searchParams;
+  const requestedPage = typeof page === "string" && /^\d+$/.test(page) ? Number(page) : 1;
+  const transactionType =
+    type === "income" || type === "expense" || type === "transfer"
+      ? type
+      : undefined;
   const {
     accounts,
     error,
     recentTransactions,
     historyError,
+    transactionFilters,
+    transactionPage,
+    hasNextTransactionPage,
     accountNames,
     changes,
     monthlyIncome,
@@ -34,7 +47,13 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
     savingsGoalCents,
     savingsAccountIds,
     balanceError,
-  } = await getDashboardData();
+  } = await getDashboardData(
+    {
+      accountId: typeof account === "string" ? account : undefined,
+      type: transactionType,
+    },
+    requestedPage,
+  );
   
 
   return (
@@ -69,6 +88,9 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
         recentTransactions={recentTransactions}
         accountNames={accountNames}
         historyError={Boolean(historyError)}
+        filters={transactionFilters}
+        page={transactionPage}
+        hasNextPage={hasNextTransactionPage}
       />
     </main>
   );
