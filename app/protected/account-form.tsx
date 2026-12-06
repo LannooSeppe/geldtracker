@@ -1,4 +1,4 @@
-import { addAccount } from "./actions";
+import { addAccount } from "./actions/account";
 
 export function AccountForm({ status }: { status?: string }) {
   const fieldClass = "mt-1 block w-full rounded border bg-background p-2";

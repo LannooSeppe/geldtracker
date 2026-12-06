@@ -1,0 +1,63 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { parseAmountCents } from "./parse-amount-cents";
+import { requireUser } from "./require-user";
+
+const transactionDate = z.iso.date().refine((date) => !date.startsWith("0000"));
+
+export async function updateTransaction(id: string, formData: FormData) {
+  const { supabase, user } = await requireUser();
+  const editPath = "/protected/transactions/" + encodeURIComponent(id) + "/edit";
+  const accountId = String(formData.get("account_id") ?? "");
+  const type = formData.get("type");
+  const description = String(formData.get("description") ?? "").trim();
+  const category = String(formData.get("category") ?? "").trim();
+  const date = transactionDate.safeParse(formData.get("date"));
+  const cents = parseAmountCents(formData.get("amount"), { allowNegative: false });
+
+  if (
+    !accountId ||
+    (type !== "expense" && type !== "income") ||
+    !description ||
+    !category ||
+    !date.success ||
+    cents === null ||
+    cents <= 0
+  ) {
+    redirect(editPath + "?status=invalid");
+  }
+
+  const { data: account, error: accountError } = await supabase
+    .from("accounts")
+    .select("id")
+    .eq("id", accountId)
+    .maybeSingle();
+
+  if (accountError) redirect(editPath + "?status=failed");
+  if (!account) redirect(editPath + "?status=invalid");
+
+  const { data, error } = await supabase
+    .from("transactions")
+    .update({
+      account_id: account.id,
+      type,
+      description,
+      category,
+      transaction_date: date.data,
+      amount_cents: cents,
+    })
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .is("transfer_id", null)
+    .select("id")
+    .maybeSingle();
+
+  if (error) redirect(editPath + "?status=failed");
+  if (!data) redirect("/protected?status=transaction-unavailable#recente-transacties");
+
+  revalidatePath("/protected");
+  redirect("/protected?status=transaction-updated#recente-transacties");
+}

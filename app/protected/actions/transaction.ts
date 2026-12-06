@@ -2,43 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
 import { z } from "zod";
-
-export async function addAccount(formData: FormData) {
-
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user) redirect("/auth/login");
-
-  const name = String(formData.get("name") ?? "").trim();
-  const type = formData.get("type");
-  const balance = String(formData.get("balance") ?? "").trim();
-
-  // Accepteert bijvoorbeeld 1500, 1500,50 en -25,50.
-  const amount = /^(-?)(\d{1,12})(?:[,.](\d{1,2}))?$/.exec(balance);
-
-  if (!name || (type !== "checking" && type !== "savings") || !amount) {
-    redirect("/protected?status=invalid");
-  }
-
-  const [, sign, euros, cents = ""] = amount;
-  const openingBalanceCents =
-    (Number(euros) * 100 + Number(cents.padEnd(2, "0"))) *
-    (sign === "-" ? -1 : 1);
-
-  const { error } = await supabase.from("accounts").insert({
-    name,
-    type,
-    opening_balance_cents: openingBalanceCents,
-  });
-
-  if (error) redirect("/protected?status=failed");
-
-  revalidatePath("/protected");
-  redirect("/protected?status=added");
-}
+import { parseAmountCents } from "./parse-amount-cents";
+import { requireUser } from "./require-user";
 
 const purchaseItemsSchema = z.array(
   z.object({
@@ -71,20 +37,16 @@ function parsePurchaseItems(value: FormDataEntryValue | null) {
 }
 
 export async function addTransaction(formData: FormData) {
-
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user) redirect("/auth/login");
+  const { supabase, user } = await requireUser();
 
   const accountId = String(formData.get("account_id") ?? "");
   const type = formData.get("type");
   const description = String(formData.get("description") ?? "").trim();
   const category = String(formData.get("category") ?? "").trim();
   const date = String(formData.get("date") ?? "");
-  const amount = /^(\d{1,12})(?:[,.](\d{1,2}))?$/.exec(
-    String(formData.get("amount") ?? "").trim(),
-  );
+  const cents = parseAmountCents(formData.get("amount"), {
+    allowNegative: false,
+  });
 
   if (
     !accountId ||
@@ -92,14 +54,11 @@ export async function addTransaction(formData: FormData) {
     !description ||
     !category ||
     !date ||
-    !amount
+    cents === null ||
+    cents <= 0
   ) {
     redirect("/protected?status=transaction-invalid");
   }
-
-  const cents = Number(amount[1]) * 100 + Number((amount[2] ?? "").padEnd(2, "0"));
-
-  if (cents === 0) redirect("/protected?status=transaction-invalid");
 
   const receipts = formData
     .getAll("receipt")
@@ -109,7 +68,7 @@ export async function addTransaction(formData: FormData) {
     redirect("/protected?status=receipt-multiple");
   }
 
-    const merchant = String(formData.get("merchant") ?? "").trim();
+  const merchant = String(formData.get("merchant") ?? "").trim();
   const receiptItems = parsePurchaseItems(formData.get("receipt_items"));
 
   if (merchant.length > 200 || receiptItems === null) {
@@ -164,39 +123,3 @@ export async function addTransaction(formData: FormData) {
   revalidatePath("/protected");
   redirect("/protected?status=transaction-added");
 }
-
-export async function addTransfer(formData: FormData) {
-
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user) redirect("/auth/login");
-
-  const fromAccount = String(formData.get("from_account") ?? "");
-  const toAccount = String(formData.get("to_account") ?? "");
-  const date = String(formData.get("date") ?? "");
-  const amount = /^(\d{1,12})(?:[,.](\d{1,2}))?$/.exec(
-    String(formData.get("amount") ?? "").trim(),
-  );
-
-  if (!fromAccount || !toAccount || fromAccount === toAccount || !date || !amount) {
-    redirect("/protected?status=transfer-invalid");
-  }
-
-  const cents = Number(amount[1]) * 100 + Number((amount[2] ?? "").padEnd(2, "0"));
-
-  if (cents === 0) redirect("/protected?status=transfer-invalid");
-
-  const { error } = await supabase.rpc("transfer_between_accounts", {
-    p_from_account: fromAccount,
-    p_to_account: toAccount,
-    p_amount_cents: cents,
-    p_date: date,
-  });
-
-  if (error) redirect("/protected?status=transfer-failed");
-
-  revalidatePath("/protected");
-  redirect("/protected?status=transfer-added");
-}
-
