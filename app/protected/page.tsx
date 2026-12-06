@@ -1,10 +1,12 @@
 import { Suspense } from "react";
+import { parseTransactionFilters } from "./transaction-history";
 import { AccountForm } from "./account-form";
 import { AccountList } from "./account-list";
 import { getDashboardData } from "./dashboard-data";
 import { MonthSummary } from "./month-summary";
 import { RecentTransactions } from "./recent-transactions";
 import { TransactionForm } from "./transaction-form";
+import { parseTransactionHistoryOptions } from "./transaction-history-options";
 import { TransferForm } from "./transfer-form";
 
 type ProtectedPageProps = {
@@ -13,6 +15,14 @@ type ProtectedPageProps = {
     account?: string | string[];
     type?: string | string[];
     page?: string | string[];
+    from?: string | string[];
+    to?: string | string[];
+    q?: string | string[];
+    category?: string | string[];
+    receiptCategory?: string | string[];
+    sort?: string | string[];
+    size?: string | string[];
+    month?: string | string[];
   }>;
 };
 
@@ -25,34 +35,42 @@ export default function ProtectedPage({ searchParams }: ProtectedPageProps) {
 }
 
 async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
-  const { status, account, type, page } = await searchParams;
+  const params = await searchParams;
+  const { status, page, sort, size, month: requestedMonth, ...historyFilters } = params;
+  const historyParams = new URLSearchParams();
+  for (const [name, value] of Object.entries({ ...historyFilters, page, sort, size })) {
+    if (typeof value === "string" && value) historyParams.set(name, value);
+  }
+  const historyOptions = parseTransactionHistoryOptions(sort, size);
   const requestedPage = typeof page === "string" && /^\d+$/.test(page) ? Number(page) : 1;
-  const transactionType =
-    type === "income" || type === "expense" || type === "transfer"
-      ? type
-      : undefined;
   const {
     accounts,
     error,
     recentTransactions,
     historyError,
     transactionFilters,
+    dateRangeError,
     transactionPage,
     hasNextTransactionPage,
+    matchingTransactionCount,
     accountNames,
     changes,
     monthlyIncome,
     monthlyExpenses,
+    monthlyExpenseCategories,
+    transactionCategories,
+    receiptCategories,
+    currentMonth,
+    month,
     monthlySavings,
     savingsGoalCents,
     savingsAccountIds,
     balanceError,
   } = await getDashboardData(
-    {
-      accountId: typeof account === "string" ? account : undefined,
-      type: transactionType,
-    },
+    parseTransactionFilters(params),
     requestedPage,
+    historyOptions,
+    typeof requestedMonth === "string" ? requestedMonth : undefined,
   );
   
 
@@ -63,6 +81,10 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
       <MonthSummary
         income={monthlyIncome}
         expenses={monthlyExpenses}
+        expenseCategories={monthlyExpenseCategories}
+        month={month}
+        currentMonth={currentMonth}
+        historyParams={historyParams}
         savings={monthlySavings}
         savingsGoal={savingsGoalCents}
         hasSavingsAccount={savingsAccountIds.size > 0}
@@ -78,7 +100,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
 
       <AccountForm status={status} />
       {accounts && accounts.length > 0 && (
-        <TransactionForm accounts={accounts} status={status} />
+        <TransactionForm accounts={accounts} categories={transactionCategories} status={status} />
       )}
       {accounts && accounts.length >= 2 && (
         <TransferForm accounts={accounts} status={status} />
@@ -89,8 +111,15 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
         accountNames={accountNames}
         historyError={Boolean(historyError)}
         filters={transactionFilters}
+        dateRangeError={dateRangeError}
         page={transactionPage}
         hasNextPage={hasNextTransactionPage}
+        options={historyOptions}
+        matchingCount={matchingTransactionCount}
+        summaryMonth={month === currentMonth ? undefined : month}
+        categories={transactionCategories}
+        receiptCategories={receiptCategories}
+        status={status}
       />
     </main>
   );

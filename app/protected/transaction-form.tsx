@@ -1,56 +1,19 @@
 import { addTransaction } from "./actions/transaction";
 import { ReceiptScan } from "./receipt-scan";
+import { TransactionFields } from "./transaction-fields";
 
 type TransactionFormProps = {
   accounts: { id: string; name: string }[];
+  categories: string[];
   status?: string;
 };
 
-export function TransactionForm({ accounts, status }: TransactionFormProps) {
-  const fieldClass = "mt-1 block w-full rounded border bg-background p-2";
-
+export function TransactionForm({ accounts, categories, status }: TransactionFormProps) {
   return (
     <form action={addTransaction} className="space-y-4 rounded-lg border p-4">
       <h2 className="text-xl font-semibold">Transactie toevoegen</h2>
 
-      <label className="block">
-        Rekening
-        <select name="account_id" className={fieldClass}>
-          {accounts.map((account) => (
-            <option key={account.id} value={account.id}>
-              {account.name}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <label className="block">
-        Type
-        <select name="type" className={fieldClass}>
-          <option value="expense">Uitgave</option>
-          <option value="income">Inkomst</option>
-        </select>
-      </label>
-
-      <label className="block">
-        Bedrag in euro
-        <input name="amount" inputMode="decimal" placeholder="6,50" required className={fieldClass} />
-      </label>
-
-      <label className="block">
-        Omschrijving
-        <input name="description" placeholder="Bijv. lunch" required className={fieldClass} />
-      </label>
-
-      <label className="block">
-        Label
-        <input name="category" placeholder="Bijv. eten & drinken" required className={fieldClass} />
-      </label>
-
-      <label className="block">
-        Datum
-        <input type="date" name="date" required className={fieldClass} />
-      </label>
+      <TransactionFields accounts={accounts} categories={categories} />
 
       <ReceiptScan />
       {status === "receipt-items-invalid" && (

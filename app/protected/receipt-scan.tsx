@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { suggestReceiptCategory } from "./receipt-categories";
 import { ReceiptInput } from "./receipt-input";
 
 type ScannedReceipt = {
@@ -44,6 +45,7 @@ function fillInput(
 
 export function ReceiptScan() {
   const [items, setItems] = useState<EditableItem[]>([]);
+  const lastSuggestedCategory = useRef("");
   const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -91,7 +93,15 @@ export function ReceiptScan() {
         fillInput(form, "amount", formatCents(receipt.totalCents));
       }
 
-      fillInput(form, "category", "Boodschappen", true);
+      const categoryInput = form.elements.namedItem("category");
+      if (
+        categoryInput instanceof HTMLInputElement &&
+        (!categoryInput.value.trim() || categoryInput.value === lastSuggestedCategory.current)
+      ) {
+        const category = suggestReceiptCategory(receipt.items);
+        categoryInput.value = category;
+        lastSuggestedCategory.current = category;
+      }
 
       setItems(
         receipt.items.map((item) => ({
