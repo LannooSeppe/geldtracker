@@ -1,4 +1,4 @@
-import { addTransaction } from "./actions";
+import { addTransaction } from "./actions/transaction";
 import { ReceiptScan } from "./receipt-scan";
 
 type TransactionFormProps = {

@@ -1,4 +1,4 @@
-import { addTransfer } from "./actions";
+import { addTransfer } from "./actions/transfer";
 
 type TransferFormProps = {
   accounts: { id: string; name: string }[];
