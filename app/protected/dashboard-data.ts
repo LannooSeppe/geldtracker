@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { getMonthlyTargets, getSummaryPeriod } from "./monthly-targets";
+import { shiftMonth } from "./monthly-calendar";
+import type { PreviousMonth } from "./month-comparison";
 import { allocateExpenseCategories, type ExpenseCategoryTotals } from "./expense-breakdown";
 import {
   defaultTransactionHistoryOptions,
@@ -91,6 +93,12 @@ export async function getDashboardData(
     const changes = new Map<string, number>();
     const { currentMonth, month } = getSummaryPeriod(requestedMonth);
     const targets = getMonthlyTargets(supabase, user.id, month);
+    const previous: PreviousMonth | null = month > "0001-01" ? {
+      month: shiftMonth(month, -1),
+      income: 0,
+      expenses: 0,
+      categoryExpenses: new Map(),
+    } : null;
   
     let monthlyIncome = 0;
     let monthlyExpenses = 0;
@@ -129,10 +137,8 @@ export async function getDashboardData(
               }
             }
           }
-                  if (
-            transaction.transfer_id === null &&
-            transaction.transaction_date.slice(0, 7) === month
-          ) {
+          const transactionMonth = transaction.transaction_date.slice(0, 7);
+          if (transaction.transfer_id === null && transactionMonth === month) {
             if (transaction.type === "income") {
               monthlyIncome += transaction.amount_cents;
             } else {
@@ -148,6 +154,21 @@ export async function getDashboardData(
                 };
                 totals[allocation.source] += allocation.amountCents;
                 monthlyExpenseCategories.set(allocation.category, totals);
+              }
+            }
+          }
+          if (previous && transaction.transfer_id === null && transactionMonth === previous.month) {
+            if (transaction.type === "income") {
+              previous.income += transaction.amount_cents;
+            } else {
+              previous.expenses += transaction.amount_cents;
+              for (const allocation of allocateExpenseCategories(
+                transaction.amount_cents,
+                category,
+                transaction.receipt_items,
+              )) {
+                const previousAmount = previous.categoryExpenses.get(allocation.category) ?? 0;
+                previous.categoryExpenses.set(allocation.category, previousAmount + allocation.amountCents);
               }
             }
           }
@@ -186,6 +207,7 @@ export async function getDashboardData(
             monthlyIncome,
             monthlyExpenses,
             monthlyExpenseCategories,
+            previous,
             transactionCategories: [...transactionCategories].sort((a, b) => a.localeCompare(b, "nl-BE")),
             receiptCategories: [...receiptCategories].sort((a, b) => a.localeCompare(b, "nl-BE")),
             currentMonth,

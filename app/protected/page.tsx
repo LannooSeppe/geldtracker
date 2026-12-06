@@ -58,6 +58,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
     monthlyIncome,
     monthlyExpenses,
     monthlyExpenseCategories,
+    previous,
     transactionCategories,
     receiptCategories,
     currentMonth,
@@ -84,6 +85,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
         income={monthlyIncome}
         expenses={monthlyExpenses}
         expenseCategories={monthlyExpenseCategories}
+        previous={previous}
         month={month}
         currentMonth={currentMonth}
         historyParams={historyParams}

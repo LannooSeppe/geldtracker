@@ -1,18 +1,13 @@
 import type { createClient } from "@/lib/supabase/server";
+import { brusselsDate, isCalendarMonth } from "./monthly-calendar";
 
 export const defaultSavingsGoalCents = 50_000;
 
 export function getSummaryPeriod(requestedMonth: unknown) {
-  const currentMonth = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Europe/Brussels",
-    year: "numeric",
-    month: "2-digit",
-  }).format(new Date());
+  const currentMonth = brusselsDate().slice(0, 7);
 
   const month =
-    typeof requestedMonth === "string" &&
-    /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth) &&
-    requestedMonth <= currentMonth
+    isCalendarMonth(requestedMonth) && requestedMonth <= currentMonth
       ? requestedMonth
       : currentMonth;
 
