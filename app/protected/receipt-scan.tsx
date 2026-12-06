@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { suggestReceiptCategory } from "./receipt-categories";
+import { formatReceiptCents, ReceiptItemFields, type EditableReceiptItem } from "./receipt-items-editor";
 import { ReceiptInput } from "./receipt-input";
 
 type ScannedReceipt = {
@@ -17,19 +18,7 @@ type ScannedReceipt = {
   }[];
 };
 
-type EditableItem = {
-  id: string;
-  name: string;
-  category: string;
-  quantity: string;
-  amount: string;
-};
-
 const fieldClass = "block w-full rounded border bg-background p-2";
-
-function formatCents(cents: number) {
-  return (cents / 100).toFixed(2).replace(".", ",");
-}
 
 function fillInput(
   form: HTMLFormElement,
@@ -44,7 +33,7 @@ function fillInput(
 }
 
 export function ReceiptScan() {
-  const [items, setItems] = useState<EditableItem[]>([]);
+  const [items, setItems] = useState<EditableReceiptItem[]>([]);
   const lastSuggestedCategory = useRef("");
   const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState("");
@@ -90,7 +79,7 @@ export function ReceiptScan() {
         fillInput(form, "date", receipt.date);
       }
       if (receipt.currency === "EUR" && receipt.totalCents !== null) {
-        fillInput(form, "amount", formatCents(receipt.totalCents));
+        fillInput(form, "amount", formatReceiptCents(receipt.totalCents));
       }
 
       const categoryInput = form.elements.namedItem("category");
@@ -111,7 +100,7 @@ export function ReceiptScan() {
           quantity: item.quantity === null ? "" : String(item.quantity),
           amount:
             receipt.currency === "EUR" && item.lineTotalCents !== null
-              ? formatCents(item.lineTotalCents)
+              ? formatReceiptCents(item.lineTotalCents)
               : "",
         })),
       );
@@ -126,12 +115,6 @@ export function ReceiptScan() {
     } finally {
       setScanning(false);
     }
-  }
-
-  function updateItem(id: string, field: keyof Omit<EditableItem, "id">, value: string) {
-    setItems((current) =>
-      current.map((item) => (item.id === id ? { ...item, [field]: value } : item)),
-    );
   }
 
   return (
@@ -164,76 +147,7 @@ export function ReceiptScan() {
         Originele foto bewaren
       </label>
 
-      {items.map((item, index) => (
-        <fieldset key={item.id} className="space-y-2 rounded border p-3">
-          <legend>Aankoopregel {index + 1}</legend>
-
-          <label className="block">
-            Product
-            <input
-              value={item.name}
-              onChange={(event) => updateItem(item.id, "name", event.target.value)}
-              maxLength={200}
-              required
-              className={fieldClass}
-            />
-          </label>
-
-          <label className="block">
-            Label
-            <input
-              value={item.category}
-              onChange={(event) => updateItem(item.id, "category", event.target.value)}
-              maxLength={100}
-              required
-              className={fieldClass}
-            />
-          </label>
-
-          <label className="block">
-            Aantal
-            <input
-              value={item.quantity}
-              onChange={(event) => updateItem(item.id, "quantity", event.target.value)}
-              inputMode="decimal"
-              className={fieldClass}
-            />
-          </label>
-
-          <label className="block">
-            Regelbedrag in euro
-            <input
-              value={item.amount}
-              onChange={(event) => updateItem(item.id, "amount", event.target.value)}
-              inputMode="decimal"
-              className={fieldClass}
-            />
-          </label>
-
-          <button
-            type="button"
-            onClick={() => setItems((current) => current.filter((entry) => entry.id !== item.id))}
-            className="underline"
-          >
-            Verwijder aankoopregel
-          </button>
-        </fieldset>
-      ))}
-
-      <button
-        type="button"
-        onClick={() =>
-          setItems((current) => [
-            ...current,
-            { id: crypto.randomUUID(), name: "", category: "", quantity: "", amount: "" },
-          ])
-        }
-        className="rounded border px-3 py-2"
-      >
-        Aankoopregel toevoegen
-      </button>
-
-      <input type="hidden" name="receipt_items" value={JSON.stringify(items)} />
+      <ReceiptItemFields items={items} setItems={setItems} />
     </fieldset>
   );
 }

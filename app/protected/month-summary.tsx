@@ -1,9 +1,10 @@
 import Link from "next/link";
+import type { ExpenseCategoryTotals } from "./expense-breakdown";
 
 type MonthSummaryProps = {
   income: number;
   expenses: number;
-  expenseCategories: Map<string | null, number>;
+  expenseCategories: Map<string | null, ExpenseCategoryTotals>;
   month: string;
   currentMonth: string;
   historyParams: URLSearchParams;
@@ -30,7 +31,10 @@ function shiftMonth(month: string, offset: number) {
   return date.toISOString().slice(0, 7);
 }
 
-function monthlyExpensesHref(month: string, category?: string) {
+function monthlyExpensesHref(
+  month: string,
+  filters: { category?: string; receiptCategory?: string } = {},
+) {
   const firstDay = month + "-01";
   const lastDay = monthDate(month);
   lastDay.setUTCMonth(lastDay.getUTCMonth() + 1, 0);
@@ -41,7 +45,8 @@ function monthlyExpensesHref(month: string, category?: string) {
     to: lastDay.toISOString().slice(0, 10),
     month,
   });
-  if (category) params.set("category", category);
+  if (filters.category) params.set("category", filters.category);
+  if (filters.receiptCategory) params.set("receiptCategory", filters.receiptCategory);
   return "/protected?" + params.toString() + "#recente-transacties";
 }
 
@@ -150,33 +155,50 @@ export function MonthSummary({
           </div>
           <ul className="divide-y">
             {Array.from(expenseCategories)
-              .sort(([labelA, amountA], [labelB, amountB]) =>
-                amountB - amountA || (labelA ?? "").localeCompare(labelB ?? "", "nl-BE"),
+              .map(([category, { bookedCents, receiptCents }]) => ({
+                category,
+                bookedCents,
+                receiptCents,
+                amount: bookedCents + receiptCents,
+              }))
+              .sort((a, b) =>
+                b.amount - a.amount || (a.category ?? "").localeCompare(b.category ?? "", "nl-BE"),
               )
-              .map(([category, amount]) => (
-                <li
-                  key={category ?? ""}
-                  className="flex items-start justify-between gap-3 py-2 text-sm"
-                >
-                  {category ? (
-                    <Link
-                      href={monthlyExpensesHref(month, category)}
-                      prefetch={false}
-                      className="min-w-0 break-words underline"
-                    >
-                      {category}
-                    </Link>
-                  ) : (
-                    <span>Zonder categorie</span>
-                  )}
-                  <div className="shrink-0 text-right tabular-nums">
-                    {euro.format(amount / 100)}
-                    <span className="ml-2 text-muted-foreground">
-                      {percent.format(amount / expenses)}
-                    </span>
-                  </div>
-                </li>
-              ))}
+              .map(({ category, bookedCents, receiptCents, amount }) => {
+                const bookedHref = category ? monthlyExpensesHref(month, { category }) : null;
+                const receiptHref = category && receiptCents !== 0
+                  ? monthlyExpensesHref(month, { receiptCategory: category })
+                  : null;
+                const categoryHref = bookedCents === 0 && receiptHref ? receiptHref : bookedHref;
+
+                return (
+                  <li
+                    key={category ?? ""}
+                    className="flex items-start justify-between gap-3 py-2 text-sm"
+                  >
+                    <div className="min-w-0 break-words">
+                      {categoryHref ? (
+                        <Link href={categoryHref} prefetch={false} className="underline">
+                          {category}
+                        </Link>
+                      ) : (
+                        <span>Zonder categorie</span>
+                      )}
+                      {receiptHref && bookedCents !== 0 && (
+                        <Link href={receiptHref} prefetch={false} className="ml-2 text-xs underline">
+                          Bekijk bonnen met dit label
+                        </Link>
+                      )}
+                    </div>
+                    <div className="shrink-0 text-right tabular-nums">
+                      {euro.format(amount / 100)}
+                      <span className="ml-2 text-muted-foreground">
+                        {percent.format(amount / expenses)}
+                      </span>
+                    </div>
+                  </li>
+                );
+              })}
           </ul>
         </div>
       )}

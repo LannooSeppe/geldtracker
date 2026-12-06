@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { allocateExpenseCategories, type ExpenseCategoryTotals } from "./expense-breakdown";
 import {
   defaultTransactionHistoryOptions,
   type TransactionHistoryOptions,
@@ -51,8 +52,33 @@ export async function getDashboardData(
           "exact",
         ).range(offset, offset + transactionsPerPage);
 
-    const recentTransactions = transactionRows?.slice(0, transactionsPerPage) ?? null;
+    const visibleTransactions = transactionRows?.slice(0, transactionsPerPage) ?? null;
     const historyError = offset > 0 && transactionStatus === 416 ? null : transactionError;
+    if (historyError) {
+      console.error("Recente transacties laden", {
+        code: historyError.code,
+        status: transactionStatus,
+      });
+    }
+
+    const photoTransactionIds = new Set<string>();
+    if (visibleTransactions?.length) {
+      const { data: transactionsWithPhotos } = await supabase
+        .from("transactions")
+        .select("id")
+        .eq("user_id", user.id)
+        .in("id", visibleTransactions.map((transaction) => transaction.id))
+        .not("receipt_path", "is", null);
+
+      for (const transaction of transactionsWithPhotos ?? []) {
+        photoTransactionIds.add(transaction.id);
+      }
+    }
+
+    const recentTransactions = visibleTransactions?.map((transaction) => ({
+      ...transaction,
+      hasReceiptPhoto: photoTransactionIds.has(transaction.id),
+    })) ?? null;
     const hasNextTransactionPage = matchingTransactionCount === null
       ? (transactionRows?.length ?? 0) > transactionsPerPage
       : offset + transactionsPerPage < matchingTransactionCount;
@@ -77,7 +103,7 @@ export async function getDashboardData(
   
     let monthlyIncome = 0;
     let monthlyExpenses = 0;
-    const monthlyExpenseCategories = new Map<string | null, number>();
+    const monthlyExpenseCategories = new Map<string | null, ExpenseCategoryTotals>();
     const transactionCategories = new Set<string>();
     const receiptCategories = new Set<string>();
       const savingsGoalCents = 50_000;
@@ -121,8 +147,18 @@ export async function getDashboardData(
               monthlyIncome += transaction.amount_cents;
             } else {
               monthlyExpenses += transaction.amount_cents;
-              const previous = monthlyExpenseCategories.get(category) ?? 0;
-              monthlyExpenseCategories.set(category, previous + transaction.amount_cents);
+              for (const allocation of allocateExpenseCategories(
+                transaction.amount_cents,
+                category,
+                transaction.receipt_items,
+              )) {
+                const totals = monthlyExpenseCategories.get(allocation.category) ?? {
+                  bookedCents: 0,
+                  receiptCents: 0,
+                };
+                totals[allocation.source] += allocation.amountCents;
+                monthlyExpenseCategories.set(allocation.category, totals);
+              }
             }
           }
           const change =
