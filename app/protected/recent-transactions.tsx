@@ -24,6 +24,7 @@ type RecentTransaction = {
   transaction_date: string;
   transfer_id: string | null;
   receipt_items: unknown;
+  receipt_path: string | null;
 };
 
 type RecentTransactionsProps = {
@@ -302,6 +303,16 @@ export function RecentTransactions({
                     )}
                   </div>
                 </div>
+                {transaction.receipt_path && (
+                  <a
+                    href={"/api/transactions/" + encodeURIComponent(transaction.id) + "/receipt"}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-block text-sm underline"
+                  >
+                    Bekijk bonfoto
+                  </a>
+                )}
                 {receiptItems.length > 0 && (
                   <details className="space-y-2 border-t pt-2">
                     <summary className="w-fit cursor-pointer text-sm font-medium">

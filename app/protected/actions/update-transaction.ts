@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { parsePurchaseItems } from "../receipt-items";
 import { parseAmountCents } from "./parse-amount-cents";
 import { requireUser } from "./require-user";
 
@@ -30,6 +31,11 @@ export async function updateTransaction(id: string, formData: FormData) {
     redirect(editPath + "?status=invalid");
   }
 
+  const receiptItems = formData.has("receipt_items")
+    ? parsePurchaseItems(formData.get("receipt_items"))
+    : undefined;
+  if (receiptItems === null) redirect(editPath + "?status=receipt-items-invalid");
+
   const { data: account, error: accountError } = await supabase
     .from("accounts")
     .select("id")
@@ -48,6 +54,7 @@ export async function updateTransaction(id: string, formData: FormData) {
       category,
       transaction_date: date.data,
       amount_cents: cents,
+      ...(receiptItems === undefined ? {} : { receipt_items: receiptItems }),
     })
     .eq("id", id)
     .eq("user_id", user.id)

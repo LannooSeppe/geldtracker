@@ -45,7 +45,7 @@ export async function getDashboardData(
       ? { data: null, error: null, count: null, status: null }
       : await transactionHistoryQuery(
           supabase,
-          "id, account_id, type, amount_cents, description, category, transaction_date, transfer_id, receipt_items",
+          "id, account_id, type, amount_cents, description, category, transaction_date, transfer_id, receipt_items, receipt_path",
           transactionFilters,
           sort,
           "exact",

@@ -2,39 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { z } from "zod";
+import { parsePurchaseItems } from "../receipt-items";
 import { parseAmountCents } from "./parse-amount-cents";
 import { requireUser } from "./require-user";
-
-const purchaseItemsSchema = z.array(
-  z.object({
-    name: z.string().trim().min(1).max(200),
-    category: z.string().trim().min(1).max(100),
-    quantity: z.string().trim().regex(/^(?:\d{1,6}(?:[,.]\d{1,3})?)?$/),
-    amount: z.string().trim().regex(/^(?:-?\d{1,12}(?:[,.]\d{1,2})?)?$/),
-  }),
-).max(200);
-
-function parsePurchaseItems(value: FormDataEntryValue | null) {
-  if (value === null) return [];
-
-  try {
-    const raw: unknown = JSON.parse(String(value));
-    const result = purchaseItemsSchema.safeParse(raw);
-    if (!result.success) return null;
-
-    return result.data.map((item) => ({
-      name: item.name,
-      category: item.category,
-      quantity: item.quantity ? Number(item.quantity.replace(",", ".")) : null,
-      lineTotalCents: item.amount
-        ? Math.round(Number(item.amount.replace(",", ".")) * 100)
-        : null,
-    }));
-  } catch {
-    return null;
-  }
-}
 
 export async function addTransaction(formData: FormData) {
   const { supabase, user } = await requireUser();
