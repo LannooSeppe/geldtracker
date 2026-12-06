@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { z } from "zod";
 
 export async function addAccount(formData: FormData) {
 
@@ -39,7 +40,35 @@ export async function addAccount(formData: FormData) {
   redirect("/protected?status=added");
 }
 
+const purchaseItemsSchema = z.array(
+  z.object({
+    name: z.string().trim().min(1).max(200),
+    category: z.string().trim().min(1).max(100),
+    quantity: z.string().trim().regex(/^(?:\d{1,6}(?:[,.]\d{1,3})?)?$/),
+    amount: z.string().trim().regex(/^(?:-?\d{1,12}(?:[,.]\d{1,2})?)?$/),
+  }),
+).max(200);
 
+function parsePurchaseItems(value: FormDataEntryValue | null) {
+  if (value === null) return [];
+
+  try {
+    const raw: unknown = JSON.parse(String(value));
+    const result = purchaseItemsSchema.safeParse(raw);
+    if (!result.success) return null;
+
+    return result.data.map((item) => ({
+      name: item.name,
+      category: item.category,
+      quantity: item.quantity ? Number(item.quantity.replace(",", ".")) : null,
+      lineTotalCents: item.amount
+        ? Math.round(Number(item.amount.replace(",", ".")) * 100)
+        : null,
+    }));
+  } catch {
+    return null;
+  }
+}
 
 export async function addTransaction(formData: FormData) {
 
@@ -80,7 +109,14 @@ export async function addTransaction(formData: FormData) {
     redirect("/protected?status=receipt-multiple");
   }
 
-  const receipt = receipts[0];
+    const merchant = String(formData.get("merchant") ?? "").trim();
+  const receiptItems = parsePurchaseItems(formData.get("receipt_items"));
+
+  if (merchant.length > 200 || receiptItems === null) {
+    redirect("/protected?status=receipt-items-invalid");
+  }
+
+  const receipt = formData.get("keep_receipt") === "yes" ? receipts[0] : undefined;
   let receiptPath: string | null = null;
 
   if (receipt instanceof File && receipt.size > 0) {
@@ -113,6 +149,8 @@ export async function addTransaction(formData: FormData) {
     transaction_date: date,
     amount_cents: cents,
     receipt_path: receiptPath,
+    merchant: merchant || null,
+    receipt_items: receiptItems,
   });
 
   if (error) {

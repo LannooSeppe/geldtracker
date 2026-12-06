@@ -1,5 +1,5 @@
 import { addTransaction } from "./actions";
-import { ReceiptInput } from "./receipt-input";
+import { ReceiptScan } from "./receipt-scan";
 
 type TransactionFormProps = {
   accounts: { id: string; name: string }[];
@@ -52,7 +52,10 @@ export function TransactionForm({ accounts, status }: TransactionFormProps) {
         <input type="date" name="date" required className={fieldClass} />
       </label>
 
-      <ReceiptInput />
+      <ReceiptScan />
+      {status === "receipt-items-invalid" && (
+        <p role="alert">Controleer de productnamen, labels, aantallen en bedragen.</p>
+      )}
 
       {status === "receipt-multiple" && (
         <p role="alert">Gebruik één van de twee opties per bonnetje.</p>
