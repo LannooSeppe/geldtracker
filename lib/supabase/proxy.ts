@@ -56,6 +56,11 @@ export async function updateSession(request: NextRequest) {
     // no user, potentially respond by redirecting the user to the login page
     const url = request.nextUrl.clone();
     url.pathname = "/auth/login";
+    if (request.nextUrl.pathname === "/protected/quick") {
+      const entry = request.nextUrl.searchParams.get("entry");
+      url.search = "";
+      url.searchParams.set("next", entry === "receipt" ? "/protected/quick?entry=receipt" : "/protected/quick");
+    }
     return NextResponse.redirect(url);
   }
 

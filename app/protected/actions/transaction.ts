@@ -7,6 +7,18 @@ import { parseAmountCents } from "./parse-amount-cents";
 import { requireUser } from "./require-user";
 
 export async function addTransaction(formData: FormData) {
+  return saveTransaction(formData, "/protected?status=");
+}
+
+export async function addQuickTransaction(formData: FormData) {
+  return saveTransaction(formData, "/protected/quick?status=");
+}
+
+export async function addQuickReceiptTransaction(formData: FormData) {
+  return saveTransaction(formData, "/protected/quick?entry=receipt&status=");
+}
+
+async function saveTransaction(formData: FormData, statusPath: string) {
   const { supabase, user } = await requireUser();
 
   const accountId = String(formData.get("account_id") ?? "");
@@ -27,7 +39,7 @@ export async function addTransaction(formData: FormData) {
     cents === null ||
     cents <= 0
   ) {
-    redirect("/protected?status=transaction-invalid");
+    redirect(statusPath + "transaction-invalid");
   }
 
   const receipts = formData
@@ -35,14 +47,14 @@ export async function addTransaction(formData: FormData) {
     .filter((entry): entry is File => entry instanceof File && entry.size > 0);
 
   if (receipts.length > 1) {
-    redirect("/protected?status=receipt-multiple");
+    redirect(statusPath + "receipt-multiple");
   }
 
   const merchant = String(formData.get("merchant") ?? "").trim();
   const receiptItems = parsePurchaseItems(formData.get("receipt_items"));
 
   if (merchant.length > 200 || receiptItems === null) {
-    redirect("/protected?status=receipt-items-invalid");
+    redirect(statusPath + "receipt-items-invalid");
   }
 
   const receipt = formData.get("keep_receipt") === "yes" ? receipts[0] : undefined;
@@ -57,7 +69,7 @@ export async function addTransaction(formData: FormData) {
     const extension = extensions.get(receipt.type);
 
     if (!extension || receipt.size > 3 * 1024 * 1024) {
-      redirect("/protected?status=receipt-invalid");
+      redirect(statusPath + "receipt-invalid");
     }
 
     receiptPath = `${user.id}/${crypto.randomUUID()}.${extension}`;
@@ -66,7 +78,7 @@ export async function addTransaction(formData: FormData) {
       .from("receipts")
       .upload(receiptPath, receipt, { contentType: receipt.type });
 
-    if (uploadError) redirect("/protected?status=receipt-failed");
+    if (uploadError) redirect(statusPath + "receipt-failed");
   }
 
   const { error } = await supabase.from("transactions").insert({
@@ -87,9 +99,9 @@ export async function addTransaction(formData: FormData) {
       await supabase.storage.from("receipts").remove([receiptPath]);
     }
 
-    redirect("/protected?status=transaction-failed");
+    redirect(statusPath + "transaction-failed");
   }
 
   revalidatePath("/protected");
-  redirect("/protected?status=transaction-added");
+  redirect(statusPath + "transaction-added");
 }

@@ -1,6 +1,7 @@
 type TransactionFieldsProps = {
   accounts: { id: string; name: string }[];
   categories?: string[];
+  defaultDate?: string;
   transaction?: {
     account_id: string;
     type: string;
@@ -14,6 +15,7 @@ type TransactionFieldsProps = {
 export function TransactionFields({
   accounts,
   categories = [],
+  defaultDate,
   transaction,
 }: TransactionFieldsProps) {
   const fieldClass = "mt-1 block w-full rounded border bg-background p-2";
@@ -90,7 +92,7 @@ export function TransactionFields({
         <input
           type="date"
           name="date"
-          defaultValue={transaction?.transaction_date}
+          defaultValue={transaction?.transaction_date ?? defaultDate}
           required
           className={fieldClass}
         />

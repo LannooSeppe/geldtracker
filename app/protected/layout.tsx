@@ -15,6 +15,9 @@ export default function ProtectedLayout({
             Geldtracker
           </Link>
           <div className="flex items-center gap-2">
+            <Link href="/protected/quick" className="rounded border px-3 py-2 text-sm font-medium">
+              Nieuw
+            </Link>
             <ThemeSwitcher />
             <LogoutButton />
           </div>
