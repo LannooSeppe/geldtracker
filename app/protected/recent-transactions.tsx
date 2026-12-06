@@ -300,13 +300,21 @@ export function RecentTransactions({
                       {isExpense ? "" : "+"}
                       {euro.format(amount / 100)}
                     </p>
-                    {transaction.transfer_id === null && (
+                    {transaction.transfer_id === null ? (
                       <Link
                         href={"/protected/transactions/" + encodeURIComponent(transaction.id) + "/edit"}
                         prefetch={false}
                         className="text-sm underline"
                       >
                         Bewerken
+                      </Link>
+                    ) : (
+                      <Link
+                        href={"/protected/transfers/" + encodeURIComponent(transaction.transfer_id) + "/delete"}
+                        prefetch={false}
+                        className="text-sm underline"
+                      >
+                        Overschrijving verwijderen
                       </Link>
                     )}
                   </div>
