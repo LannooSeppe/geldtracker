@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { lastDayOfMonth, shiftMonth } from "./monthly-calendar";
+import { MonthComparison, type PreviousMonth } from "./month-comparison";
 import type { ExpenseCategoryTotals } from "./expense-breakdown";
 import { budgetStatus } from "./monthly-targets";
 
@@ -6,6 +8,7 @@ type MonthSummaryProps = {
   income: number;
   expenses: number;
   expenseCategories: Map<string | null, ExpenseCategoryTotals>;
+  previous: PreviousMonth | null;
   month: string;
   currentMonth: string;
   historyParams: URLSearchParams;
@@ -24,28 +27,16 @@ const euro = new Intl.NumberFormat("nl-BE", {
 
 const percent = new Intl.NumberFormat("nl-BE", { style: "percent" });
 
-function monthDate(month: string) {
-  return new Date(month + "-01T00:00:00Z");
-}
-
-function shiftMonth(month: string, offset: number) {
-  const date = monthDate(month);
-  date.setUTCMonth(date.getUTCMonth() + offset);
-  return date.toISOString().slice(0, 7);
-}
-
 function monthlyExpensesHref(
   month: string,
   filters: { category?: string; receiptCategory?: string } = {},
 ) {
   const firstDay = month + "-01";
-  const lastDay = monthDate(month);
-  lastDay.setUTCMonth(lastDay.getUTCMonth() + 1, 0);
 
   const params = new URLSearchParams({
     type: "expense",
     from: firstDay,
-    to: lastDay.toISOString().slice(0, 10),
+    to: lastDayOfMonth(month),
     month,
   });
   if (filters.category) params.set("category", filters.category);
@@ -57,6 +48,7 @@ export function MonthSummary({
   income,
   expenses,
   expenseCategories,
+  previous,
   month,
   currentMonth,
   historyParams,
@@ -78,9 +70,14 @@ export function MonthSummary({
     <section id="maandoverzicht" className="space-y-3 rounded-lg border p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-xl font-semibold">Maandoverzicht</h2>
-        <Link href={"/protected/budgets?month=" + month} prefetch={false} className="text-sm underline">
-          Budgetten instellen
-        </Link>
+        <div className="flex flex-wrap gap-3 text-sm">
+          <Link href={"/protected/budgets?month=" + month} prefetch={false} className="underline">
+            Budgetten instellen
+          </Link>
+          <Link href="/protected/recurring-expenses" prefetch={false} className="underline">
+            Vaste kosten
+          </Link>
+        </div>
       </div>
 
       <form method="get" action="/protected#maandoverzicht" className="flex flex-wrap items-end gap-2">
@@ -154,6 +151,16 @@ export function MonthSummary({
             </div>
           )}
         </dl>
+      )}
+      {!hasError && previous && (
+        <MonthComparison
+          month={month}
+          currentMonth={currentMonth}
+          income={income}
+          expenses={expenses}
+          categoryExpenses={expenseCategories}
+          previous={previous}
+        />
       )}
       {targetsError && <p role="status" className="text-sm text-muted-foreground">Budgetinstellingen konden niet worden geladen.</p>}
       {!hasError && !targetsError && categoryBudgets.size > 0 && (
