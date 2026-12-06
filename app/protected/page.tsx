@@ -64,6 +64,8 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
     month,
     monthlySavings,
     savingsGoalCents,
+    categoryBudgets,
+    targetsError,
     savingsAccountIds,
     balanceError,
   } = await getDashboardData(
@@ -87,6 +89,8 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
         historyParams={historyParams}
         savings={monthlySavings}
         savingsGoal={savingsGoalCents}
+        categoryBudgets={categoryBudgets}
+        targetsError={targetsError}
         hasSavingsAccount={savingsAccountIds.size > 0}
         hasError={Boolean(error) || balanceError}
       />
