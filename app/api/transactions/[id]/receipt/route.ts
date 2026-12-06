@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { receiptPhotoExtension } from "../../../../protected/receipt-photo";
 
 const privateHeaders = {
   "Cache-Control": "private, no-store",
@@ -35,14 +36,8 @@ export async function GET(
     .maybeSingle();
 
   const path = transaction?.receipt_path;
-  const ownerPrefix = user.id + "/";
-  if (transactionError || typeof path !== "string" || !path.startsWith(ownerPrefix)) {
-    return unavailable();
-  }
-
-  const filename = path.slice(ownerPrefix.length);
-  const extension = /^[a-z0-9_-]+\.(jpe?g|png|webp)$/i.exec(filename)?.[1]?.toLowerCase();
-  if (!extension) return unavailable();
+  const extension = receiptPhotoExtension(path, user.id);
+  if (transactionError || typeof path !== "string" || !extension) return unavailable();
 
   const { data: photo, error } = await supabase.storage
     .from("receipts")

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ExpenseCategoryTotals } from "./expense-breakdown";
+import { budgetStatus } from "./monthly-targets";
 
 type MonthSummaryProps = {
   income: number;
@@ -10,6 +11,8 @@ type MonthSummaryProps = {
   historyParams: URLSearchParams;
   savings: number;
   savingsGoal: number;
+  categoryBudgets: Map<string, number>;
+  targetsError: boolean;
   hasSavingsAccount: boolean;
   hasError: boolean;
 };
@@ -59,6 +62,8 @@ export function MonthSummary({
   historyParams,
   savings,
   savingsGoal,
+  categoryBudgets,
+  targetsError,
   hasSavingsAccount,
   hasError,
 }: MonthSummaryProps) {
@@ -71,7 +76,12 @@ export function MonthSummary({
 
   return (
     <section id="maandoverzicht" className="space-y-3 rounded-lg border p-4">
-      <h2 className="text-xl font-semibold">Maandoverzicht</h2>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-xl font-semibold">Maandoverzicht</h2>
+        <Link href={"/protected/budgets?month=" + month} prefetch={false} className="text-sm underline">
+          Budgetten instellen
+        </Link>
+      </div>
 
       <form method="get" action="/protected#maandoverzicht" className="flex flex-wrap items-end gap-2">
         {Array.from(historyParams, ([name, value]) => (
@@ -145,6 +155,46 @@ export function MonthSummary({
           )}
         </dl>
       )}
+      {targetsError && <p role="status" className="text-sm text-muted-foreground">Budgetinstellingen konden niet worden geladen.</p>}
+      {!hasError && !targetsError && categoryBudgets.size > 0 && (
+        <div className="space-y-2 border-t pt-3">
+          <h3 className="font-semibold">Categoriebudgetten</h3>
+          <ul className="space-y-3">
+            {Array.from(categoryBudgets, ([category, budget]) => {
+              const allocation = expenseCategories.get(category);
+              const spent = (allocation?.bookedCents ?? 0) + (allocation?.receiptCents ?? 0);
+              const status = budgetStatus(spent, budget);
+              const difference = budget - spent;
+
+              return (
+                <li key={category} className="space-y-1">
+                  <div className="flex justify-between gap-3 text-sm">
+                    <span className="min-w-0 break-words">{category}</span>
+                    <span className="shrink-0 tabular-nums">
+                      {euro.format(spent / 100)} / {euro.format(budget / 100)}
+                    </span>
+                  </div>
+                  <progress
+                    aria-label={"Budget " + category}
+                    value={Math.max(0, Math.min(spent, budget))}
+                    max={budget}
+                    className="h-2 w-full accent-current"
+                  />
+                  <p className={status === "over" ? "text-sm font-medium text-destructive" : "text-sm text-muted-foreground"}>
+                    {status === "over"
+                      ? euro.format(-difference / 100) + " over budget"
+                      : status === "reached"
+                        ? "Budget bereikt"
+                        : status === "near"
+                          ? "Bijna aan je budget · " + euro.format(difference / 100) + " over"
+                          : euro.format(difference / 100) + " beschikbaar"}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
       {!hasError && expenses > 0 && expenseCategories.size > 0 && (
         <div className="space-y-2 border-t pt-3">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -183,6 +233,16 @@ export function MonthSummary({
                         </Link>
                       ) : (
                         <span>Zonder categorie</span>
+                      )}
+                      {category && !targetsError && !categoryBudgets.has(category) && amount > 0 && (
+                        <Link
+                          href={"/protected/budgets?" + new URLSearchParams({ month, category }).toString()}
+                          prefetch={false}
+                          aria-label={"Budget instellen voor " + category}
+                          className="ml-2 text-xs underline"
+                        >
+                          Stel budget in
+                        </Link>
                       )}
                       {receiptHref && bookedCents !== 0 && (
                         <Link href={receiptHref} prefetch={false} className="ml-2 text-xs underline">

@@ -235,6 +235,14 @@ export function RecentTransactions({
         )}
       </form>
 
+      <Link href="/protected/categories" prefetch={false} className="inline-block text-sm underline">
+        Categorieën beheren
+      </Link>
+
+      {status === "transaction-deleted" && <p role="status">Transactie verwijderd.</p>}
+      {status === "transaction-deleted-photo-remains" && (
+        <p role="alert">Transactie verwijderd. De bonfoto kon niet worden verwijderd uit de opslag.</p>
+      )}
       {status === "transaction-updated" && (
         <p role="status">Wijzigingen opgeslagen.</p>
       )}

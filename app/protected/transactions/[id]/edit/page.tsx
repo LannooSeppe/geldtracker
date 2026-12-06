@@ -77,6 +77,13 @@ async function EditTransactionForm({ params, searchParams }: EditTransactionPage
           Wijzigingen opslaan
         </button>
         <Link href="/protected#recente-transacties" className="underline">Annuleren</Link>
+        <Link
+          href={"/protected/transactions/" + encodeURIComponent(transaction.id) + "/delete"}
+          prefetch={false}
+          className="text-sm text-destructive underline"
+        >
+          Transactie verwijderen
+        </Link>
       </div>
     </form>
   );

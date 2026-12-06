@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
+import { getMonthlyTargets, getSummaryPeriod } from "./monthly-targets";
 import { allocateExpenseCategories, type ExpenseCategoryTotals } from "./expense-breakdown";
 import {
   defaultTransactionHistoryOptions,
@@ -87,26 +88,15 @@ export async function getDashboardData(
       accounts?.map((account) => [account.id, account.name]),
     );
   
-        const changes = new Map<string, number>();
-          const currentMonth = new Intl.DateTimeFormat("sv-SE", {
-      timeZone: "Europe/Brussels",
-      year: "numeric",
-      month: "2-digit",
-    }).format(new Date());
-
-    const month =
-      requestedMonth &&
-      /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth) &&
-      requestedMonth <= currentMonth
-        ? requestedMonth
-        : currentMonth;
+    const changes = new Map<string, number>();
+    const { currentMonth, month } = getSummaryPeriod(requestedMonth);
+    const targets = getMonthlyTargets(supabase, user.id, month);
   
     let monthlyIncome = 0;
     let monthlyExpenses = 0;
     const monthlyExpenseCategories = new Map<string | null, ExpenseCategoryTotals>();
     const transactionCategories = new Set<string>();
     const receiptCategories = new Set<string>();
-      const savingsGoalCents = 50_000;
     const savingsAccountIds = new Set(
       accounts?.filter((account) => account.type === "savings")
         .map((account) => account.id),
@@ -201,7 +191,7 @@ export async function getDashboardData(
             currentMonth,
             month,
             monthlySavings,
-            savingsGoalCents,
+            ...await targets,
             savingsAccountIds,
             balanceError,
         };
