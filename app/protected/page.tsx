@@ -84,7 +84,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
   );
 
   return (
-    <main className="mx-auto w-full grid max-w-[100rem] items-start gap-6 px-4 py-6 sm:px-6 lg:py-8 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,23rem)]">
+    <main className="mx-auto grid w-full max-w-[100rem] grid-cols-1 items-start gap-4 px-3 py-4 sm:gap-6 sm:px-6 sm:py-6 lg:py-8 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,23rem)]">
       <section
         aria-labelledby="accounts-heading"
         className="rounded-3xl border border-rose-100 bg-gradient-to-br from-rose-50 via-red-50 to-orange-100 p-4 dark:border-rose-900/80 dark:from-rose-950 dark:via-background dark:to-red-950 sm:p-6 xl:col-start-1 xl:row-start-1"
@@ -137,7 +137,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
         hasError={Boolean(error) || balanceError}
       />
 
-      <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:col-start-1 xl:row-start-3">
+      <div className="grid min-w-0 grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:col-start-1 xl:row-start-3">
         <MonthSummary
           income={monthlyIncome}
           expenses={monthlyExpenses}
@@ -163,7 +163,9 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
           hasNextPage={hasNextTransactionPage}
           options={historyOptions}
           matchingCount={matchingTransactionCount}
+          currentMonth={currentMonth}
           summaryMonth={month === currentMonth ? undefined : month}
+          summaryComparison={previous?.month === compare ? previous?.month : undefined}
           categories={transactionCategories}
           savedLabels={savedLabels ?? []}
           receiptCategories={receiptCategories}

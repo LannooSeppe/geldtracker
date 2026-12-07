@@ -123,7 +123,7 @@ export function SpendingChartCard({ month, currentMonth, categories, comparison,
       {hasError ? (
         <p role="alert" className="text-sm text-muted-foreground">De uitgaven voor deze grafiek konden niet worden geladen.</p>
       ) : (
-        <form method="get" action="/protected#spending-chart-heading" className="flex flex-wrap items-end gap-2 border-t pt-3">
+        <form method="get" action="/protected#spending-chart-heading" className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-2 border-t pt-3">
           {Array.from(historyParams, ([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}
@@ -131,9 +131,9 @@ export function SpendingChartCard({ month, currentMonth, categories, comparison,
           <label className="min-w-0 text-sm">
             Vergelijk met
             <input key={comparison?.month ?? month} type="month" name="compare" defaultValue={comparison?.month}
-              min="0001-01" max={currentMonth} required className="mt-1 block max-w-full rounded-lg border bg-background p-2" />
+              min="0001-01" max={currentMonth} required className="mt-1 block h-11 w-full rounded-lg border bg-background px-2.5" />
           </label>
-          <button type="submit" className="min-h-11 rounded-lg border px-3 text-sm font-medium hover:bg-accent">Vergelijken</button>
+          <button type="submit" className="h-11 rounded-lg border px-3 text-sm font-medium hover:bg-accent">Vergelijken</button>
         </form>
       )}
     </aside>
