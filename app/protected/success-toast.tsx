@@ -1,0 +1,67 @@
+"use client";
+
+import { CheckCircle2 } from "lucide-react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect } from "react";
+
+const messages: Record<string, Record<string, string>> = {
+  "/protected": {
+    added: "Rekening toegevoegd",
+    "transaction-added": "Transactie opgeslagen",
+    "transaction-updated": "Wijzigingen opgeslagen",
+    "transaction-deleted": "Transactie verwijderd",
+    "transfer-added": "Overschrijving opgeslagen",
+  },
+  "/protected/quick": {
+    "transaction-added": "Transactie opgeslagen",
+    "transfer-added": "Overschrijving opgeslagen",
+  },
+  "/protected/accounts": {
+    "account-balance-saved": "Saldo aangepast",
+    "account-archived": "Rekening gearchiveerd",
+    "account-restored": "Rekening teruggezet",
+    "account-deleted": "Rekening verwijderd",
+  },
+  "/protected/recurring-expenses": {
+    saved: "Vaste kost opgeslagen",
+    booked: "Vaste kost geboekt",
+    "recurring-paused": "Vaste kost gepauzeerd",
+    "recurring-resumed": "Vaste kost hervat",
+  },
+  "/protected/categories": {
+    "label-saved": "Label opgeslagen",
+    "label-removed": "Label uit de keuzelijst verwijderd",
+    updated: "Transactielabels aangepast",
+  },
+  "/protected/budgets": { saved: "Budgetinstellingen opgeslagen" },
+};
+
+export function SuccessToast() {
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const status = params.get("status");
+  const message = status && Object.hasOwn(messages, pathname) && Object.hasOwn(messages[pathname], status)
+    ? messages[pathname][status] : null;
+
+  useEffect(() => {
+    if (!message) return;
+    const timer = window.setTimeout(() => {
+      const current = new URL(window.location.href);
+      if (current.pathname !== pathname || current.searchParams.get("status") !== status) return;
+      current.searchParams.delete("status");
+      window.history.replaceState(null, "", current);
+    }, 4200);
+    return () => window.clearTimeout(timer);
+  }, [message, pathname, status]);
+
+  return (
+    <div role="status" aria-atomic="true" className="pointer-events-none fixed inset-x-3 top-[calc(0.75rem+env(safe-area-inset-top))] z-[60] flex justify-center">
+      {message && (
+        <div key={pathname + status} className="success-toast flex max-w-full items-center gap-2 rounded-2xl border border-emerald-500/40 bg-emerald-50/90 px-4 py-3 text-sm font-semibold text-emerald-950 shadow-lg backdrop-blur-md dark:bg-emerald-950/85 dark:text-emerald-50">
+          <CheckCircle2 aria-hidden="true" className="h-5 w-5 shrink-0" />
+          {message}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { MobileQuickMenu } from "./mobile-quick-menu";
+import { SuccessToast } from "./success-toast";
 
 export default function ProtectedLayout({
   children,
@@ -33,6 +34,7 @@ export default function ProtectedLayout({
 
       {children}
       <Suspense fallback={null}><MobileQuickMenu /></Suspense>
+      <Suspense fallback={null}><SuccessToast /></Suspense>
     </div>
   );
 }

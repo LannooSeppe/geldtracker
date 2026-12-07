@@ -33,7 +33,7 @@ async function QuickEntry({ searchParams }: QuickEntryProps) {
   const [{ entry, status }, { supabase, user }] = await Promise.all([searchParams, requireUser()]);
   const mode = modes.find(({ key }) => key === entry)?.key ?? "quick";
   const [{ data: accounts, error }, savedLabels] = await Promise.all([
-    supabase.from("accounts").select("id, name").order("created_at"),
+    supabase.from("accounts").select("id, name").is("archived_at", null).order("created_at"),
     mode === "transfer" ? null : getSavedLabels(supabase, user.id),
   ]);
 

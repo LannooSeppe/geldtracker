@@ -1,16 +1,18 @@
 import { PageHeading } from "../page-heading";
+import { CalendarDays } from "lucide-react";
 import { Suspense } from "react";
 import { bookRecurringExpense, saveRecurringExpense, setRecurringExpenseActive } from "../actions/recurring-expense";
 import { requireUser } from "../actions/require-user";
 import { brusselsDate } from "../monthly-calendar";
 import { nextRecurringDate, recurringPaymentDate, type RecurringExpense } from "../recurring-expenses";
 import { getSavedLabels } from "../saved-labels";
+import { LabelField } from "../label-field";
 
 type RecurringExpensesPageProps = {
   searchParams: Promise<{ status?: string }>;
 };
 
-const fieldClass = "mt-1 block w-full rounded border bg-background p-2";
+const fieldClass = "mt-1 block h-11 w-full min-w-0 max-w-full rounded-lg border bg-background px-3";
 const euro = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
 const dateLabel = new Intl.DateTimeFormat("nl-BE", { timeZone: "UTC", dateStyle: "long" });
 
@@ -25,12 +27,12 @@ export default function RecurringExpensesPage(props: RecurringExpensesPageProps)
   );
 }
 
-function ExpenseForm({ currentMonth, expense }: {
-  currentMonth: string;
+function ExpenseForm({ today, expense }: {
+  today: string;
   expense?: RecurringExpense;
 }) {
   return (
-    <form action={saveRecurringExpense} className="space-y-3 rounded-2xl border bg-card p-4 shadow-sm">
+    <form action={saveRecurringExpense} className="min-w-0 space-y-3 rounded-2xl border bg-card p-4 shadow-sm">
       {expense && <input type="hidden" name="id" value={expense.id} />}
       <label className="block text-sm">
         Omschrijving
@@ -46,25 +48,17 @@ function ExpenseForm({ currentMonth, expense }: {
           className={fieldClass}
         />
       </label>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="block text-sm">
-          Eerste maand
-          <input
-            name="start_month"
-            type="month"
-            min="0001-01"
-            max="9999-12"
-            defaultValue={expense?.starts_on.slice(0, 7) ?? currentMonth}
-            required
-            className={fieldClass}
-          />
-        </label>
-        <label className="block text-sm">
-          Betaaldag van de maand
-          <input name="due_day" type="number" min={1} max={31} defaultValue={expense?.due_day ?? 1} required className={fieldClass} />
-        </label>
-      </div>
-      <button type="submit" className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground">
+      <label className="block min-w-0 text-sm">
+        Eerste betaaldatum
+        <span className="relative mt-1 block">
+          <CalendarDays aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <input name="first_date" type="date" min="0001-01-01" max="9999-12-31"
+            defaultValue={expense ? recurringPaymentDate(expense.starts_on.slice(0, 7), expense.due_day) : today}
+            required className="block h-11 w-full min-w-0 max-w-full rounded-lg border bg-background pl-9 pr-3" />
+        </span>
+        <span className="mt-1 block text-muted-foreground">Herhaalt elke maand op die dag, of op de laatste dag van een kortere maand.</span>
+      </label>
+      <button type="submit" className="min-h-11 w-full rounded-lg bg-primary px-4 text-sm text-primary-foreground sm:w-auto">
         {expense ? "Wijzigingen opslaan" : "Vaste kost toevoegen"}
       </button>
     </form>
@@ -81,7 +75,7 @@ async function RecurringExpenses({ searchParams }: RecurringExpensesPageProps) {
       .select("id, description, amount_cents, due_day, starts_on, active")
       .eq("user_id", user.id)
       .order("description"),
-    supabase.from("accounts").select("id, name").eq("user_id", user.id).order("name"),
+    supabase.from("accounts").select("id, name, type").eq("user_id", user.id).is("archived_at", null).order("name"),
     supabase.from("transactions").select("recurring_expense_id")
       .eq("user_id", user.id)
       .eq("recurring_expense_month", monthStart),
@@ -107,10 +101,8 @@ async function RecurringExpenses({ searchParams }: RecurringExpensesPageProps) {
 
   return (
     <>
-      {status === "saved" && <p role="status">Vaste kost opgeslagen.</p>}
       {status === "invalid" && <p role="alert">Controleer de omschrijving, het bedrag en de betaaldatum.</p>}
       {status === "failed" && <p role="alert">De vaste kost kon niet worden opgeslagen.</p>}
-      {status === "booked" && <p role="status">Uitgave toegevoegd aan je transacties.</p>}
       {status === "already-booked" && <p role="status">Deze vaste kost is deze maand al geboekt.</p>}
       {status === "booking-invalid" && <p role="alert">Kies een rekening, een label en een betaaldatum van deze maand.</p>}
       {status === "booking-failed" && <p role="alert">De uitgave kon niet worden geboekt.</p>}
@@ -145,26 +137,20 @@ async function RecurringExpenses({ searchParams }: RecurringExpensesPageProps) {
                 <details className="rounded-xl border p-3">
                   <summary className="cursor-pointer text-sm font-medium">Boeken voor deze maand</summary>
                   <form action={bookRecurringExpense.bind(null, expense.id, currentMonth)} className="mt-3 space-y-3">
-                    <label className="block text-sm">
+                    <label className="block min-w-0 text-sm">
                       Rekening
-                      <select name="account_id" className={fieldClass} required>
+                      <select name="account_id" className={fieldClass} defaultValue={accounts.find((account) => account.type === "checking")?.id} required>
                         {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
                       </select>
                     </label>
-                    <label className="block text-sm">
-                      Label
-                      <select name="category" className={fieldClass} defaultValue="" required>
-                        <option value="" disabled>Kies een label</option>
-                        {labels.map((label) => <option key={label.name} value={label.name}>{label.name}</option>)}
-                      </select>
-                    </label>
-                    <label className="block text-sm">
+                    <LabelField name="category" labels={labels} />
+                    <label className="block min-w-0 text-sm">
                       Betaaldatum
                       <input name="date" type="date" min={monthStart} max={today}
                         defaultValue={expense.dueThisMonth < today ? expense.dueThisMonth : today}
                         className={fieldClass} required />
                     </label>
-                    <button type="submit" className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground">
+                    <button type="submit" className="min-h-11 w-full rounded-lg bg-primary px-4 text-sm text-primary-foreground sm:w-auto">
                       Uitgave boeken
                     </button>
                   </form>
@@ -172,7 +158,7 @@ async function RecurringExpenses({ searchParams }: RecurringExpensesPageProps) {
               )}
               <details className="space-y-2">
                 <summary className="cursor-pointer text-sm underline">Bewerken</summary>
-                <ExpenseForm currentMonth={currentMonth} expense={expense} />
+                <ExpenseForm today={today} expense={expense} />
               </details>
               <form action={setRecurringExpenseActive.bind(null, expense.id, !expense.active)}>
                 <button type="submit" className="text-sm underline">
@@ -185,7 +171,7 @@ async function RecurringExpenses({ searchParams }: RecurringExpensesPageProps) {
       </section>
       <section className="space-y-2">
         <h2 className="text-xl font-semibold">Nieuwe vaste kost</h2>
-        <ExpenseForm currentMonth={currentMonth} />
+        <ExpenseForm today={today} />
       </section>
     </>
   );

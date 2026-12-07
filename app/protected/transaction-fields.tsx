@@ -26,7 +26,7 @@ export function TransactionFields({
   defaultType = "expense",
   transaction,
 }: TransactionFieldsProps) {
-  const fieldClass = "mt-1 block w-full min-w-0 rounded-lg border bg-background p-2";
+  const fieldClass = "mt-1 block h-11 w-full min-w-0 rounded-lg border bg-background px-3";
   const amount = transaction
     ? (transaction.amount_cents / 100).toFixed(2).replace(".", ",")
     : undefined;

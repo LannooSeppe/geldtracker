@@ -30,11 +30,12 @@ export async function getDashboardData(
   
     if (!user) redirect("/auth/login");
     const savedLabels = getSavedLabels(supabase, user.id);
-      const { data: accounts, error } = await supabase
+      const { data: allAccounts, error } = await supabase
       .from("accounts")
-      .select("id, name, type, opening_balance_cents")
+      .select("id, name, type, opening_balance_cents, archived_at")
       .order("created_at");
-    const accountId = accounts?.find((account) => account.id === filters.accountId)?.id;
+    const accounts = allAccounts?.filter((account) => account.archived_at === null) ?? null;
+    const accountId = allAccounts?.find((account) => account.id === filters.accountId)?.id;
     const transactionFilters = { ...filters, accountId };
     const dateRangeError = hasInvalidDateRange(transactionFilters);
 
@@ -91,7 +92,7 @@ export async function getDashboardData(
       : offset + transactionsPerPage < matchingTransactionCount;
   
     const accountNames = new Map(
-      accounts?.map((account) => [account.id, account.name]),
+      allAccounts?.map((account) => [account.id, account.archived_at ? account.name + " (gearchiveerd)" : account.name]),
     );
   
     const changes = new Map<string, number>();
@@ -120,7 +121,7 @@ export async function getDashboardData(
     const transactionCategories = new Set<string>();
     const receiptCategories = new Set<string>();
     const savingsAccountIds = new Set(
-      accounts?.filter((account) => account.type === "savings")
+      allAccounts?.filter((account) => account.type === "savings")
         .map((account) => account.id),
     );
   
@@ -128,7 +129,7 @@ export async function getDashboardData(
     const pageSize = 100;
     let balanceError = false;
   
-    if (accounts?.length) {
+    if (allAccounts?.length) {
       for (let offset = 0; ; offset += pageSize) {
         const { data, error: transactionError } = await supabase
           .from("transactions")

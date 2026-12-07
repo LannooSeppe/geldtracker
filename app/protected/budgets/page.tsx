@@ -52,7 +52,6 @@ async function BudgetForms({ searchParams }: BudgetsPageProps) {
       <PageHeading title="Budgetten en spaardoel" backHref={"/protected?month=" + month + "#maandoverzicht"} backLabel="Terug naar maandoverzicht" />
       <h2 className="text-xl font-semibold">{monthLabel.format(new Date(month + "-01T00:00:00Z"))}</h2>
 
-      {status === "saved" && <p role="status">Opgeslagen.</p>}
       {status === "invalid" && <p role="alert">Vul een categorie en een positief bedrag in, zoals 100,00.</p>}
       {status === "failed" && <p role="alert">De wijziging kon niet worden opgeslagen.</p>}
 

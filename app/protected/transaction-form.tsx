@@ -65,9 +65,6 @@ export function TransactionForm({
       {status === "transaction-failed" && (
         <p role="alert">De transactie kon niet worden opgeslagen.</p>
       )}
-      {status === "transaction-added" && (
-        <p role="status">Transactie opgeslagen.</p>
-      )}
 
       <button className="min-h-11 w-full px-4 py-2 sm:w-auto rounded-xl bg-rose-700 font-medium text-white hover:bg-rose-800 dark:bg-rose-300 dark:text-rose-950 dark:hover:bg-rose-200">
         Transactie opslaan
