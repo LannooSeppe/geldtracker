@@ -1,7 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { getMonthlyTargets, getSummaryPeriod } from "./monthly-targets";
-import { isCalendarMonth, shiftMonth } from "./monthly-calendar";
+import { brusselsDate, isCalendarMonth, shiftMonth } from "./monthly-calendar";
+import { getUnbookedExpenses } from "./recurring-expenses";
 import { getSavedLabels } from "./saved-labels";
 import type { PreviousMonth } from "./month-comparison";
 import { allocateExpenseCategories, type ExpenseCategoryTotals } from "./expense-breakdown";
@@ -95,7 +96,14 @@ export async function getDashboardData(
   
     const changes = new Map<string, number>();
     const { currentMonth, month } = getSummaryPeriod(requestedMonth);
+    const today = brusselsDate();
     const targets = getMonthlyTargets(supabase, user.id, month);
+    const currentTargets = month === currentMonth ? targets : getMonthlyTargets(supabase, user.id, currentMonth);
+    const checkingAccounts = accounts?.filter((account) => account.type === "checking") ?? [];
+    const checkingIds = new Set(checkingAccounts.map((account) => account.id));
+    const plannedExpenses = checkingAccounts.length ? getUnbookedExpenses(supabase, user.id, today) : null;
+    let checkingBalance = checkingAccounts.reduce((sum, account) => sum + account.opening_balance_cents, 0);
+    let currentSavings = 0;
     const selectedComparison = isCalendarMonth(comparisonMonth) && comparisonMonth <= currentMonth && comparisonMonth !== month
       ? comparisonMonth
       : month > "0001-01" ? shiftMonth(month, -1) : null;
@@ -173,8 +181,9 @@ export async function getDashboardData(
                 category,
                 transaction.receipt_items,
               )) {
-                const previousAmount = previous.categoryExpenses.get(allocation.category) ?? 0;
-                previous.categoryExpenses.set(allocation.category, previousAmount + allocation.amountCents);
+                const totals = previous.categoryExpenses.get(allocation.category) ?? { bookedCents: 0, receiptCents: 0 };
+                totals[allocation.source] += allocation.amountCents;
+                previous.categoryExpenses.set(allocation.category, totals);
               }
             }
           }
@@ -182,6 +191,12 @@ export async function getDashboardData(
             transaction.type === "income"
               ? transaction.amount_cents
               : -transaction.amount_cents;
+          if (transaction.transaction_date <= today) {
+            if (checkingIds.has(transaction.account_id)) checkingBalance += change;
+            if (transaction.transfer_id !== null && transactionMonth === currentMonth && savingsAccountIds.has(transaction.account_id)) {
+              currentSavings += change;
+            }
+          }
           if (
             transaction.transfer_id !== null &&
             transaction.transaction_date.slice(0, 7) === month &&
@@ -198,6 +213,7 @@ export async function getDashboardData(
         if (data.length < pageSize) break;
       }
     }
+        const thisMonthTargets = await currentTargets;
         return {
             accounts,
             error,
@@ -223,5 +239,11 @@ export async function getDashboardData(
             ...await targets,
             savingsAccountIds,
             balanceError,
+            availableBudget: {
+              checking: !error && !balanceError && checkingIds.size ? checkingBalance : null,
+              planned: await plannedExpenses,
+              savingsRemaining: savingsAccountIds.size === 0 ? 0
+                : thisMonthTargets.targetsError ? null : Math.max(0, thisMonthTargets.savingsGoalCents - currentSavings),
+            },
         };
     }

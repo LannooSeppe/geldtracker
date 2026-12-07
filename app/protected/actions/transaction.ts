@@ -14,6 +14,10 @@ export async function addQuickTransaction(formData: FormData) {
   return saveTransaction(formData, "/protected/quick?status=");
 }
 
+export async function addQuickIncome(formData: FormData) {
+  return saveTransaction(formData, "/protected/quick?entry=income&status=");
+}
+
 export async function addQuickReceiptTransaction(formData: FormData) {
   return saveTransaction(formData, "/protected/quick?entry=receipt&status=");
 }

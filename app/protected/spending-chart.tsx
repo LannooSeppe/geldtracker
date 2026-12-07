@@ -2,13 +2,18 @@ import type { ExpenseCategoryTotals } from "./expense-breakdown";
 import { monthDate } from "./monthly-calendar";
 import type { PreviousMonth } from "./month-comparison";
 import { SpendingRing } from "./spending-ring";
+import { monthlyExpensesHref } from "./monthly-expenses-href";
 
 const colors = ["#e34f65", "#438acb", "#22a68a", "#d89b2f", "#9369db", "#d4783f", "#78879a"];
 const euro = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
 const monthLabel = new Intl.DateTimeFormat("nl-BE", { month: "short", year: "numeric", timeZone: "UTC" });
 const percent = new Intl.NumberFormat("nl-BE", { style: "percent", maximumFractionDigits: 1 });
 
-type Slice = { label: string; color: string; current: number; comparison: number };
+type Slice = { label: string; color: string; current: number; comparison: number; members: (string | null)[] };
+
+function totalExpense(totals?: ExpenseCategoryTotals) {
+  return (totals?.bookedCents ?? 0) + (totals?.receiptCents ?? 0);
+}
 
 export function SpendingChart({ month, categories, comparison, unavailable = false }: {
   month: string;
@@ -18,33 +23,59 @@ export function SpendingChart({ month, categories, comparison, unavailable = fal
 }) {
   const labels = new Set([...categories.keys(), ...(comparison?.categoryExpenses.keys() ?? [])]);
   const amounts = Array.from(labels, (category) => {
-    const total = categories.get(category);
     return {
+      category,
       label: category ?? "Zonder categorie",
-      current: (total?.bookedCents ?? 0) + (total?.receiptCents ?? 0),
-      comparison: comparison?.categoryExpenses.get(category) ?? 0,
+      current: totalExpense(categories.get(category)),
+      comparison: totalExpense(comparison?.categoryExpenses.get(category)),
     };
   });
 
-  const positive = amounts.map(({ label, current, comparison }) => ({
-    label, current: Math.max(0, current), comparison: Math.max(0, comparison),
+  const positive = amounts.map((part) => ({
+    ...part, current: Math.max(0, part.current), comparison: Math.max(0, part.comparison),
   })).filter(({ current, comparison }) => current || comparison)
     .sort((a, b) => Math.max(b.current, b.comparison) - Math.max(a.current, a.comparison) || a.label.localeCompare(b.label, "nl-BE"));
-  const slices: Slice[] = positive.slice(0, 6).map((part, index) => ({ ...part, color: colors[index] }));
+  const slices: Slice[] = positive.slice(0, 6).map((part, index) => ({ ...part, color: colors[index], members: [part.category] }));
   if (positive.length > 6) {
-    slices.push(positive.slice(6).reduce<Slice>((sum, slice) => ({
-      ...sum, current: sum.current + slice.current, comparison: sum.comparison + slice.comparison,
-    }), { label: "Overige labels", color: colors[6], current: 0, comparison: 0 }));
+    const remaining = positive.slice(6);
+    slices.push({
+      label: "Overige labels", color: colors[6],
+      current: remaining.reduce((sum, slice) => sum + slice.current, 0),
+      comparison: remaining.reduce((sum, slice) => sum + slice.comparison, 0),
+      members: remaining.map((slice) => slice.category),
+    });
   }
 
   const currentLabel = monthLabel.format(monthDate(month));
   const comparisonLabel = comparison ? monthLabel.format(monthDate(comparison.month)) : "";
   const currentTotal = slices.reduce((sum, slice) => sum + slice.current, 0);
   const comparisonTotal = slices.reduce((sum, slice) => sum + slice.comparison, 0);
-  function ringSegments(monthKey: "current" | "comparison") {
+  function ringSegments(monthKey: "current" | "comparison", targetMonth: string, totalsByCategory: typeof categories) {
+    const summary = { month, compare: comparison?.month };
     return slices
       .filter((slice) => slice[monthKey] > 0)
-      .map(({ label, color, [monthKey]: amount }) => ({ label, color, amount }));
+      .map(({ label, color, members, [monthKey]: amount }) => ({
+        label, color, amount,
+        links: members.flatMap((category) => {
+          const totals = totalsByCategory.get(category);
+          if (!totals || totalExpense(totals) <= 0) return [];
+          if (category === null) {
+            return [{ text: "Alle uitgaven", href: monthlyExpensesHref(targetMonth, {}, summary) }];
+          }
+          const groupLabel = members.length > 1 ? category : "Bekijk transacties";
+          const links = [];
+          if (totals.bookedCents !== 0) {
+            links.push({ text: groupLabel, href: monthlyExpensesHref(targetMonth, { category }, summary) });
+          }
+          if (totals.receiptCents !== 0) {
+            links.push({
+              text: totals.bookedCents === 0 && members.length === 1 ? "Bekijk bonnen" : category + " op bonnen",
+              href: monthlyExpensesHref(targetMonth, { receiptCategory: category }, summary),
+            });
+          }
+          return links;
+        }),
+      }));
   }
 
   function amountLabel(amount: number, total: number) {
@@ -54,8 +85,9 @@ export function SpendingChart({ month, categories, comparison, unavailable = fal
   return (
     <div className="space-y-3">
       <div className={comparison ? "grid grid-cols-2 gap-3" : ""}>
-        <SpendingRing key={month} label={currentLabel} segments={ringSegments("current")} unavailable={unavailable} />
-        {comparison && <SpendingRing key={"comparison-" + comparison.month} label={comparisonLabel} segments={ringSegments("comparison")} unavailable={unavailable} />}
+        <SpendingRing key={month} label={currentLabel} segments={ringSegments("current", month, categories)} unavailable={unavailable} />
+        {comparison && <SpendingRing key={"comparison-" + comparison.month} label={comparisonLabel}
+          segments={ringSegments("comparison", comparison.month, comparison.categoryExpenses)} unavailable={unavailable} />}
       </div>
       {slices.length > 0 && <ul className="divide-y">
         {slices.map((slice, index) => (

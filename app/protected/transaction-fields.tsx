@@ -7,6 +7,7 @@ type TransactionFieldsProps = {
   accounts: { id: string; name: string }[];
   categories?: SavedLabel[];
   defaultDate?: string;
+  defaultType?: "income" | "expense";
   transaction?: {
     account_id: string;
     type: string;
@@ -22,6 +23,7 @@ export function TransactionFields({
   accounts,
   categories = [],
   defaultDate,
+  defaultType = "expense",
   transaction,
 }: TransactionFieldsProps) {
   const fieldClass = "mt-1 block w-full min-w-0 rounded-lg border bg-background p-2";
@@ -40,7 +42,7 @@ export function TransactionFields({
         </label>
         <label className="min-w-0 text-sm font-medium">
           Type
-          <select name="type" defaultValue={transaction?.type} className={fieldClass}>
+          <select name="type" defaultValue={transaction?.type ?? defaultType} className={fieldClass}>
             <option value="expense">Uitgave</option>
             <option value="income">Inkomst</option>
           </select>

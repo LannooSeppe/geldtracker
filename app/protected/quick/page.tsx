@@ -4,6 +4,15 @@ import { requireUser } from "../actions/require-user";
 import { TransactionForm } from "../transaction-form";
 import { PageHeading } from "../page-heading";
 import { getSavedLabels } from "../saved-labels";
+import { TransferForm } from "../transfer-form";
+import { brusselsDate } from "../monthly-calendar";
+
+const modes = [
+  { key: "quick", href: "/protected/quick", label: "Uitgave" },
+  { key: "income", href: "/protected/quick?entry=income", label: "Inkomst" },
+  { key: "transfer", href: "/protected/quick?entry=transfer", label: "Overschrijving" },
+  { key: "receipt", href: "/protected/quick?entry=receipt", label: "Bon scannen" },
+] as const;
 
 type QuickEntryProps = {
   searchParams: Promise<{ entry?: string; status?: string }>;
@@ -22,10 +31,10 @@ export default function QuickEntryPage(props: QuickEntryProps) {
 
 async function QuickEntry({ searchParams }: QuickEntryProps) {
   const [{ entry, status }, { supabase, user }] = await Promise.all([searchParams, requireUser()]);
-  const mode = entry === "receipt" ? "receipt" : "quick";
+  const mode = modes.find(({ key }) => key === entry)?.key ?? "quick";
   const [{ data: accounts, error }, savedLabels] = await Promise.all([
     supabase.from("accounts").select("id, name").order("created_at"),
-    getSavedLabels(supabase, user.id),
+    mode === "transfer" ? null : getSavedLabels(supabase, user.id),
   ]);
 
   if (error || !accounts) return <p role="alert">Je rekeningen konden niet worden geladen.</p>;
@@ -35,29 +44,30 @@ async function QuickEntry({ searchParams }: QuickEntryProps) {
 
   const categories = savedLabels ?? [];
 
-  const today = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Europe/Brussels", year: "numeric", month: "2-digit", day: "2-digit",
-  }).format(new Date());
+  const today = brusselsDate();
 
   return (
     <>
-      <nav aria-label="Manier van boeken" className="grid grid-cols-2 gap-2">
-        <Link
-          href="/protected/quick"
-          aria-current={mode === "quick" ? "page" : undefined}
-          className="flex min-h-11 items-center justify-center rounded-xl border bg-card px-2 text-center text-sm font-medium aria-[current=page]:border-rose-800 aria-[current=page]:bg-rose-700 aria-[current=page]:text-white dark:aria-[current=page]:border-rose-300 dark:aria-[current=page]:bg-rose-300 dark:aria-[current=page]:text-rose-950"
-        >
-          Transactie boeken
-        </Link>
-        <Link
-          href="/protected/quick?entry=receipt"
-          aria-current={mode === "receipt" ? "page" : undefined}
-          className="flex min-h-11 items-center justify-center rounded-xl border bg-card px-2 text-center text-sm font-medium aria-[current=page]:border-rose-800 aria-[current=page]:bg-rose-700 aria-[current=page]:text-white dark:aria-[current=page]:border-rose-300 dark:aria-[current=page]:bg-rose-300 dark:aria-[current=page]:text-rose-950"
-        >
-          Bon scannen
-        </Link>
+      <nav aria-label="Manier van boeken" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {modes.map(({ key, href, label }) => (
+          <Link
+            key={key}
+            href={href}
+            prefetch={false}
+            aria-current={mode === key ? "page" : undefined}
+            className="flex min-h-11 items-center justify-center rounded-xl border bg-card px-2 text-center text-sm font-medium aria-[current=page]:border-rose-800 aria-[current=page]:bg-rose-700 aria-[current=page]:text-white dark:aria-[current=page]:border-rose-300 dark:aria-[current=page]:bg-rose-300 dark:aria-[current=page]:text-rose-950"
+          >
+            {label}
+          </Link>
+        ))}
       </nav>
-      <TransactionForm accounts={accounts} categories={categories} status={status} mode={mode} defaultDate={today} />
+      {mode === "transfer" ? (
+        accounts.length >= 2 ? (
+          <div className="rounded-2xl border bg-card shadow-sm">
+            <TransferForm accounts={accounts} status={status} quick defaultDate={today} />
+          </div>
+        ) : <p>Voeg een tweede rekening toe in je <Link href="/protected" className="underline">overzicht</Link>.</p>
+      ) : <TransactionForm key={mode} accounts={accounts} categories={categories} status={status} mode={mode} defaultDate={today} />}
     </>
   );
 }

@@ -1,11 +1,12 @@
 "use client";
 
 import { ChartPie } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 
 const percent = new Intl.NumberFormat("nl-BE", { style: "percent", maximumFractionDigits: 1 });
 
-type Segment = { label: string; color: string; amount: number };
+type Segment = { label: string; color: string; amount: number; links: { text: string; href: string }[] };
 
 export function SpendingRing({ label, segments, unavailable }: {
   label: string;
@@ -93,6 +94,11 @@ export function SpendingRing({ label, segments, unavailable }: {
       <p className="min-h-4 break-words text-xs text-muted-foreground">
         {activeSegment?.label ?? (!total && !unavailable ? "Geen uitgaven" : null)}
       </p>
+      {selected !== null && segments[selected]?.links.map(({ href, text }) => (
+        <Link key={href} href={href} prefetch={false} className="block break-words rounded-lg border px-2 py-2 text-sm font-medium underline hover:bg-accent">
+          {text}
+        </Link>
+      ))}
     </figure>
   );
 }

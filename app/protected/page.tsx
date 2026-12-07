@@ -3,6 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import { parseTransactionFilters } from "./transaction-history";
 import { AccountForm } from "./account-form";
 import { AccountList } from "./account-list";
+import { AvailableBudget } from "./available-budget";
 import { getDashboardData } from "./dashboard-data";
 import { MonthSummary } from "./month-summary";
 import { SpendingChartCard } from "./spending-chart";
@@ -75,6 +76,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
     targetsError,
     savingsAccountIds,
     balanceError,
+    availableBudget,
   } = await getDashboardData(
     parseTransactionFilters(params),
     requestedPage,
@@ -92,6 +94,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
         <h1 id="accounts-heading" className="mb-4 text-3xl font-bold tracking-tight sm:mb-5 sm:text-4xl">
           Mijn rekeningen
         </h1>
+        {accounts?.some((account) => account.type === "checking") && <AvailableBudget {...availableBudget} />}
         <AccountList
           accounts={accounts}
           changes={changes}
