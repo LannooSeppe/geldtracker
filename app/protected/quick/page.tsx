@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { requireUser } from "../actions/require-user";
 import { TransactionForm } from "../transaction-form";
 import { PageHeading } from "../page-heading";
+import { getSavedLabels } from "../saved-labels";
 
 type QuickEntryProps = {
   searchParams: Promise<{ entry?: string; status?: string }>;
@@ -22,13 +23,9 @@ export default function QuickEntryPage(props: QuickEntryProps) {
 async function QuickEntry({ searchParams }: QuickEntryProps) {
   const [{ entry, status }, { supabase, user }] = await Promise.all([searchParams, requireUser()]);
   const mode = entry === "receipt" ? "receipt" : "quick";
-  const [{ data: accounts, error }, { data: recentCategories }] = await Promise.all([
+  const [{ data: accounts, error }, savedLabels] = await Promise.all([
     supabase.from("accounts").select("id, name").order("created_at"),
-    supabase.from("transactions").select("category")
-      .eq("user_id", user.id)
-      .is("transfer_id", null)
-      .order("created_at", { ascending: false })
-      .limit(100),
+    getSavedLabels(supabase, user.id),
   ]);
 
   if (error || !accounts) return <p role="alert">Je rekeningen konden niet worden geladen.</p>;
@@ -36,11 +33,7 @@ async function QuickEntry({ searchParams }: QuickEntryProps) {
     return <p>Maak eerst een rekening aan in je <Link href="/protected" className="underline">overzicht</Link>.</p>;
   }
 
-  const categories = [...new Set(
-    (recentCategories ?? []).flatMap(({ category }) =>
-      typeof category === "string" && category.trim() ? [category] : [],
-    ),
-  )].sort((a, b) => a.localeCompare(b, "nl-BE"));
+  const categories = savedLabels ?? [];
 
   const today = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Europe/Brussels", year: "numeric", month: "2-digit", day: "2-digit",

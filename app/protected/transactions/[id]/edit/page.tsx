@@ -7,6 +7,7 @@ import { updateTransaction } from "../../../actions/update-transaction";
 import { storedReceiptItemsSchema } from "../../../receipt-items";
 import { ReceiptItemsEditor } from "../../../receipt-items-editor";
 import { TransactionFields } from "../../../transaction-fields";
+import { getSavedLabels } from "../../../saved-labels";
 
 type EditTransactionPageProps = {
   params: Promise<{ id: string }>;
@@ -34,15 +35,17 @@ async function EditTransactionForm({ params, searchParams }: EditTransactionPage
   const [
     { data: transaction, error: transactionError },
     { data: accounts, error: accountError },
+    savedLabels,
   ] = await Promise.all([
     supabase
       .from("transactions")
-      .select("id, account_id, type, description, category, transaction_date, amount_cents, receipt_items")
+      .select("id, account_id, type, description, merchant, category, transaction_date, amount_cents, receipt_items")
       .eq("id", id)
       .eq("user_id", user.id)
       .is("transfer_id", null)
       .maybeSingle(),
     supabase.from("accounts").select("id, name").order("created_at"),
+    getSavedLabels(supabase, user.id),
   ]);
 
   if (transactionError || accountError || !accounts) {
@@ -54,15 +57,15 @@ async function EditTransactionForm({ params, searchParams }: EditTransactionPage
   const save = updateTransaction.bind(null, transaction.id);
   return (
     <form action={save} className="space-y-4 rounded-2xl border bg-card p-4 shadow-sm">
-      <TransactionFields accounts={accounts} transaction={transaction} />
+      <TransactionFields accounts={accounts} transaction={transaction} categories={savedLabels ?? []} />
 
-      {receiptItems.success && <ReceiptItemsEditor initialItems={receiptItems.data} />}
+      {receiptItems.success && <ReceiptItemsEditor initialItems={receiptItems.data} labels={savedLabels ?? []} />}
 
       {status === "receipt-items-invalid" && (
         <p role="alert">Controleer de productnamen, labels, aantallen en bedragen.</p>
       )}
       {status === "invalid" && (
-        <p role="alert">Kies een rekening, vul alle velden in en gebruik een positief bedrag, zoals 6,50.</p>
+        <p role="alert">Kies een rekening, label en datum en gebruik een positief bedrag, zoals 6,50. De winkelnaam mag maximaal 200 tekens bevatten.</p>
       )}
       {status === "failed" && (
         <p role="alert">De wijzigingen konden niet worden opgeslagen.</p>

@@ -1,4 +1,5 @@
 import { addQuickReceiptTransaction, addQuickTransaction, addTransaction } from "./actions/transaction";
+import { ReceiptText } from "lucide-react";
 import { ReceiptScan } from "./receipt-scan";
 import { TransactionFields } from "./transaction-fields";
 
@@ -28,9 +29,17 @@ export function TransactionForm({
       ? "min-w-0 space-y-4 p-4"
       : "min-w-0 space-y-4 rounded-2xl border bg-card p-4 shadow-sm"}>
 
-      {mode === "receipt" && <ReceiptScan />}
+      {mode === "receipt" && <ReceiptScan labels={categories} />}
       <TransactionFields accounts={accounts} categories={categories} defaultDate={defaultDate} />
-      {mode === "dashboard" && <ReceiptScan />}
+      {mode === "dashboard" && (
+        <details className="animated-disclosure rounded-xl border">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium hover:bg-accent [&::-webkit-details-marker]:hidden">
+            <ReceiptText aria-hidden="true" className="h-4 w-4" />
+            Bon of aankoopregels toevoegen
+          </summary>
+          <div className="px-3 pb-3"><ReceiptScan labels={categories} /></div>
+        </details>
+      )}
       {status === "receipt-items-invalid" && (
         <p role="alert">Controleer de productnamen, labels, aantallen en bedragen.</p>
       )}
@@ -48,7 +57,7 @@ export function TransactionForm({
 
 
       {status === "transaction-invalid" && (
-        <p role="alert">Vul alle velden in en gebruik een positief bedrag, zoals 6,50.</p>
+        <p role="alert">Kies een rekening, label en datum en gebruik een positief bedrag, zoals 6,50.</p>
       )}
       {status === "transaction-failed" && (
         <p role="alert">De transactie kon niet worden opgeslagen.</p>

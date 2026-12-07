@@ -16,14 +16,15 @@ export async function updateTransaction(id: string, formData: FormData) {
   const type = formData.get("type");
   const description = String(formData.get("description") ?? "").trim();
   const category = String(formData.get("category") ?? "").trim();
+  const merchant = String(formData.get("merchant") ?? "").trim();
   const date = transactionDate.safeParse(formData.get("date"));
   const cents = parseAmountCents(formData.get("amount"), { allowNegative: false });
 
   if (
     !accountId ||
     (type !== "expense" && type !== "income") ||
-    !description ||
     !category ||
+    merchant.length > 200 ||
     !date.success ||
     cents === null ||
     cents <= 0
@@ -50,8 +51,9 @@ export async function updateTransaction(id: string, formData: FormData) {
     .update({
       account_id: account.id,
       type,
-      description,
+      description: description || merchant || category,
       category,
+      ...(formData.has("merchant") ? { merchant: merchant || null } : {}),
       transaction_date: date.data,
       amount_cents: cents,
       ...(receiptItems === undefined ? {} : { receipt_items: receiptItems }),

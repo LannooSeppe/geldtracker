@@ -1,7 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { getMonthlyTargets, getSummaryPeriod } from "./monthly-targets";
-import { shiftMonth } from "./monthly-calendar";
+import { isCalendarMonth, shiftMonth } from "./monthly-calendar";
+import { getSavedLabels } from "./saved-labels";
 import type { PreviousMonth } from "./month-comparison";
 import { allocateExpenseCategories, type ExpenseCategoryTotals } from "./expense-breakdown";
 import {
@@ -20,12 +21,14 @@ export async function getDashboardData(
   requestedPage = 1,
   options: TransactionHistoryOptions = defaultTransactionHistoryOptions,
   requestedMonth?: string,
+  comparisonMonth?: string,
 ) {
   const { pageSize: transactionsPerPage, sort } = options;
   const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
   
     if (!user) redirect("/auth/login");
+    const savedLabels = getSavedLabels(supabase, user.id);
       const { data: accounts, error } = await supabase
       .from("accounts")
       .select("id, name, type, opening_balance_cents")
@@ -93,8 +96,11 @@ export async function getDashboardData(
     const changes = new Map<string, number>();
     const { currentMonth, month } = getSummaryPeriod(requestedMonth);
     const targets = getMonthlyTargets(supabase, user.id, month);
-    const previous: PreviousMonth | null = month > "0001-01" ? {
-      month: shiftMonth(month, -1),
+    const selectedComparison = isCalendarMonth(comparisonMonth) && comparisonMonth <= currentMonth && comparisonMonth !== month
+      ? comparisonMonth
+      : month > "0001-01" ? shiftMonth(month, -1) : null;
+    const previous: PreviousMonth | null = selectedComparison ? {
+      month: selectedComparison,
       income: 0,
       expenses: 0,
       categoryExpenses: new Map(),
@@ -208,6 +214,7 @@ export async function getDashboardData(
             monthlyExpenses,
             monthlyExpenseCategories,
             previous,
+            savedLabels: await savedLabels,
             transactionCategories: [...transactionCategories].sort((a, b) => a.localeCompare(b, "nl-BE")),
             receiptCategories: [...receiptCategories].sort((a, b) => a.localeCompare(b, "nl-BE")),
             currentMonth,

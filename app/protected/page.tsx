@@ -5,6 +5,7 @@ import { AccountForm } from "./account-form";
 import { AccountList } from "./account-list";
 import { getDashboardData } from "./dashboard-data";
 import { MonthSummary } from "./month-summary";
+import { brusselsDate } from "./monthly-calendar";
 import { RecentTransactions } from "./recent-transactions";
 import { TransactionForm } from "./transaction-form";
 import { parseTransactionHistoryOptions } from "./transaction-history-options";
@@ -24,6 +25,7 @@ type ProtectedPageProps = {
     sort?: string | string[];
     size?: string | string[];
     month?: string | string[];
+    compare?: string | string[];
   }>;
 };
 
@@ -37,7 +39,7 @@ export default function ProtectedPage({ searchParams }: ProtectedPageProps) {
 
 async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
   const params = await searchParams;
-  const { status, page, sort, size, month: requestedMonth, ...historyFilters } = params;
+  const { status, page, sort, size, month: requestedMonth, compare, ...historyFilters } = params;
   const historyParams = new URLSearchParams();
   for (const [name, value] of Object.entries({ ...historyFilters, page, sort, size })) {
     if (typeof value === "string" && value) historyParams.set(name, value);
@@ -60,6 +62,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
     monthlyExpenses,
     monthlyExpenseCategories,
     previous,
+    savedLabels,
     transactionCategories,
     receiptCategories,
     currentMonth,
@@ -75,6 +78,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
     requestedPage,
     historyOptions,
     typeof requestedMonth === "string" ? requestedMonth : undefined,
+    typeof compare === "string" ? compare : undefined,
   );
 
   return (
@@ -101,7 +105,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
             icon={<Plus aria-hidden="true" className="h-5 w-5" />}
             open={Boolean(status && (status.startsWith("receipt-") || ["transaction-added", "transaction-invalid", "transaction-failed"].includes(status)))}
           >
-            <TransactionForm accounts={accounts} categories={transactionCategories} status={status} />
+            <TransactionForm accounts={accounts} categories={savedLabels ?? transactionCategories} status={status} defaultDate={brusselsDate()} />
           </DashboardAction>
         )}
         {accounts && accounts.length >= 2 && (
@@ -170,13 +174,13 @@ function DashboardAction({
   children: ReactNode;
 }) {
   return (
-    <details open={open} className="group min-w-0 rounded-2xl border bg-card shadow-sm">
+    <details open={open} className="animated-disclosure group min-w-0 rounded-2xl border bg-card shadow-sm">
       <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-3 py-2 text-sm font-semibold hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 [&::-webkit-details-marker]:hidden">
         <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-200">
           {icon}
         </span>
         <span className="min-w-0 flex-1">{label}</span>
-        <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground group-open:rotate-180" />
+        <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-muted-foreground motion-safe:transition-transform group-open:rotate-180" />
       </summary>
       <div className="border-t">{children}</div>
     </details>

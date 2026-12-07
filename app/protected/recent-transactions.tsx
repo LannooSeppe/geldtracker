@@ -241,7 +241,7 @@ export function RecentTransactions({
       </form>
 
       <Link href="/protected/categories" prefetch={false} className="inline-block text-sm underline">
-        Categorieën beheren
+        Labels beheren
       </Link>
 
       {status === "transaction-deleted" && <p role="status">Transactie verwijderd.</p>}

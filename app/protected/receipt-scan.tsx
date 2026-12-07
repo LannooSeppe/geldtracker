@@ -18,8 +18,6 @@ type ScannedReceipt = {
   }[];
 };
 
-const fieldClass = "block w-full rounded border bg-background p-2";
-
 function fillInput(
   form: HTMLFormElement,
   name: string,
@@ -29,10 +27,14 @@ function fillInput(
   const input = form.elements.namedItem(name);
   if (input instanceof HTMLInputElement && (!onlyIfEmpty || !input.value)) {
     input.value = value;
+    if (name === "merchant" || name === "description") {
+      const details = input.closest("details");
+      if (details) details.open = true;
+    }
   }
 }
 
-export function ReceiptScan() {
+export function ReceiptScan({ labels }: { labels: string[] }) {
   const [items, setItems] = useState<EditableReceiptItem[]>([]);
   const lastSuggestedCategory = useRef("");
   const [scanning, setScanning] = useState(false);
@@ -137,17 +139,12 @@ export function ReceiptScan() {
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
 
-      <label className="block">
-        Winkel
-        <input name="merchant" maxLength={200} className={fieldClass} />
-      </label>
-
       <label className="flex items-center gap-2">
         <input type="checkbox" name="keep_receipt" value="yes" />
         Originele foto bewaren
       </label>
 
-      <ReceiptItemFields items={items} setItems={setItems} />
+      <ReceiptItemFields items={items} setItems={setItems} labels={labels} />
     </fieldset>
   );
 }
