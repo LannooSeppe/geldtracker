@@ -1,7 +1,7 @@
-import { ChartPie } from "lucide-react";
 import type { ExpenseCategoryTotals } from "./expense-breakdown";
 import { monthDate } from "./monthly-calendar";
 import type { PreviousMonth } from "./month-comparison";
+import { SpendingRing } from "./spending-ring";
 
 const colors = ["#e34f65", "#438acb", "#22a68a", "#d89b2f", "#9369db", "#d4783f", "#78879a"];
 const euro = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
@@ -9,33 +9,6 @@ const monthLabel = new Intl.DateTimeFormat("nl-BE", { month: "short", year: "num
 const percent = new Intl.NumberFormat("nl-BE", { style: "percent", maximumFractionDigits: 1 });
 
 type Slice = { label: string; color: string; current: number; comparison: number };
-
-function Ring({ label, amounts, colors, unavailable }: { label: string; amounts: number[]; colors: string[]; unavailable: boolean }) {
-  const total = amounts.reduce((sum, amount) => sum + amount, 0);
-  let stop = 0;
-  const segments = amounts.flatMap((amount, index) => {
-    if (!amount) return [];
-    const start = stop;
-    stop += amount;
-    return [colors[index] + " " + (start / total * 100) + "% " + (stop / total * 100) + "%"];
-  });
-
-  return (
-    <div className="min-w-0 space-y-2 text-center">
-      <div
-        aria-hidden="true"
-        className="mx-auto grid aspect-square w-full max-w-44 place-items-center rounded-full bg-rose-100 dark:bg-rose-950"
-        style={total ? { backgroundImage: "conic-gradient(" + segments.join(", ") + ")" } : undefined}
-      >
-        <span className="grid h-[69%] w-[69%] place-items-center rounded-full bg-card">
-          <ChartPie className="h-6 w-6 text-muted-foreground" />
-        </span>
-      </div>
-      <p className="text-sm font-medium">{label}</p>
-      {!total && !unavailable && <p className="text-xs text-muted-foreground">Geen uitgaven</p>}
-    </div>
-  );
-}
 
 export function SpendingChart({ month, categories, comparison, unavailable = false }: {
   month: string;
@@ -68,7 +41,11 @@ export function SpendingChart({ month, categories, comparison, unavailable = fal
   const comparisonLabel = comparison ? monthLabel.format(monthDate(comparison.month)) : "";
   const currentTotal = slices.reduce((sum, slice) => sum + slice.current, 0);
   const comparisonTotal = slices.reduce((sum, slice) => sum + slice.comparison, 0);
-  const sliceColors = slices.map((slice) => slice.color);
+  function ringSegments(monthKey: "current" | "comparison") {
+    return slices
+      .filter((slice) => slice[monthKey] > 0)
+      .map(({ label, color, [monthKey]: amount }) => ({ label, color, amount }));
+  }
 
   function amountLabel(amount: number, total: number) {
     return total ? euro.format(amount / 100) + " · " + percent.format(amount / total) : euro.format(0);
@@ -77,8 +54,8 @@ export function SpendingChart({ month, categories, comparison, unavailable = fal
   return (
     <div className="space-y-3">
       <div className={comparison ? "grid grid-cols-2 gap-3" : ""}>
-        <Ring label={currentLabel} amounts={slices.map((slice) => slice.current)} colors={sliceColors} unavailable={unavailable} />
-        {comparison && <Ring label={comparisonLabel} amounts={slices.map((slice) => slice.comparison)} colors={sliceColors} unavailable={unavailable} />}
+        <SpendingRing key={month} label={currentLabel} segments={ringSegments("current")} unavailable={unavailable} />
+        {comparison && <SpendingRing key={"comparison-" + comparison.month} label={comparisonLabel} segments={ringSegments("comparison")} unavailable={unavailable} />}
       </div>
       {slices.length > 0 && <ul className="divide-y">
         {slices.map((slice, index) => (
