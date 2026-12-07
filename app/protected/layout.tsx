@@ -1,5 +1,7 @@
 import { LogoutButton } from "@/components/logout-button";
 import { ThemeSwitcher } from "@/components/theme-switcher";
+import { BrandLink } from "@/components/brand-link";
+import { Plus } from "lucide-react";
 import Link from "next/link";
 
 export default function ProtectedLayout({
@@ -8,15 +10,18 @@ export default function ProtectedLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="border-b">
-        <nav className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-3">
-          <Link href="/protected" className="font-semibold">
-            Geldtracker
-          </Link>
+    <div className="flex min-h-screen flex-col bg-background">
+      <header className="border-b bg-card">
+        <nav className="mx-auto flex max-w-[100rem] items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <BrandLink href="/protected" />
           <div className="flex items-center gap-2">
-            <Link href="/protected/quick" className="rounded border px-3 py-2 text-sm font-medium">
-              Nieuw
+            <Link
+              href="/protected/quick"
+              aria-label="Snel boeken"
+              title="Snel boeken"
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-rose-700 font-medium text-white hover:bg-rose-800 dark:bg-rose-300 dark:text-rose-950 dark:hover:bg-rose-200"
+            >
+              <Plus aria-hidden="true" className="h-5 w-5" />
             </Link>
             <ThemeSwitcher />
             <LogoutButton />

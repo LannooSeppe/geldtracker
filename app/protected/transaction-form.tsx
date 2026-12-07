@@ -1,10 +1,12 @@
+import type { SavedLabel } from "./label-style";
 import { addQuickReceiptTransaction, addQuickTransaction, addTransaction } from "./actions/transaction";
+import { ReceiptText } from "lucide-react";
 import { ReceiptScan } from "./receipt-scan";
 import { TransactionFields } from "./transaction-fields";
 
 type TransactionFormProps = {
   accounts: { id: string; name: string }[];
-  categories: string[];
+  categories: SavedLabel[];
   status?: string;
   mode?: "dashboard" | "quick" | "receipt";
   defaultDate?: string;
@@ -24,11 +26,21 @@ export function TransactionForm({
   }[mode];
 
   return (
-    <form action={action} className="space-y-4 rounded-lg border p-4">
-      {mode === "dashboard" && <h2 className="text-xl font-semibold">Transactie toevoegen</h2>}
-      {mode === "receipt" && <ReceiptScan />}
+    <form action={action} className={mode === "dashboard"
+      ? "min-w-0 space-y-4 p-4"
+      : "min-w-0 space-y-4 rounded-2xl border bg-card p-4 shadow-sm"}>
+
+      {mode === "receipt" && <ReceiptScan labels={categories} />}
       <TransactionFields accounts={accounts} categories={categories} defaultDate={defaultDate} />
-      {mode === "dashboard" && <ReceiptScan />}
+      {mode === "dashboard" && (
+        <details className="animated-disclosure rounded-xl border">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium hover:bg-accent [&::-webkit-details-marker]:hidden">
+            <ReceiptText aria-hidden="true" className="h-4 w-4" />
+            Bon of aankoopregels toevoegen
+          </summary>
+          <div className="px-3 pb-3"><ReceiptScan labels={categories} /></div>
+        </details>
+      )}
       {status === "receipt-items-invalid" && (
         <p role="alert">Controleer de productnamen, labels, aantallen en bedragen.</p>
       )}
@@ -46,7 +58,7 @@ export function TransactionForm({
 
 
       {status === "transaction-invalid" && (
-        <p role="alert">Vul alle velden in en gebruik een positief bedrag, zoals 6,50.</p>
+        <p role="alert">Kies een rekening, label en datum en gebruik een positief bedrag, zoals 6,50.</p>
       )}
       {status === "transaction-failed" && (
         <p role="alert">De transactie kon niet worden opgeslagen.</p>
@@ -55,7 +67,7 @@ export function TransactionForm({
         <p role="status">Transactie opgeslagen.</p>
       )}
 
-      <button className="min-h-11 w-full rounded bg-primary px-4 py-2 text-primary-foreground sm:w-auto">
+      <button className="min-h-11 w-full px-4 py-2 sm:w-auto rounded-xl bg-rose-700 font-medium text-white hover:bg-rose-800 dark:bg-rose-300 dark:text-rose-950 dark:hover:bg-rose-200">
         Transactie opslaan
       </button>
     </form>

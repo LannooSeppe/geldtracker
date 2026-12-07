@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageHeading } from "../../../page-heading";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { deleteTransaction } from "../../../actions/delete-transaction";
@@ -15,7 +16,7 @@ const dateFormat = new Intl.DateTimeFormat("nl-BE", { dateStyle: "long", timeZon
 export default function DeleteTransactionPage(props: ConfirmDeleteProps) {
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 p-5">
-      <h1 className="text-3xl font-bold">Transactie verwijderen</h1>
+      <PageHeading title="Transactie verwijderen" backHref="/protected#recente-transacties" backLabel="Terug naar transacties" />
       <Suspense fallback={<p>Transactie laden.</p>}>
         <ConfirmDelete {...props} />
       </Suspense>
@@ -37,12 +38,7 @@ async function ConfirmDelete({ params, searchParams }: ConfirmDeleteProps) {
     .maybeSingle();
 
   if (error) {
-    return (
-      <>
-        <p role="alert">De transactie kon niet worden geladen.</p>
-        <Link href="/protected#recente-transacties" className="underline">Terug naar transacties</Link>
-      </>
-    );
+    return <p role="alert">De transactie kon niet worden geladen.</p>;
   }
   if (!transaction) notFound();
 
@@ -51,7 +47,7 @@ async function ConfirmDelete({ params, searchParams }: ConfirmDeleteProps) {
     : transaction.amount_cents;
 
   return (
-    <form action={deleteTransaction.bind(null, transaction.id)} className="space-y-4 rounded-lg border p-4">
+    <form action={deleteTransaction.bind(null, transaction.id)} className="space-y-4 rounded-2xl border bg-card p-4 shadow-sm">
       <div>
         <p className="font-semibold">{transaction.description}</p>
         <p>{euro.format(signedCents / 100)}</p>

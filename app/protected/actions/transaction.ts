@@ -33,7 +33,6 @@ async function saveTransaction(formData: FormData, statusPath: string) {
   if (
     !accountId ||
     (type !== "expense" && type !== "income") ||
-    !description ||
     !category ||
     !date ||
     cents === null ||
@@ -85,16 +84,17 @@ async function saveTransaction(formData: FormData, statusPath: string) {
     user_id: user.id,
     account_id: accountId,
     type,
-    description,
+    description: description || merchant || category,
     category,
     transaction_date: date,
     amount_cents: cents,
-    receipt_path: receiptPath,
+    ...(receiptPath ? { receipt_path: receiptPath } : {}),
     merchant: merchant || null,
     receipt_items: receiptItems,
   });
 
   if (error) {
+    console.error("Transactie opslaan", { code: error.code });
     if (receiptPath) {
       await supabase.storage.from("receipts").remove([receiptPath]);
     }

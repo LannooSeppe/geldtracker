@@ -1,3 +1,6 @@
+import { LabelBadge } from "./label-badge";
+import { labelIcons, type SavedLabel } from "./label-style";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Download, List, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { z } from "zod";
 import type { TransactionFilters } from "./transaction-history";
@@ -39,6 +42,7 @@ type RecentTransactionsProps = {
   matchingCount: number | null;
   summaryMonth?: string;
   categories: string[];
+  savedLabels: SavedLabel[];
   receiptCategories: string[];
   status?: string;
 };
@@ -67,9 +71,16 @@ export function RecentTransactions({
   matchingCount,
   summaryMonth,
   categories,
+  savedLabels,
   receiptCategories,
   status,
 }: RecentTransactionsProps) {
+  const styles = new Map(savedLabels.map((label) => [label.name, label]));
+  function optionLabel(name: string) {
+    const style = styles.get(name);
+    return style ? labelIcons[style.icon].glyph + " " + name : name;
+  }
+
   const hasFilters = Boolean(
     filters.accountId ||
     filters.type ||
@@ -114,15 +125,19 @@ export function RecentTransactions({
   }
 
   return (
-    <section id="recente-transacties" className="space-y-3">
+    <section id="recente-transacties" className="min-w-0 scroll-mt-4 space-y-4 rounded-3xl border bg-card p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-semibold">Recente transacties</h2>
+        <h2 className="flex min-w-0 items-center gap-2 text-lg font-bold tracking-tight sm:text-xl">
+          <List aria-hidden="true" className="h-5 w-5 shrink-0 text-rose-700 dark:text-rose-300" />
+          Recente transacties
+        </h2>
         {!dateRangeError && !historyError && matchingCount !== 0 && (
           <a
             href={"/api/transactions/export?" + filterParams().toString()}
             download
-            className={pageLinkClass}
+            className={pageLinkClass + " inline-flex items-center gap-2"}
           >
+            <Download aria-hidden="true" className="h-4 w-4" />
             CSV downloaden
           </a>
         )}
@@ -131,10 +146,10 @@ export function RecentTransactions({
       <form
         action="/protected#recente-transacties"
         method="get"
-        className="flex flex-wrap items-end gap-3"
+        className="grid min-w-0 grid-cols-1 items-end gap-3 rounded-2xl border bg-muted p-3 min-[390px]:grid-cols-2 xl:grid-cols-3"
       >
         {summaryMonth && <input type="hidden" name="month" value={summaryMonth} />}
-        <label className="w-full text-sm">
+        <label className="col-span-full min-w-0 text-sm">
           Zoek op omschrijving
           <input
             type="search"
@@ -143,7 +158,7 @@ export function RecentTransactions({
             className={fieldClass}
           />
         </label>
-        <label className="min-w-32 flex-1 text-sm">
+        <label className="min-w-0 text-sm">
           Rekening
           <select name="account" defaultValue={filters.accountId ?? ""} className={fieldClass}>
             <option value="">Alle rekeningen</option>
@@ -152,7 +167,7 @@ export function RecentTransactions({
             ))}
           </select>
         </label>
-        <label className="min-w-32 flex-1 text-sm">
+        <label className="min-w-0 text-sm">
           Type
           <select name="type" defaultValue={filters.type ?? ""} className={fieldClass}>
             <option value="">Alle types</option>
@@ -161,7 +176,7 @@ export function RecentTransactions({
             <option value="transfer">Overschrijvingen</option>
           </select>
         </label>
-        <label className="min-w-36 flex-1 text-sm">
+        <label className="min-w-0 text-sm">
           Categorie
           <select name="category" defaultValue={filters.category ?? ""} className={fieldClass}>
             <option value="">Alle categorieën</option>
@@ -169,12 +184,12 @@ export function RecentTransactions({
               <option value={filters.category}>{filters.category}</option>
             )}
             {categories.map((category) => (
-              <option key={category} value={category}>{category}</option>
+              <option key={category} value={category}>{optionLabel(category)}</option>
             ))}
           </select>
         </label>
         {(receiptCategories.length > 0 || filters.receiptCategory) && (
-          <label className="min-w-36 flex-1 text-sm">
+          <label className="min-w-0 text-sm">
             Bonlabel
             <select
               name="receiptCategory"
@@ -186,12 +201,12 @@ export function RecentTransactions({
                 <option value={filters.receiptCategory}>{filters.receiptCategory}</option>
               )}
               {receiptCategories.map((category) => (
-                <option key={category} value={category}>{category}</option>
+                <option key={category} value={category}>{optionLabel(category)}</option>
               ))}
             </select>
           </label>
         )}
-        <label className="min-w-36 flex-1 text-sm">
+        <label className="min-w-0 text-sm">
           Vanaf
           <input
             type="date"
@@ -200,7 +215,7 @@ export function RecentTransactions({
             className={fieldClass}
           />
         </label>
-        <label className="min-w-36 flex-1 text-sm">
+        <label className="min-w-0 text-sm">
           Tot en met
           <input
             type="date"
@@ -209,7 +224,7 @@ export function RecentTransactions({
             className={fieldClass}
           />
         </label>
-        <label className="min-w-36 flex-1 text-sm">
+        <label className="min-w-0 text-sm">
           Sorteren
           <select name="sort" defaultValue={options.sort} className={fieldClass}>
             {transactionSortOptions.map(({ value, label }) => (
@@ -217,7 +232,7 @@ export function RecentTransactions({
             ))}
           </select>
         </label>
-        <label className="min-w-28 flex-1 text-sm">
+        <label className="min-w-0 text-sm">
           Per pagina
           <select name="size" defaultValue={options.pageSize} className={fieldClass}>
             {transactionPageSizes.map((size) => (
@@ -225,7 +240,7 @@ export function RecentTransactions({
             ))}
           </select>
         </label>
-        <button type="submit" className="rounded border px-3 py-2 text-sm font-medium">
+        <button type="submit" className="rounded-xl bg-rose-700 px-3 py-2 text-sm font-medium text-white hover:bg-rose-800 dark:bg-rose-300 dark:text-rose-950 dark:hover:bg-rose-200">
           Filteren
         </button>
         {hasFilters && (
@@ -236,7 +251,7 @@ export function RecentTransactions({
       </form>
 
       <Link href="/protected/categories" prefetch={false} className="inline-block text-sm underline">
-        Categorieën beheren
+        Labels beheren
       </Link>
 
       {status === "transaction-deleted" && <p role="status">Transactie verwijderd.</p>}
@@ -262,10 +277,18 @@ export function RecentTransactions({
       ) : historyError ? (
         <p role="alert">Je transacties konden niet worden geladen.</p>
       ) : recentTransactions?.length ? (
-        <ul className="divide-y rounded-lg border">
+        <ul className="divide-y rounded-2xl border">
           {recentTransactions.map((transaction) => {
             const isExpense = transaction.type === "expense";
+            const label = styles.get(transaction.category);
             const amount = (isExpense ? -1 : 1) * transaction.amount_cents;
+            const isTransfer = transaction.transfer_id !== null;
+            const Icon = isTransfer ? ArrowLeftRight : isExpense ? ArrowUpRight : ArrowDownLeft;
+            const tone = isTransfer
+              ? "bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200"
+              : isExpense
+                ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200"
+                : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200";
             const receiptItems = Array.isArray(transaction.receipt_items)
               ? transaction.receipt_items.flatMap((item) => {
                   const parsed = receiptItemSchema.safeParse(item);
@@ -276,18 +299,21 @@ export function RecentTransactions({
             return (
               <li
                 key={transaction.id}
-                className="space-y-3 p-4"
+                className="space-y-3 p-3 sm:p-4"
               >
-                <div className="flex items-start justify-between gap-3">
+                <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 sm:gap-3">
+                  <span className={"grid h-8 w-8 place-items-center rounded-xl " + tone}>
+                    <Icon aria-hidden="true" className="h-4 w-4" />
+                  </span>
                   <div className="min-w-0">
                     <p className="break-words font-medium">
                       {transaction.description}
                     </p>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="break-words text-sm text-muted-foreground">
                       {accountNames.get(transaction.account_id) ?? "Rekening"}
-                      {" · "}
-                      {transaction.category}
+                      {!label && transaction.category && <>{" · "}{transaction.category}</>}
                     </p>
+                    {label && <p className="my-1"><LabelBadge label={label} /></p>}
                     <time
                       dateTime={transaction.transaction_date}
                       className="text-sm text-muted-foreground"
@@ -295,8 +321,8 @@ export function RecentTransactions({
                       {dateFormatter.format(new Date(transaction.transaction_date))}
                     </time>
                   </div>
-                  <div className="shrink-0 text-right">
-                    <p className="font-semibold tabular-nums">
+                  <div className="flex max-w-[8rem] min-w-0 flex-col items-end gap-1 text-right sm:max-w-[11rem]">
+                    <p className="break-all font-semibold tabular-nums">
                       {isExpense ? "" : "+"}
                       {euro.format(amount / 100)}
                     </p>
@@ -304,17 +330,21 @@ export function RecentTransactions({
                       <Link
                         href={"/protected/transactions/" + encodeURIComponent(transaction.id) + "/edit"}
                         prefetch={false}
-                        className="text-sm underline"
+                        aria-label={"Bewerken " + transaction.description}
+                        title="Bewerken"
+                        className="grid h-11 w-11 place-items-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground"
                       >
-                        Bewerken
+                        <Pencil aria-hidden="true" className="h-4 w-4" />
                       </Link>
                     ) : (
                       <Link
                         href={"/protected/transfers/" + encodeURIComponent(transaction.transfer_id) + "/delete"}
                         prefetch={false}
-                        className="text-sm underline"
+                        aria-label={"Overschrijving verwijderen " + transaction.description}
+                        title="Overschrijving verwijderen"
+                        className="grid h-11 w-11 place-items-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground"
                       >
-                        Overschrijving verwijderen
+                        <Trash2 aria-hidden="true" className="h-4 w-4" />
                       </Link>
                     )}
                   </div>
@@ -343,7 +373,7 @@ export function RecentTransactions({
                           <div className="min-w-0">
                             <p className="break-words">{item.name}</p>
                             <p className="break-words text-muted-foreground">
-                              {item.category}
+                              {styles.has(item.category) ? <LabelBadge label={styles.get(item.category)!} /> : item.category}
                             </p>
                           </div>
                           <span className="shrink-0 tabular-nums">
@@ -370,7 +400,7 @@ export function RecentTransactions({
         </p>
       )}
       {!dateRangeError && !historyError && (page > 1 || hasNextPage) && (
-        <nav aria-label="Pagina’s met transacties" className="flex flex-wrap items-center gap-3">
+        <nav aria-label="Pagina's met transacties" className="flex flex-wrap items-center gap-3">
           {page > 1 && (
             <Link href={pageHref(page - 1)} prefetch={false} className={pageLinkClass}>
               Vorige

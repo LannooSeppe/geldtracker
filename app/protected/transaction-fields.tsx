@@ -1,12 +1,18 @@
+import type { SavedLabel } from "./label-style";
+import { Plus } from "lucide-react";
+import Link from "next/link";
+import { LabelField } from "./label-field";
+
 type TransactionFieldsProps = {
   accounts: { id: string; name: string }[];
-  categories?: string[];
+  categories?: SavedLabel[];
   defaultDate?: string;
   transaction?: {
     account_id: string;
     type: string;
     amount_cents: number;
     description: string;
+    merchant: string | null;
     category: string;
     transaction_date: string;
   };
@@ -18,85 +24,65 @@ export function TransactionFields({
   defaultDate,
   transaction,
 }: TransactionFieldsProps) {
-  const fieldClass = "mt-1 block w-full rounded border bg-background p-2";
+  const fieldClass = "mt-1 block w-full min-w-0 rounded-lg border bg-background p-2";
   const amount = transaction
     ? (transaction.amount_cents / 100).toFixed(2).replace(".", ",")
     : undefined;
 
   return (
     <>
-      <label className="block">
-        Rekening
-        <select name="account_id" defaultValue={transaction?.account_id} className={fieldClass}>
-          {accounts.map((account) => (
-            <option key={account.id} value={account.id}>
-              {account.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="col-span-2 min-w-0 text-sm font-medium">
+          Rekening
+          <select name="account_id" defaultValue={transaction?.account_id} className={fieldClass}>
+            {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
+          </select>
+        </label>
+        <label className="min-w-0 text-sm font-medium">
+          Type
+          <select name="type" defaultValue={transaction?.type} className={fieldClass}>
+            <option value="expense">Uitgave</option>
+            <option value="income">Inkomst</option>
+          </select>
+        </label>
+        <label className="min-w-0 text-sm font-medium">
+          Bedrag in euro
+          <input name="amount" inputMode="decimal" defaultValue={amount} placeholder="6,50" required className={fieldClass} />
+        </label>
+        <label className="col-span-2 min-w-0 text-sm font-medium">
+          Datum
+          <input type="date" name="date" defaultValue={transaction?.transaction_date ?? defaultDate} required className={fieldClass} />
+        </label>
+      </div>
 
-      <label className="block">
-        Type
-        <select name="type" defaultValue={transaction?.type} className={fieldClass}>
-          <option value="expense">Uitgave</option>
-          <option value="income">Inkomst</option>
-        </select>
-      </label>
+      <div className="space-y-1">
+        <LabelField name="category" labels={categories} defaultValue={transaction?.category} />
+        <Link href="/protected/categories" prefetch={false} className="inline-block text-xs font-medium text-rose-800 underline underline-offset-2 dark:text-rose-200">
+          Labels beheren
+        </Link>
+      </div>
 
-      <label className="block">
-        Bedrag in euro
-        <input
-          name="amount"
-          inputMode="decimal"
-          defaultValue={amount}
-          placeholder="6,50"
-          required
-          className={fieldClass}
-        />
-      </label>
+      <details className="animated-disclosure rounded-xl border" open={Boolean(transaction?.description)}>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium hover:bg-accent [&::-webkit-details-marker]:hidden">
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          {transaction?.description ? "Omschrijving" : "Omschrijving toevoegen"}
+        </summary>
+        <label className="block px-3 pb-3 text-sm">
+          Omschrijving <span className="text-muted-foreground">(optioneel)</span>
+          <input name="description" defaultValue={transaction?.description} placeholder="Bijv. lunch" className={fieldClass} />
+        </label>
+      </details>
 
-      <label className="block">
-        Omschrijving
-        <input
-          name="description"
-          defaultValue={transaction?.description}
-          placeholder="Bijv. lunch"
-          required
-          className={fieldClass}
-        />
-      </label>
-
-      <label className="block">
-        Label
-        <input
-          name="category"
-          list={categories.length ? "transaction-category-options" : undefined}
-          defaultValue={transaction?.category}
-          placeholder="Bijv. eten & drinken"
-          required
-          className={fieldClass}
-        />
-      </label>
-
-      {categories.length > 0 && (
-        <datalist id="transaction-category-options">
-          {categories.map((category) => (
-            <option key={category} value={category} />
-          ))}
-        </datalist>
-      )}
-
-      <label className="block">
-        Datum
-        <input
-          type="date"
-          name="date"
-          defaultValue={transaction?.transaction_date ?? defaultDate}
-          required
-          className={fieldClass}
-        />
-      </label>
+      <details className="animated-disclosure rounded-xl border" open={Boolean(transaction?.merchant)}>
+        <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium hover:bg-accent [&::-webkit-details-marker]:hidden">
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          {transaction?.merchant ? "Winkel" : "Winkel toevoegen"}
+        </summary>
+        <label className="block px-3 pb-3 text-sm">
+          Winkel <span className="text-muted-foreground">(optioneel)</span>
+          <input name="merchant" defaultValue={transaction?.merchant ?? undefined} maxLength={200} className={fieldClass} />
+        </label>
+      </details>
     </>
   );
 }

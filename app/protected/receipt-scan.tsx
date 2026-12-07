@@ -1,6 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import type { SavedLabel } from "./label-style";
+import { useState } from "react";
+import { receiptLabelSuggestion } from "./label-field";
 import { suggestReceiptCategory } from "./receipt-categories";
 import { formatReceiptCents, ReceiptItemFields, type EditableReceiptItem } from "./receipt-items-editor";
 import { ReceiptInput } from "./receipt-input";
@@ -18,8 +20,6 @@ type ScannedReceipt = {
   }[];
 };
 
-const fieldClass = "block w-full rounded border bg-background p-2";
-
 function fillInput(
   form: HTMLFormElement,
   name: string,
@@ -29,12 +29,15 @@ function fillInput(
   const input = form.elements.namedItem(name);
   if (input instanceof HTMLInputElement && (!onlyIfEmpty || !input.value)) {
     input.value = value;
+    if (name === "merchant" || name === "description") {
+      const details = input.closest("details");
+      if (details) details.open = true;
+    }
   }
 }
 
-export function ReceiptScan() {
+export function ReceiptScan({ labels }: { labels: SavedLabel[] }) {
   const [items, setItems] = useState<EditableReceiptItem[]>([]);
-  const lastSuggestedCategory = useRef("");
   const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -82,14 +85,11 @@ export function ReceiptScan() {
         fillInput(form, "amount", formatReceiptCents(receipt.totalCents));
       }
 
-      const categoryInput = form.elements.namedItem("category");
-      if (
-        categoryInput instanceof HTMLInputElement &&
-        (!categoryInput.value.trim() || categoryInput.value === lastSuggestedCategory.current)
-      ) {
-        const category = suggestReceiptCategory(receipt.items);
-        categoryInput.value = category;
-        lastSuggestedCategory.current = category;
+      const labelSelect = form.elements.namedItem("category");
+      if (labelSelect instanceof HTMLSelectElement) {
+        labelSelect.dispatchEvent(new CustomEvent(receiptLabelSuggestion, {
+          detail: suggestReceiptCategory(receipt.items),
+        }));
       }
 
       setItems(
@@ -137,17 +137,12 @@ export function ReceiptScan() {
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
 
-      <label className="block">
-        Winkel
-        <input name="merchant" maxLength={200} className={fieldClass} />
-      </label>
-
       <label className="flex items-center gap-2">
         <input type="checkbox" name="keep_receipt" value="yes" />
         Originele foto bewaren
       </label>
 
-      <ReceiptItemFields items={items} setItems={setItems} />
+      <ReceiptItemFields items={items} setItems={setItems} labels={labels} />
     </fieldset>
   );
 }

@@ -1,6 +1,8 @@
 "use client";
 
+import type { SavedLabel } from "./label-style";
 import { useState } from "react";
+import { LabelField } from "./label-field";
 import type { StoredReceiptItem } from "./receipt-items";
 
 export type EditableReceiptItem = {
@@ -17,7 +19,7 @@ export function formatReceiptCents(cents: number) {
   return (cents / 100).toFixed(2).replace(".", ",");
 }
 
-export function ReceiptItemsEditor({ initialItems }: { initialItems: StoredReceiptItem[] }) {
+export function ReceiptItemsEditor({ initialItems, labels }: { initialItems: StoredReceiptItem[]; labels: SavedLabel[] }) {
   const [items, setItems] = useState<EditableReceiptItem[]>(() =>
     initialItems.map((item, index) => ({
       id: String(index),
@@ -31,7 +33,7 @@ export function ReceiptItemsEditor({ initialItems }: { initialItems: StoredRecei
   return (
     <fieldset className="space-y-3">
       <legend className="font-medium">Aankoopregels</legend>
-      <ReceiptItemFields items={items} setItems={setItems} />
+      <ReceiptItemFields items={items} setItems={setItems} labels={labels} />
     </fieldset>
   );
 }
@@ -39,7 +41,9 @@ export function ReceiptItemsEditor({ initialItems }: { initialItems: StoredRecei
 export function ReceiptItemFields({
   items,
   setItems,
+  labels,
 }: {
+  labels: SavedLabel[];
   items: EditableReceiptItem[];
   setItems: React.Dispatch<React.SetStateAction<EditableReceiptItem[]>>;
 }) {
@@ -66,16 +70,7 @@ export function ReceiptItemFields({
             />
           </label>
 
-          <label className="block">
-            Label
-            <input
-              value={item.category}
-              onChange={(event) => updateItem(item.id, "category", event.target.value)}
-              maxLength={100}
-              required
-              className={fieldClass}
-            />
-          </label>
+          <LabelField labels={labels} value={item.category} onChange={(value) => updateItem(item.id, "category", value)} />
 
           <label className="block">
             Aantal

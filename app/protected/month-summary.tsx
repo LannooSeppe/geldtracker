@@ -1,6 +1,7 @@
+import { ArrowDownLeft, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Target } from "lucide-react";
 import Link from "next/link";
-import { lastDayOfMonth, shiftMonth } from "./monthly-calendar";
 import { MonthComparison, type PreviousMonth } from "./month-comparison";
+import { lastDayOfMonth, shiftMonth } from "./monthly-calendar";
 import type { ExpenseCategoryTotals } from "./expense-breakdown";
 import { budgetStatus } from "./monthly-targets";
 
@@ -26,6 +27,7 @@ const euro = new Intl.NumberFormat("nl-BE", {
 });
 
 const percent = new Intl.NumberFormat("nl-BE", { style: "percent" });
+const monthArrowClass = "grid h-11 w-11 shrink-0 place-items-center rounded-xl border bg-background hover:bg-accent";
 
 function monthlyExpensesHref(
   month: string,
@@ -67,79 +69,93 @@ export function MonthSummary({
   }
 
   return (
-    <section id="maandoverzicht" className="space-y-3 rounded-lg border p-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-xl font-semibold">Maandoverzicht</h2>
-        <div className="flex flex-wrap gap-3 text-sm">
-          <Link href={"/protected/budgets?month=" + month} prefetch={false} className="underline">
+    <section id="maandoverzicht" className="min-w-0 scroll-mt-4 space-y-4 rounded-3xl border bg-card p-4 shadow-sm sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight sm:text-xl">
+          <CalendarDays aria-hidden="true" className="h-5 w-5 shrink-0 text-indigo-600 dark:text-indigo-300" />
+          Maandoverzicht
+        </h2>
+        <div className="flex flex-wrap gap-2">
+          <Link href={"/protected/budgets?month=" + month} prefetch={false} className="rounded-full bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-800 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-200 dark:hover:bg-indigo-900">
             Budgetten instellen
           </Link>
-          <Link href="/protected/recurring-expenses" prefetch={false} className="underline">
+          <Link href="/protected/recurring-expenses" prefetch={false} className="rounded-full bg-indigo-50 px-3 py-2 text-sm font-medium text-indigo-800 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-200 dark:hover:bg-indigo-900">
             Vaste kosten
           </Link>
         </div>
       </div>
 
-      <form method="get" action="/protected#maandoverzicht" className="flex flex-wrap items-end gap-2">
-        {Array.from(historyParams, ([name, value]) => (
-          <input key={name} type="hidden" name={name} value={value} />
-        ))}
-        <label className="text-sm">
-          Maand
-          <input
-            type="month"
-            name="month"
-            defaultValue={month}
-            min="0001-01"
-            max={currentMonth}
-            required
-            className="mt-1 block rounded border bg-background p-2"
-          />
-        </label>
-        <button type="submit" className="rounded border px-3 py-2 text-sm font-medium">
-          Tonen
-        </button>
-      </form>
-      <nav aria-label="Maanden" className="flex flex-wrap gap-3 text-sm">
-        {month > "0001-01" && (
-          <Link href={monthHref(shiftMonth(month, -1))} prefetch={false} className="underline">
-            Vorige maand
-          </Link>
-        )}
-        {month < currentMonth && (
-          <>
-            <Link href={monthHref(shiftMonth(month, 1))} prefetch={false} className="underline">
-              Volgende maand
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <form method="get" action="/protected#maandoverzicht" className="flex flex-wrap items-end gap-2">
+          {Array.from(historyParams, ([name, value]) => (
+            <input key={name} type="hidden" name={name} value={value} />
+          ))}
+          <label className="text-sm">
+            Maand
+            <input
+              type="month"
+              name="month"
+              defaultValue={month}
+              min="0001-01"
+              max={currentMonth}
+              required
+              className="mt-1 block rounded border bg-background p-2"
+            />
+          </label>
+          <button type="submit" className="rounded border px-3 py-2 text-sm font-medium">
+            Tonen
+          </button>
+        </form>
+        <nav aria-label="Maanden" className="flex flex-wrap items-center gap-2 text-sm">
+          {month > "0001-01" && (
+            <Link href={monthHref(shiftMonth(month, -1))} prefetch={false} className={monthArrowClass} aria-label="Vorige maand" title="Vorige maand">
+              <ChevronLeft aria-hidden="true" className="h-5 w-5" />
             </Link>
-            {shiftMonth(month, 1) !== currentMonth && (
-              <Link href={monthHref(currentMonth)} prefetch={false} className="underline">
-                Deze maand
+          )}
+          {month < currentMonth && (
+            <>
+              <Link href={monthHref(shiftMonth(month, 1))} prefetch={false} className={monthArrowClass} aria-label="Volgende maand" title="Volgende maand">
+                <ChevronRight aria-hidden="true" className="h-5 w-5" />
               </Link>
-            )}
-          </>
-        )}
-      </nav>
+              {shiftMonth(month, 1) !== currentMonth && (
+                <Link href={monthHref(currentMonth)} prefetch={false} className="underline">
+                  Deze maand
+                </Link>
+              )}
+            </>
+          )}
+        </nav>
+      </div>
 
       {hasError ? (
         <p role="alert">Je maandtotalen konden niet worden geladen.</p>
       ) : (
-        <dl className="space-y-2">
-          <div className="flex justify-between gap-3">
-            <dt>Inkomsten</dt>
-            <dd>{euro.format(income / 100)}</dd>
+        <dl className="grid grid-cols-2 gap-2 sm:gap-3">
+          <div className="min-w-0 rounded-2xl bg-emerald-50 p-3 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100">
+            <dt className="flex flex-wrap items-center gap-1 text-sm font-medium">
+              <ArrowDownLeft aria-hidden="true" className="h-4 w-4" />
+              Inkomsten
+            </dt>
+            <dd className="mt-1 break-words text-base font-bold tabular-nums sm:text-lg">{euro.format(income / 100)}</dd>
           </div>
-          <div className="flex justify-between gap-3">
-            <dt>Uitgaven</dt>
-            <dd>{euro.format(expenses / 100)}</dd>
+          <div className="min-w-0 rounded-2xl bg-rose-50 p-3 text-rose-950 dark:bg-rose-950 dark:text-rose-100">
+            <dt className="flex flex-wrap items-center gap-1 text-sm font-medium">
+              <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+              Uitgaven
+            </dt>
+            <dd className="mt-1 break-words text-base font-bold tabular-nums sm:text-lg">{euro.format(expenses / 100)}</dd>
           </div>
-          <div className="flex justify-between gap-3 border-t pt-2 font-semibold">
-            <dt>Inkomsten min uitgaven</dt>
-            <dd>{euro.format((income - expenses) / 100)}</dd>
+          <div className="col-span-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-2xl bg-muted p-3">
+            <dt className="text-sm font-medium">Inkomsten min uitgaven</dt>
+            <dd className="min-w-0 break-words text-lg font-bold tabular-nums">{euro.format((income - expenses) / 100)}</dd>
           </div>
 
           {hasSavingsAccount && (
-            <div className="space-y-1 border-t pt-2">
-              <dt>Spaardoel</dt>
+            <div className="col-span-2 space-y-1 break-words rounded-2xl bg-indigo-50 p-3 dark:bg-indigo-950">
+              <dt className="flex items-center gap-2 text-sm font-semibold text-indigo-800 dark:text-indigo-200">
+                <Target aria-hidden="true" className="h-4 w-4" />
+                Spaardoel
+              </dt>
               <dd className="font-semibold">
                 {euro.format(savings / 100)} van {euro.format(savingsGoal / 100)}
               </dd>

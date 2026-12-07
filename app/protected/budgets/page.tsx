@@ -1,5 +1,9 @@
-import Link from "next/link";
+import { PageHeading } from "../page-heading";
 import { Suspense } from "react";
+import Link from "next/link";
+import { getSavedLabels } from "../saved-labels";
+import { LabelField } from "../label-field";
+import { plainLabels } from "../label-style";
 import { saveMonthlyTarget } from "../actions/monthly-target";
 import { requireUser } from "../actions/require-user";
 import {
@@ -25,9 +29,8 @@ function formatCents(cents: number) {
 
 export default function BudgetsPage(props: BudgetsPageProps) {
   return (
-    <main className="mx-auto w-full max-w-xl space-y-4 p-5">
-      <h1 className="text-3xl font-bold">Budgetten en spaardoel</h1>
-      <Suspense fallback={<p>Budgetten laden.</p>}>
+    <main className="mx-auto w-full max-w-5xl space-y-4 p-5">
+      <Suspense fallback={<PageHeading title="Budgetten en spaardoel" backHref="/protected#maandoverzicht" backLabel="Terug naar maandoverzicht" />}>
         <BudgetForms {...props} />
       </Suspense>
     </main>
@@ -38,16 +41,15 @@ async function BudgetForms({ searchParams }: BudgetsPageProps) {
   const [{ month: requestedMonth, status, category: requestedCategory }, { supabase, user }] =
     await Promise.all([searchParams, requireUser()]);
   const { month } = getSummaryPeriod(requestedMonth);
-  const { categoryBudgets, savingsGoalCents, targetsError } =
-    await getMonthlyTargets(supabase, user.id, month);
+  const [{ categoryBudgets, savingsGoalCents, targetsError }, savedLabels] = await Promise.all([
+    getMonthlyTargets(supabase, user.id, month), getSavedLabels(supabase, user.id),
+  ]);
   const category = typeof requestedCategory === "string" ? requestedCategory : "";
   const existingBudget = categoryBudgets.get(category);
 
   return (
     <>
-      <Link href={"/protected?month=" + month + "#maandoverzicht"} className="text-sm underline">
-        Terug naar maandoverzicht
-      </Link>
+      <PageHeading title="Budgetten en spaardoel" backHref={"/protected?month=" + month + "#maandoverzicht"} backLabel="Terug naar maandoverzicht" />
       <h2 className="text-xl font-semibold">{monthLabel.format(new Date(month + "-01T00:00:00Z"))}</h2>
 
       {status === "saved" && <p role="status">Opgeslagen.</p>}
@@ -57,8 +59,8 @@ async function BudgetForms({ searchParams }: BudgetsPageProps) {
       {targetsError ? (
         <p role="alert">Je budgetten en spaardoel konden niet worden geladen.</p>
       ) : (
-        <>
-          <form action={saveMonthlyTarget} className="space-y-3 rounded-lg border p-4">
+        <div className="grid items-start gap-4 md:grid-cols-2">
+          <form action={saveMonthlyTarget} className="min-w-0 space-y-3 rounded-2xl border bg-card p-4 shadow-sm">
             <h3 className="font-semibold">Spaardoel</h3>
             <p className="text-sm text-muted-foreground">
               Het maandoverzicht telt netto overschrijvingen naar je spaarrekeningen.
@@ -75,13 +77,13 @@ async function BudgetForms({ searchParams }: BudgetsPageProps) {
               </button>
               {savingsGoalCents !== defaultSavingsGoalCents && (
                 <button name="intent" value="remove" formNoValidate className="rounded border px-3 py-2 text-sm">
-                  Terug naar €500
+                  Terug naar ?500
                 </button>
               )}
             </div>
           </form>
 
-          <section className="space-y-3 rounded-lg border p-4">
+          <section className="min-w-0 space-y-3 rounded-2xl border bg-card p-4 shadow-sm">
             <h3 className="font-semibold">Categoriebudgetten</h3>
             {Array.from(categoryBudgets, ([label, amount]) => (
               <form action={saveMonthlyTarget} key={label} className="space-y-2 border-b pb-3">
@@ -102,10 +104,8 @@ async function BudgetForms({ searchParams }: BudgetsPageProps) {
             <form action={saveMonthlyTarget} className="space-y-2">
               <input type="hidden" name="month" value={month} />
               <input type="hidden" name="target" value="category" />
-              <label className="block text-sm">
-                Categorie
-                <input name="category" defaultValue={category} required className={fieldClass} />
-              </label>
+              <LabelField name="category" labels={savedLabels ?? plainLabels([...categoryBudgets.keys()])} defaultValue={category} />
+              <Link href="/protected/categories" className="inline-block text-xs underline">Labels beheren</Link>
               <label className="block text-sm">
                 Budget in euro
                 <input name="amount" inputMode="decimal" defaultValue={existingBudget === undefined ? undefined : formatCents(existingBudget)} required className={fieldClass} />
@@ -115,7 +115,7 @@ async function BudgetForms({ searchParams }: BudgetsPageProps) {
               </button>
             </form>
           </section>
-        </>
+        </div>
       )}
     </>
   );

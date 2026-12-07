@@ -45,9 +45,9 @@ export function MonthComparison({
 
   return (
     <details className="space-y-3 border-t pt-3">
-      <summary className="cursor-pointer font-semibold">Vergelijk met vorige maand</summary>
-      {month === currentMonth && (
-        <p className="text-sm text-muted-foreground">Deze maand loopt nog. De vorige maand telt volledig mee.</p>
+      <summary className="cursor-pointer font-semibold">Bekijk verschillen per maand</summary>
+      {(month === currentMonth || previous.month === currentMonth) && (
+        <p className="text-sm text-muted-foreground">De lopende maand telt mee tot vandaag.</p>
       )}
       <div className="overflow-x-auto">
         <table className="w-full text-sm tabular-nums">

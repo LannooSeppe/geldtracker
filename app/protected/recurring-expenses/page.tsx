@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeading } from "../page-heading";
 import { Suspense } from "react";
 import { saveRecurringExpense, setRecurringExpenseActive } from "../actions/recurring-expense";
 import { requireUser } from "../actions/require-user";
@@ -16,10 +16,7 @@ const dateLabel = new Intl.DateTimeFormat("nl-BE", { timeZone: "UTC", dateStyle:
 export default function RecurringExpensesPage(props: RecurringExpensesPageProps) {
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 p-5">
-      <Link href="/protected#maandoverzicht" className="text-sm underline">
-        Terug naar maandoverzicht
-      </Link>
-      <h1 className="text-3xl font-bold">Vaste kosten</h1>
+      <PageHeading title="Vaste kosten" backHref="/protected#maandoverzicht" backLabel="Terug naar maandoverzicht" />
       <Suspense fallback={<p>Vaste kosten laden.</p>}>
         <RecurringExpenses {...props} />
       </Suspense>
@@ -32,7 +29,7 @@ function ExpenseForm({ currentMonth, expense }: {
   expense?: RecurringExpense;
 }) {
   return (
-    <form action={saveRecurringExpense} className="space-y-3 rounded-lg border p-4">
+    <form action={saveRecurringExpense} className="space-y-3 rounded-2xl border bg-card p-4 shadow-sm">
       {expense && <input type="hidden" name="id" value={expense.id} />}
       <label className="block text-sm">
         Omschrijving
@@ -109,7 +106,7 @@ async function RecurringExpenses({ searchParams }: RecurringExpensesPageProps) {
         {expenses.length === 0 && <p>Je hebt nog geen vaste kosten toegevoegd.</p>}
         <ul className="space-y-3">
           {expenses.map((expense) => (
-            <li key={expense.id} className="space-y-2 rounded-lg border p-4">
+            <li key={expense.id} className="space-y-2 rounded-2xl border bg-card p-4 shadow-sm">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="break-words font-semibold">{expense.description}</p>
