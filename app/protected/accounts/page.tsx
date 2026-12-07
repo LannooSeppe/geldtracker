@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { PageLoader } from "../page-loader";
 import { deleteArchivedAccount, manageAccount } from "../actions/account";
 import { requireUser } from "../actions/require-user";
 import { PageHeading } from "../page-heading";
@@ -9,7 +10,7 @@ export default function AccountsPage(props: Props) {
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 p-4 sm:p-5">
       <PageHeading title="Rekeningen beheren" backHref="/protected" backLabel="Terug naar overzicht" />
-      <Suspense fallback={<p>Rekeningen laden.</p>}><Accounts {...props} /></Suspense>
+      <Suspense fallback={<PageLoader label="Rekeningen laden" />}><Accounts {...props} /></Suspense>
     </main>
   );
 }

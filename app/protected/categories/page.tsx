@@ -1,5 +1,6 @@
 import { PageHeading } from "../page-heading";
 import { Suspense } from "react";
+import { PageLoader } from "../page-loader";
 import { renameCategory } from "../actions/rename-category";
 import { manageSavedLabel } from "../actions/saved-label";
 import { LabelBadge } from "../label-badge";
@@ -19,7 +20,7 @@ export default function CategoriesPage(props: CategoriesPageProps) {
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 p-5">
       <PageHeading title="Labels beheren" backHref="/protected#recente-transacties" backLabel="Terug naar transacties" />
-      <Suspense fallback={<p>Labels laden.</p>}>
+      <Suspense fallback={<PageLoader label="Labels laden" />}>
         <CategoryForm {...props} />
       </Suspense>
     </main>

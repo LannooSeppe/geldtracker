@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PageHeading } from "../../../page-heading";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PageLoader } from "../../../page-loader";
 import { requireUser } from "../../../actions/require-user";
 import { updateTransaction } from "../../../actions/update-transaction";
 import { storedReceiptItemsSchema } from "../../../receipt-items";
@@ -18,7 +19,7 @@ export default function EditTransactionPage(props: EditTransactionPageProps) {
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 p-5">
       <PageHeading title="Transactie bewerken" backHref="/protected#recente-transacties" backLabel="Terug naar transacties" />
-      <Suspense fallback={<p>Transactie laden.</p>}>
+      <Suspense fallback={<PageLoader label="Transactie laden" />}>
         <EditTransactionForm {...props} />
       </Suspense>
     </main>

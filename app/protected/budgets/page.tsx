@@ -1,4 +1,5 @@
 import { PageHeading } from "../page-heading";
+import { PageLoader } from "../page-loader";
 import { Suspense } from "react";
 import Link from "next/link";
 import { getSavedLabels } from "../saved-labels";
@@ -30,7 +31,12 @@ function formatCents(cents: number) {
 export default function BudgetsPage(props: BudgetsPageProps) {
   return (
     <main className="mx-auto w-full max-w-5xl space-y-4 p-5">
-      <Suspense fallback={<PageHeading title="Budgetten en spaardoel" backHref="/protected#maandoverzicht" backLabel="Terug naar maandoverzicht" />}>
+      <Suspense fallback={
+        <>
+          <PageHeading title="Budgetten en spaardoel" backHref="/protected#maandoverzicht" backLabel="Terug naar maandoverzicht" />
+          <PageLoader label="Budgetten en spaardoel laden" />
+        </>
+      }>
         <BudgetForms {...props} />
       </Suspense>
     </main>

@@ -1,5 +1,6 @@
 import { PageHeading } from "../page-heading";
 import { Suspense } from "react";
+import { PageLoader } from "../page-loader";
 import { bookRecurringExpense, saveRecurringExpense, setRecurringExpenseActive } from "../actions/recurring-expense";
 import { requireUser } from "../actions/require-user";
 import { brusselsDate } from "../monthly-calendar";
@@ -20,7 +21,7 @@ export default function RecurringExpensesPage(props: RecurringExpensesPageProps)
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 p-5">
       <PageHeading title="Vaste kosten" backHref="/protected#maandoverzicht" backLabel="Terug naar maandoverzicht" />
-      <Suspense fallback={<p>Vaste kosten laden.</p>}>
+      <Suspense fallback={<PageLoader label="Vaste kosten laden" />}>
         <RecurringExpenses {...props} />
       </Suspense>
     </main>

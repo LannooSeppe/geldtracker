@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PageHeading } from "../../../page-heading";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PageLoader } from "../../../page-loader";
 import { z } from "zod";
 import { deleteTransfer } from "../../../actions/delete-transfer";
 import { requireUser } from "../../../actions/require-user";
@@ -19,7 +20,7 @@ export default function DeleteTransferPage(props: DeleteTransferProps) {
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 p-5">
       <PageHeading title="Overschrijving verwijderen" backHref="/protected#recente-transacties" backLabel="Terug naar transacties" />
-      <Suspense fallback={<p>Overschrijving laden.</p>}>
+      <Suspense fallback={<PageLoader label="Overschrijving laden" />}>
         <ConfirmDelete {...props} />
       </Suspense>
     </main>
