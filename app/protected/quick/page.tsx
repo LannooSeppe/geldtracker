@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { PageLoader } from "../page-loader";
 import { requireUser } from "../actions/require-user";
 import { TransactionForm } from "../transaction-form";
 import { PageHeading } from "../page-heading";
@@ -22,7 +23,7 @@ export default function QuickEntryPage(props: QuickEntryProps) {
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 px-4 py-5">
       <PageHeading title="Snel boeken" backHref="/protected" backLabel="Terug naar overzicht" />
-      <Suspense fallback={<p>Formulier laden.</p>}>
+      <Suspense fallback={<PageLoader label="Formulier laden" />}>
         <QuickEntry {...props} />
       </Suspense>
     </main>

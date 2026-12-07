@@ -3,6 +3,7 @@ import { monthDate } from "./monthly-calendar";
 import type { PreviousMonth } from "./month-comparison";
 import { SpendingRing } from "./spending-ring";
 import { monthlyExpensesHref } from "./monthly-expenses-href";
+import { CalendarField } from "./calendar-field";
 
 const colors = ["#e34f65", "#438acb", "#22a68a", "#d89b2f", "#9369db", "#d4783f", "#78879a"];
 const euro = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
@@ -139,8 +140,8 @@ export function SpendingChartCard({ month, currentMonth, categories, comparison,
           <input type="hidden" name="month" value={month} />
           <label className="min-w-0 text-sm">
             Vergelijk met
-            <input key={comparison?.month ?? month} type="month" name="compare" defaultValue={comparison?.month}
-              min="0001-01" max={currentMonth} required className="mt-1 block h-11 w-full rounded-lg border bg-background px-2.5" />
+            <CalendarField key={comparison?.month ?? month} type="month" name="compare" defaultValue={comparison?.month}
+              min="0001-01" max={currentMonth} required />
           </label>
           <button type="submit" className="h-11 rounded-lg border px-3 text-sm font-medium hover:bg-accent">Vergelijken</button>
         </form>

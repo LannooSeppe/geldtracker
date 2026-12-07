@@ -1,4 +1,5 @@
 import { addQuickTransfer, addTransfer } from "./actions/transfer";
+import { CalendarField } from "./calendar-field";
 
 type TransferFormProps = {
   accounts: { id: string; name: string }[];
@@ -42,7 +43,7 @@ export function TransferForm({ accounts, status, quick, defaultDate }: TransferF
 
       <label className="block">
         Datum
-        <input type="date" name="date" defaultValue={defaultDate} required className={fieldClass} />
+        <CalendarField key={defaultDate} type="date" name="date" defaultValue={defaultDate} required />
       </label>
 
       {status === "transfer-invalid" && (

@@ -1,6 +1,7 @@
 import { ArrowLeftRight, ChevronDown, Landmark, Plus } from "lucide-react";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
+import { PageLoader } from "./page-loader";
 import { parseTransactionFilters } from "./transaction-history";
 import { AccountForm } from "./account-form";
 import { AccountList } from "./account-list";
@@ -35,7 +36,7 @@ type ProtectedPageProps = {
 
 export default function ProtectedPage({ searchParams }: ProtectedPageProps) {
   return (
-    <Suspense fallback={<p>Rekeningen laden.</p>}>
+    <Suspense fallback={<PageLoader label="Rekeningen laden" />}>
       <AccountsDashboard searchParams={searchParams} />
     </Suspense>
   );

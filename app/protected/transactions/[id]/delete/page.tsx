@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PageHeading } from "../../../page-heading";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PageLoader } from "../../../page-loader";
 import { deleteTransaction } from "../../../actions/delete-transaction";
 import { requireUser } from "../../../actions/require-user";
 
@@ -17,7 +18,7 @@ export default function DeleteTransactionPage(props: ConfirmDeleteProps) {
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 p-5">
       <PageHeading title="Transactie verwijderen" backHref="/protected#recente-transacties" backLabel="Terug naar transacties" />
-      <Suspense fallback={<p>Transactie laden.</p>}>
+      <Suspense fallback={<PageLoader label="Transactie laden" />}>
         <ConfirmDelete {...props} />
       </Suspense>
     </main>

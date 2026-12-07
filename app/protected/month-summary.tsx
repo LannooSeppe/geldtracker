@@ -3,6 +3,7 @@ import Link from "next/link";
 import { MonthComparison, type PreviousMonth } from "./month-comparison";
 import { shiftMonth } from "./monthly-calendar";
 import { monthlyExpensesHref } from "./monthly-expenses-href";
+import { CalendarField } from "./calendar-field";
 import type { ExpenseCategoryTotals } from "./expense-breakdown";
 import { budgetStatus } from "./monthly-targets";
 
@@ -76,14 +77,13 @@ export function MonthSummary({
           ))}
           <label className="min-w-0 text-sm">
             Maand
-            <input
+            <CalendarField key={month}
               type="month"
               name="month"
               defaultValue={month}
               min="0001-01"
               max={currentMonth}
               required
-              className="mt-1 block h-11 w-full rounded-lg border bg-background px-2.5"
             />
           </label>
           <button type="submit" className="h-11 rounded-lg border px-3 text-sm font-medium hover:bg-accent">
