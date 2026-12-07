@@ -65,6 +65,24 @@
   body {
     @apply bg-background text-foreground;
   }
+
+  input:is([type="date"], [type="month"]) {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: 2.75rem;
+  }
+
+  input:is([type="date"], [type="month"])::-webkit-date-and-time-value {
+    min-block-size: 1.5em;
+    text-align: start;
+  }
+
+  @media (pointer: coarse) {
+    input:not([type="hidden"]), select, textarea {
+      font-size: 1rem;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

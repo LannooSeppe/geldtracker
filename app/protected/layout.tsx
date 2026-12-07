@@ -12,9 +12,9 @@ export default function ProtectedLayout({
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="border-b bg-card">
-        <nav className="mx-auto flex max-w-[100rem] items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <nav className="mx-auto flex max-w-[100rem] items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6">
           <BrandLink href="/protected" />
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <Link
               href="/protected/quick"
               aria-label="Snel boeken"

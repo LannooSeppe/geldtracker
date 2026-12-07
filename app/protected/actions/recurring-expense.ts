@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { isCalendarMonth } from "../monthly-calendar";
+import { brusselsDate, isCalendarMonth, lastDayOfMonth } from "../monthly-calendar";
+import { parseSavedLabel } from "../saved-labels";
 import { parseAmountCents } from "./parse-amount-cents";
 import { requireUser } from "./require-user";
 
@@ -75,4 +76,55 @@ export async function setRecurringExpenseActive(id: string, active: boolean) {
 
   revalidatePath(path);
   redirect(path + "?status=saved");
+}
+
+export async function bookRecurringExpense(id: string, month: string, formData: FormData) {
+  const { supabase, user } = await requireUser();
+  const today = brusselsDate();
+  const accountId = formData.get("account_id");
+  const category = parseSavedLabel(formData.get("category"));
+  const date = formData.get("date");
+
+  if (!z.guid().safeParse(id).success || !z.guid().safeParse(accountId).success ||
+    month !== today.slice(0, 7) || !category || typeof date !== "string" ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < month + "-01" ||
+    date > lastDayOfMonth(month) || date > today) {
+    redirect(path + "?status=booking-invalid");
+  }
+
+  const [{ data: expense, error: expenseError }, { data: account, error: accountError }] = await Promise.all([
+    supabase.from("recurring_expenses")
+      .select("description, amount_cents")
+      .eq("user_id", user.id)
+      .eq("id", id)
+      .eq("active", true)
+      .lte("starts_on", month + "-01")
+      .maybeSingle(),
+    supabase.from("accounts")
+      .select("id")
+      .eq("user_id", user.id)
+      .eq("id", accountId)
+      .maybeSingle(),
+  ]);
+  if (expenseError || accountError || !expense || !account) {
+    redirect(path + "?status=booking-failed");
+  }
+
+  const { error } = await supabase.from("transactions").insert({
+    user_id: user.id,
+    account_id: account.id,
+    type: "expense",
+    description: expense.description,
+    amount_cents: expense.amount_cents,
+    category,
+    transaction_date: date,
+    recurring_expense_id: id,
+    recurring_expense_month: month + "-01",
+  });
+  if (error?.code === "23505") redirect(path + "?status=already-booked");
+  if (error) redirect(path + "?status=booking-failed");
+
+  revalidatePath("/protected");
+  revalidatePath(path);
+  redirect(path + "?status=booked");
 }

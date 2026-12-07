@@ -85,12 +85,12 @@ export function MonthSummary({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <form method="get" action="/protected#maandoverzicht" className="flex flex-wrap items-end gap-2">
+      <div className="flex flex-wrap items-end gap-3">
+        <form method="get" action="/protected#maandoverzicht" className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-2 sm:w-auto sm:grow">
           {Array.from(historyParams, ([name, value]) => (
             <input key={name} type="hidden" name={name} value={value} />
           ))}
-          <label className="text-sm">
+          <label className="min-w-0 text-sm">
             Maand
             <input
               type="month"
@@ -99,14 +99,14 @@ export function MonthSummary({
               min="0001-01"
               max={currentMonth}
               required
-              className="mt-1 block rounded border bg-background p-2"
+              className="mt-1 block h-11 w-full rounded-lg border bg-background px-2.5"
             />
           </label>
-          <button type="submit" className="rounded border px-3 py-2 text-sm font-medium">
+          <button type="submit" className="h-11 rounded-lg border px-3 text-sm font-medium hover:bg-accent">
             Tonen
           </button>
         </form>
-        <nav aria-label="Maanden" className="flex flex-wrap items-center gap-2 text-sm">
+        <nav aria-label="Maanden" className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
           {month > "0001-01" && (
             <Link href={monthHref(shiftMonth(month, -1))} prefetch={false} className={monthArrowClass} aria-label="Vorige maand" title="Vorige maand">
               <ChevronLeft aria-hidden="true" className="h-5 w-5" />
@@ -118,7 +118,7 @@ export function MonthSummary({
                 <ChevronRight aria-hidden="true" className="h-5 w-5" />
               </Link>
               {shiftMonth(month, 1) !== currentMonth && (
-                <Link href={monthHref(currentMonth)} prefetch={false} className="underline">
+                <Link href={monthHref(currentMonth)} prefetch={false} className="inline-flex min-h-11 items-center rounded-lg px-2 underline hover:bg-accent">
                   Deze maand
                 </Link>
               )}

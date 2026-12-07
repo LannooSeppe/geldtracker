@@ -44,33 +44,32 @@ export function MonthComparison({
     .sort((a, b) => Math.abs(b.difference) - Math.abs(a.difference));
 
   return (
-    <details className="space-y-3 border-t pt-3">
-      <summary className="cursor-pointer font-semibold">Bekijk verschillen per maand</summary>
+    <details className="animated-disclosure space-y-3 border-t pt-3">
+      <summary className="min-h-11 cursor-pointer py-2 font-semibold">Bekijk verschillen per maand</summary>
       {(month === currentMonth || previous.month === currentMonth) && (
         <p className="text-sm text-muted-foreground">De lopende maand telt mee tot vandaag.</p>
       )}
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm tabular-nums">
-          <thead>
-            <tr className="border-b text-right">
-              <th scope="col" className="p-2 text-left">Totaal</th>
-              <th scope="col" className="p-2">{monthLabel.format(monthDate(month))}</th>
-              <th scope="col" className="p-2">{monthLabel.format(monthDate(previous.month))}</th>
-              <th scope="col" className="p-2">Verschil</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ label, current, before }) => (
-              <tr key={label} className="border-b text-right">
-                <th scope="row" className="p-2 text-left font-medium">{label}</th>
-                <td className="whitespace-nowrap p-2">{euro.format(current / 100)}</td>
-                <td className="whitespace-nowrap p-2">{euro.format(before / 100)}</td>
-                <td className="whitespace-nowrap p-2">{signedEuro.format((current - before) / 100)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ul className="space-y-2">
+        {rows.map(({ label, current, before }) => (
+          <li key={label} className="min-w-0 rounded-xl bg-muted p-3">
+            <h4 className="mb-1.5 text-sm font-semibold">{label}</h4>
+            <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,6rem),1fr))] gap-x-3 gap-y-2">
+              <div className="min-w-0">
+                <dt className="text-xs text-muted-foreground">{monthLabel.format(monthDate(month))}</dt>
+                <dd className="break-words text-sm tabular-nums">{euro.format(current / 100)}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-xs text-muted-foreground">{monthLabel.format(monthDate(previous.month))}</dt>
+                <dd className="break-words text-sm tabular-nums">{euro.format(before / 100)}</dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-xs text-muted-foreground">Verschil</dt>
+                <dd className="break-words text-sm font-semibold tabular-nums">{signedEuro.format((current - before) / 100)}</dd>
+              </div>
+            </dl>
+          </li>
+        ))}
+      </ul>
       {differences.length > 0 && (
         <div>
           <h3 className="text-sm font-semibold">Verschil in uitgaven per categorie</h3>
