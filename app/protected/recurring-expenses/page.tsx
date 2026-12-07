@@ -1,5 +1,4 @@
 import { PageHeading } from "../page-heading";
-import { CalendarDays } from "lucide-react";
 import { Suspense } from "react";
 import { bookRecurringExpense, saveRecurringExpense, setRecurringExpenseActive } from "../actions/recurring-expense";
 import { requireUser } from "../actions/require-user";
@@ -7,6 +6,7 @@ import { brusselsDate } from "../monthly-calendar";
 import { nextRecurringDate, recurringPaymentDate, type RecurringExpense } from "../recurring-expenses";
 import { getSavedLabels } from "../saved-labels";
 import { LabelField } from "../label-field";
+import { CalendarField } from "../calendar-field";
 
 type RecurringExpensesPageProps = {
   searchParams: Promise<{ status?: string }>;
@@ -31,6 +31,7 @@ function ExpenseForm({ today, expense }: {
   today: string;
   expense?: RecurringExpense;
 }) {
+  const firstDate = expense ? recurringPaymentDate(expense.starts_on.slice(0, 7), expense.due_day) : today;
   return (
     <form action={saveRecurringExpense} className="min-w-0 space-y-3 rounded-2xl border bg-card p-4 shadow-sm">
       {expense && <input type="hidden" name="id" value={expense.id} />}
@@ -50,12 +51,8 @@ function ExpenseForm({ today, expense }: {
       </label>
       <label className="block min-w-0 text-sm">
         Eerste betaaldatum
-        <span className="relative mt-1 block">
-          <CalendarDays aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input name="first_date" type="date" min="0001-01-01" max="9999-12-31"
-            defaultValue={expense ? recurringPaymentDate(expense.starts_on.slice(0, 7), expense.due_day) : today}
-            required className="block h-11 w-full min-w-0 max-w-full rounded-lg border bg-background pl-9 pr-3" />
-        </span>
+        <CalendarField key={firstDate} name="first_date" type="date" min="0001-01-01" max="9999-12-31"
+          defaultValue={firstDate} required />
         <span className="mt-1 block text-muted-foreground">Herhaalt elke maand op die dag, of op de laatste dag van een kortere maand.</span>
       </label>
       <button type="submit" className="min-h-11 w-full rounded-lg bg-primary px-4 text-sm text-primary-foreground sm:w-auto">
@@ -146,9 +143,9 @@ async function RecurringExpenses({ searchParams }: RecurringExpensesPageProps) {
                     <LabelField name="category" labels={labels} />
                     <label className="block min-w-0 text-sm">
                       Betaaldatum
-                      <input name="date" type="date" min={monthStart} max={today}
+                      <CalendarField name="date" type="date" min={monthStart} max={today}
                         defaultValue={expense.dueThisMonth < today ? expense.dueThisMonth : today}
-                        className={fieldClass} required />
+                        required />
                     </label>
                     <button type="submit" className="min-h-11 w-full rounded-lg bg-primary px-4 text-sm text-primary-foreground sm:w-auto">
                       Uitgave boeken

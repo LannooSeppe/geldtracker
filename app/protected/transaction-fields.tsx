@@ -2,6 +2,7 @@ import type { SavedLabel } from "./label-style";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { LabelField } from "./label-field";
+import { CalendarField } from "./calendar-field";
 
 type TransactionFieldsProps = {
   accounts: { id: string; name: string }[];
@@ -53,7 +54,8 @@ export function TransactionFields({
         </label>
         <label className="col-span-2 min-w-0 text-sm font-medium">
           Datum
-          <input type="date" name="date" defaultValue={transaction?.transaction_date ?? defaultDate} required className={fieldClass} />
+          <CalendarField key={transaction?.transaction_date ?? defaultDate} type="date" name="date"
+            defaultValue={transaction?.transaction_date ?? defaultDate} required />
         </label>
       </div>
 

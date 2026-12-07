@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { lastDayOfMonth, shiftMonth } from "./monthly-calendar";
+import { CalendarField } from "./calendar-field";
 
 type Period = "all" | "current" | "previous" | "custom";
 
@@ -37,11 +38,13 @@ export function TransactionPeriodFilter({ currentMonth, from = "", to = "", fiel
         <div className="mt-2 grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
           <label className="min-w-0 text-sm">
             Vanaf
-            <input type="date" name="from" value={custom.from} onChange={(event) => setCustom({ ...custom, from: event.target.value })} className={fieldClass} />
+            <CalendarField type="date" name="from" value={custom.from}
+              onValueChange={(from) => setCustom((range) => ({ ...range, from }))} />
           </label>
           <label className="min-w-0 text-sm">
             Tot en met
-            <input type="date" name="to" value={custom.to} onChange={(event) => setCustom({ ...custom, to: event.target.value })} className={fieldClass} />
+            <CalendarField type="date" name="to" value={custom.to}
+              onValueChange={(to) => setCustom((range) => ({ ...range, to }))} />
           </label>
         </div>
       ) : (
