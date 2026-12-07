@@ -1,6 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import type { SavedLabel } from "./label-style";
+import { useState } from "react";
+import { receiptLabelSuggestion } from "./label-field";
 import { suggestReceiptCategory } from "./receipt-categories";
 import { formatReceiptCents, ReceiptItemFields, type EditableReceiptItem } from "./receipt-items-editor";
 import { ReceiptInput } from "./receipt-input";
@@ -34,9 +36,8 @@ function fillInput(
   }
 }
 
-export function ReceiptScan({ labels }: { labels: string[] }) {
+export function ReceiptScan({ labels }: { labels: SavedLabel[] }) {
   const [items, setItems] = useState<EditableReceiptItem[]>([]);
-  const lastSuggestedCategory = useRef("");
   const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -84,14 +85,11 @@ export function ReceiptScan({ labels }: { labels: string[] }) {
         fillInput(form, "amount", formatReceiptCents(receipt.totalCents));
       }
 
-      const categoryInput = form.elements.namedItem("category");
-      if (
-        categoryInput instanceof HTMLInputElement &&
-        (!categoryInput.value.trim() || categoryInput.value === lastSuggestedCategory.current)
-      ) {
-        const category = suggestReceiptCategory(receipt.items);
-        categoryInput.value = category;
-        lastSuggestedCategory.current = category;
+      const labelSelect = form.elements.namedItem("category");
+      if (labelSelect instanceof HTMLSelectElement) {
+        labelSelect.dispatchEvent(new CustomEvent(receiptLabelSuggestion, {
+          detail: suggestReceiptCategory(receipt.items),
+        }));
       }
 
       setItems(

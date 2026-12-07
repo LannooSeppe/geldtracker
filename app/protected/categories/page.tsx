@@ -2,6 +2,9 @@ import { PageHeading } from "../page-heading";
 import { Suspense } from "react";
 import { renameCategory } from "../actions/rename-category";
 import { manageSavedLabel } from "../actions/saved-label";
+import { LabelBadge } from "../label-badge";
+import { LabelField } from "../label-field";
+import { labelColors, labelIcons, type SavedLabel } from "../label-style";
 import { getSavedLabels } from "../saved-labels";
 import { requireUser } from "../actions/require-user";
 import { isManagedCategory } from "../category-management";
@@ -63,28 +66,38 @@ async function CategoryForm({ searchParams }: CategoriesPageProps) {
         </p>
         {status === "label-saved" && <p role="status">Label opgeslagen.</p>}
         {status === "label-removed" && <p role="status">Label uit de keuzelijst verwijderd.</p>}
-        {status === "label-invalid" && <p role="alert">Kies een naam van maximaal 100 tekens. Gemengd is gereserveerd voor gesplitste bonnetjes.</p>}
+        {status === "label-invalid" && <p role="alert">Kies een naam van maximaal 100 tekens, een kleur en een icoon. Gemengd is gereserveerd voor gesplitste bonnetjes.</p>}
         {status === "label-failed" && <p role="alert">Het label kon niet worden aangepast.</p>}
         {saved === null ? (
           <p role="alert">Opgeslagen labels konden niet worden geladen.</p>
         ) : (
           <>
-            <form action={manageSavedLabel} className="flex flex-wrap items-end gap-2">
-              <label className="min-w-0 flex-1 text-sm">
+            <form action={manageSavedLabel} className="space-y-3">
+              <label className="block text-sm">
                 Nieuw label
                 <input name="name" required maxLength={100} className={fieldClass} placeholder="Bijv. boodschappen" />
               </label>
+              <StyleFields />
               <button name="intent" value="save" className="min-h-11 rounded-lg bg-primary px-4 text-sm text-primary-foreground">Opslaan</button>
             </form>
             {saved.length === 0 && <p className="text-sm text-muted-foreground">Je hebt nog geen opgeslagen labels.</p>}
             <ul className="divide-y">
-              {saved.map((name) => (
-                <li key={name} className="flex items-center justify-between gap-3 py-1 text-sm">
-                  <span className="min-w-0 break-words">{name}</span>
-                  <form action={manageSavedLabel} className="shrink-0">
-                    <input type="hidden" name="name" value={name} />
-                    <button name="intent" value="remove" aria-label={"Verwijder " + name} className="min-h-11 rounded-lg px-2 text-sm text-destructive hover:bg-accent">Verwijderen</button>
-                  </form>
+              {saved.map((label) => (
+                <li key={label.name} className="py-2">
+                  <details className="animated-disclosure rounded-lg">
+                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 hover:bg-accent [&::-webkit-details-marker]:hidden">
+                      <LabelBadge label={label} />
+                      <span className="shrink-0 text-xs text-muted-foreground">Bewerken</span>
+                    </summary>
+                    <form action={manageSavedLabel} className="space-y-3 p-2">
+                      <input type="hidden" name="name" value={label.name} />
+                      <StyleFields label={label} />
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button name="intent" value="save" className="min-h-11 rounded-lg bg-primary px-4 text-sm text-primary-foreground">Opslaan</button>
+                        <button name="intent" value="remove" formNoValidate aria-label={"Verwijder " + label.name} className="min-h-11 rounded-lg px-2 text-sm text-destructive hover:bg-accent">Verwijderen</button>
+                      </div>
+                    </form>
+                  </details>
                 </li>
               ))}
             </ul>
@@ -117,13 +130,7 @@ async function CategoryForm({ searchParams }: CategoriesPageProps) {
               {categories.map((category) => <option key={category}>{category}</option>)}
             </select>
           </label>
-          <label className="block">
-            Nieuwe of bestaande naam
-            <input name="to" list="category-names" required className={fieldClass} />
-          </label>
-          <datalist id="category-names">
-            {categories.map((category) => <option key={category} value={category} />)}
-          </datalist>
+          <LabelField name="to" labels={saved ?? []} />
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" name="confirm" value="yes" required className="mt-1" />
             <span>Wijzig het hoofdlabel van alle transacties in deze categorie.</span>
@@ -134,5 +141,25 @@ async function CategoryForm({ searchParams }: CategoriesPageProps) {
         </form>
       )}
     </>
+  );
+}
+
+function StyleFields({ label }: { label?: SavedLabel }) {
+  const fieldClass = "mt-1 block w-full min-w-0 rounded-lg border bg-background p-2";
+  return (
+    <div className="grid grid-cols-2 gap-3 text-sm">
+      <label className="min-w-0">
+        Kleur
+        <select name="color" defaultValue={label?.color ?? "slate"} className={fieldClass}>
+          {Object.entries(labelColors).map(([key, color]) => <option key={key} value={key}>{color.name}</option>)}
+        </select>
+      </label>
+      <label className="min-w-0">
+        Icoon
+        <select name="icon" defaultValue={label?.icon ?? "tag"} className={fieldClass}>
+          {Object.entries(labelIcons).map(([key, icon]) => <option key={key} value={key}>{icon.glyph} {icon.name}</option>)}
+        </select>
+      </label>
+    </div>
   );
 }

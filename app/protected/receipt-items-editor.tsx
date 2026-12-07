@@ -1,5 +1,6 @@
 "use client";
 
+import type { SavedLabel } from "./label-style";
 import { useState } from "react";
 import { LabelField } from "./label-field";
 import type { StoredReceiptItem } from "./receipt-items";
@@ -18,7 +19,7 @@ export function formatReceiptCents(cents: number) {
   return (cents / 100).toFixed(2).replace(".", ",");
 }
 
-export function ReceiptItemsEditor({ initialItems, labels }: { initialItems: StoredReceiptItem[]; labels: string[] }) {
+export function ReceiptItemsEditor({ initialItems, labels }: { initialItems: StoredReceiptItem[]; labels: SavedLabel[] }) {
   const [items, setItems] = useState<EditableReceiptItem[]>(() =>
     initialItems.map((item, index) => ({
       id: String(index),
@@ -42,7 +43,7 @@ export function ReceiptItemFields({
   setItems,
   labels,
 }: {
-  labels: string[];
+  labels: SavedLabel[];
   items: EditableReceiptItem[];
   setItems: React.Dispatch<React.SetStateAction<EditableReceiptItem[]>>;
 }) {

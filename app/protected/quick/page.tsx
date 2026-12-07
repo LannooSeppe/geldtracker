@@ -45,14 +45,14 @@ async function QuickEntry({ searchParams }: QuickEntryProps) {
         <Link
           href="/protected/quick"
           aria-current={mode === "quick" ? "page" : undefined}
-          className="flex min-h-11 items-center justify-center rounded-xl border bg-card px-2 text-center text-sm font-medium aria-[current=page]:border-teal-800 aria-[current=page]:bg-teal-700 aria-[current=page]:text-white dark:aria-[current=page]:border-teal-300 dark:aria-[current=page]:bg-teal-300 dark:aria-[current=page]:text-teal-950"
+          className="flex min-h-11 items-center justify-center rounded-xl border bg-card px-2 text-center text-sm font-medium aria-[current=page]:border-rose-800 aria-[current=page]:bg-rose-700 aria-[current=page]:text-white dark:aria-[current=page]:border-rose-300 dark:aria-[current=page]:bg-rose-300 dark:aria-[current=page]:text-rose-950"
         >
           Transactie boeken
         </Link>
         <Link
           href="/protected/quick?entry=receipt"
           aria-current={mode === "receipt" ? "page" : undefined}
-          className="flex min-h-11 items-center justify-center rounded-xl border bg-card px-2 text-center text-sm font-medium aria-[current=page]:border-teal-800 aria-[current=page]:bg-teal-700 aria-[current=page]:text-white dark:aria-[current=page]:border-teal-300 dark:aria-[current=page]:bg-teal-300 dark:aria-[current=page]:text-teal-950"
+          className="flex min-h-11 items-center justify-center rounded-xl border bg-card px-2 text-center text-sm font-medium aria-[current=page]:border-rose-800 aria-[current=page]:bg-rose-700 aria-[current=page]:text-white dark:aria-[current=page]:border-rose-300 dark:aria-[current=page]:bg-rose-300 dark:aria-[current=page]:text-rose-950"
         >
           Bon scannen
         </Link>

@@ -1,5 +1,9 @@
 import { PageHeading } from "../page-heading";
 import { Suspense } from "react";
+import Link from "next/link";
+import { getSavedLabels } from "../saved-labels";
+import { LabelField } from "../label-field";
+import { plainLabels } from "../label-style";
 import { saveMonthlyTarget } from "../actions/monthly-target";
 import { requireUser } from "../actions/require-user";
 import {
@@ -37,8 +41,9 @@ async function BudgetForms({ searchParams }: BudgetsPageProps) {
   const [{ month: requestedMonth, status, category: requestedCategory }, { supabase, user }] =
     await Promise.all([searchParams, requireUser()]);
   const { month } = getSummaryPeriod(requestedMonth);
-  const { categoryBudgets, savingsGoalCents, targetsError } =
-    await getMonthlyTargets(supabase, user.id, month);
+  const [{ categoryBudgets, savingsGoalCents, targetsError }, savedLabels] = await Promise.all([
+    getMonthlyTargets(supabase, user.id, month), getSavedLabels(supabase, user.id),
+  ]);
   const category = typeof requestedCategory === "string" ? requestedCategory : "";
   const existingBudget = categoryBudgets.get(category);
 
@@ -99,10 +104,8 @@ async function BudgetForms({ searchParams }: BudgetsPageProps) {
             <form action={saveMonthlyTarget} className="space-y-2">
               <input type="hidden" name="month" value={month} />
               <input type="hidden" name="target" value="category" />
-              <label className="block text-sm">
-                Categorie
-                <input name="category" defaultValue={category} required className={fieldClass} />
-              </label>
+              <LabelField name="category" labels={savedLabels ?? plainLabels([...categoryBudgets.keys()])} defaultValue={category} />
+              <Link href="/protected/categories" className="inline-block text-xs underline">Labels beheren</Link>
               <label className="block text-sm">
                 Budget in euro
                 <input name="amount" inputMode="decimal" defaultValue={existingBudget === undefined ? undefined : formatCents(existingBudget)} required className={fieldClass} />

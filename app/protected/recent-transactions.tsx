@@ -1,3 +1,5 @@
+import { LabelBadge } from "./label-badge";
+import { labelIcons, type SavedLabel } from "./label-style";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Download, List, Pencil, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { z } from "zod";
@@ -40,6 +42,7 @@ type RecentTransactionsProps = {
   matchingCount: number | null;
   summaryMonth?: string;
   categories: string[];
+  savedLabels: SavedLabel[];
   receiptCategories: string[];
   status?: string;
 };
@@ -68,9 +71,16 @@ export function RecentTransactions({
   matchingCount,
   summaryMonth,
   categories,
+  savedLabels,
   receiptCategories,
   status,
 }: RecentTransactionsProps) {
+  const styles = new Map(savedLabels.map((label) => [label.name, label]));
+  function optionLabel(name: string) {
+    const style = styles.get(name);
+    return style ? labelIcons[style.icon].glyph + " " + name : name;
+  }
+
   const hasFilters = Boolean(
     filters.accountId ||
     filters.type ||
@@ -118,7 +128,7 @@ export function RecentTransactions({
     <section id="recente-transacties" className="min-w-0 scroll-mt-4 space-y-4 rounded-3xl border bg-card p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex min-w-0 items-center gap-2 text-lg font-bold tracking-tight sm:text-xl">
-          <List aria-hidden="true" className="h-5 w-5 shrink-0 text-teal-700 dark:text-teal-300" />
+          <List aria-hidden="true" className="h-5 w-5 shrink-0 text-rose-700 dark:text-rose-300" />
           Recente transacties
         </h2>
         {!dateRangeError && !historyError && matchingCount !== 0 && (
@@ -136,7 +146,7 @@ export function RecentTransactions({
       <form
         action="/protected#recente-transacties"
         method="get"
-        className="grid min-w-0 grid-cols-1 items-end gap-3 rounded-2xl border bg-slate-50 p-3 dark:bg-slate-900 min-[390px]:grid-cols-2 xl:grid-cols-3"
+        className="grid min-w-0 grid-cols-1 items-end gap-3 rounded-2xl border bg-muted p-3 min-[390px]:grid-cols-2 xl:grid-cols-3"
       >
         {summaryMonth && <input type="hidden" name="month" value={summaryMonth} />}
         <label className="col-span-full min-w-0 text-sm">
@@ -174,7 +184,7 @@ export function RecentTransactions({
               <option value={filters.category}>{filters.category}</option>
             )}
             {categories.map((category) => (
-              <option key={category} value={category}>{category}</option>
+              <option key={category} value={category}>{optionLabel(category)}</option>
             ))}
           </select>
         </label>
@@ -191,7 +201,7 @@ export function RecentTransactions({
                 <option value={filters.receiptCategory}>{filters.receiptCategory}</option>
               )}
               {receiptCategories.map((category) => (
-                <option key={category} value={category}>{category}</option>
+                <option key={category} value={category}>{optionLabel(category)}</option>
               ))}
             </select>
           </label>
@@ -230,7 +240,7 @@ export function RecentTransactions({
             ))}
           </select>
         </label>
-        <button type="submit" className="rounded-xl bg-teal-700 px-3 py-2 text-sm font-medium text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200">
+        <button type="submit" className="rounded-xl bg-rose-700 px-3 py-2 text-sm font-medium text-white hover:bg-rose-800 dark:bg-rose-300 dark:text-rose-950 dark:hover:bg-rose-200">
           Filteren
         </button>
         {hasFilters && (
@@ -270,6 +280,7 @@ export function RecentTransactions({
         <ul className="divide-y rounded-2xl border">
           {recentTransactions.map((transaction) => {
             const isExpense = transaction.type === "expense";
+            const label = styles.get(transaction.category);
             const amount = (isExpense ? -1 : 1) * transaction.amount_cents;
             const isTransfer = transaction.transfer_id !== null;
             const Icon = isTransfer ? ArrowLeftRight : isExpense ? ArrowUpRight : ArrowDownLeft;
@@ -300,9 +311,9 @@ export function RecentTransactions({
                     </p>
                     <p className="break-words text-sm text-muted-foreground">
                       {accountNames.get(transaction.account_id) ?? "Rekening"}
-                      {" · "}
-                      {transaction.category}
+                      {!label && transaction.category && <>{" · "}{transaction.category}</>}
                     </p>
+                    {label && <p className="my-1"><LabelBadge label={label} /></p>}
                     <time
                       dateTime={transaction.transaction_date}
                       className="text-sm text-muted-foreground"
@@ -362,7 +373,7 @@ export function RecentTransactions({
                           <div className="min-w-0">
                             <p className="break-words">{item.name}</p>
                             <p className="break-words text-muted-foreground">
-                              {item.category}
+                              {styles.has(item.category) ? <LabelBadge label={styles.get(item.category)!} /> : item.category}
                             </p>
                           </div>
                           <span className="shrink-0 tabular-nums">

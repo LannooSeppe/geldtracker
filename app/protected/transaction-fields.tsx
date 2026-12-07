@@ -1,10 +1,11 @@
+import type { SavedLabel } from "./label-style";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { LabelField } from "./label-field";
 
 type TransactionFieldsProps = {
   accounts: { id: string; name: string }[];
-  categories?: string[];
+  categories?: SavedLabel[];
   defaultDate?: string;
   transaction?: {
     account_id: string;
@@ -56,7 +57,7 @@ export function TransactionFields({
 
       <div className="space-y-1">
         <LabelField name="category" labels={categories} defaultValue={transaction?.category} />
-        <Link href="/protected/categories" prefetch={false} className="inline-block text-xs font-medium text-teal-800 underline underline-offset-2 dark:text-teal-200">
+        <Link href="/protected/categories" prefetch={false} className="inline-block text-xs font-medium text-rose-800 underline underline-offset-2 dark:text-rose-200">
           Labels beheren
         </Link>
       </div>

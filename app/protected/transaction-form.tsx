@@ -1,3 +1,4 @@
+import type { SavedLabel } from "./label-style";
 import { addQuickReceiptTransaction, addQuickTransaction, addTransaction } from "./actions/transaction";
 import { ReceiptText } from "lucide-react";
 import { ReceiptScan } from "./receipt-scan";
@@ -5,7 +6,7 @@ import { TransactionFields } from "./transaction-fields";
 
 type TransactionFormProps = {
   accounts: { id: string; name: string }[];
-  categories: string[];
+  categories: SavedLabel[];
   status?: string;
   mode?: "dashboard" | "quick" | "receipt";
   defaultDate?: string;
@@ -66,7 +67,7 @@ export function TransactionForm({
         <p role="status">Transactie opgeslagen.</p>
       )}
 
-      <button className="min-h-11 w-full px-4 py-2 sm:w-auto rounded-xl bg-teal-700 font-medium text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200">
+      <button className="min-h-11 w-full px-4 py-2 sm:w-auto rounded-xl bg-rose-700 font-medium text-white hover:bg-rose-800 dark:bg-rose-300 dark:text-rose-950 dark:hover:bg-rose-200">
         Transactie opslaan
       </button>
     </form>

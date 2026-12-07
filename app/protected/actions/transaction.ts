@@ -88,12 +88,13 @@ async function saveTransaction(formData: FormData, statusPath: string) {
     category,
     transaction_date: date,
     amount_cents: cents,
-    receipt_path: receiptPath,
+    ...(receiptPath ? { receipt_path: receiptPath } : {}),
     merchant: merchant || null,
     receipt_items: receiptItems,
   });
 
   if (error) {
+    console.error("Transactie opslaan", { code: error.code });
     if (receiptPath) {
       await supabase.storage.from("receipts").remove([receiptPath]);
     }

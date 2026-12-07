@@ -4,7 +4,6 @@ import { MonthComparison, type PreviousMonth } from "./month-comparison";
 import { lastDayOfMonth, shiftMonth } from "./monthly-calendar";
 import type { ExpenseCategoryTotals } from "./expense-breakdown";
 import { budgetStatus } from "./monthly-targets";
-import { SpendingChart } from "./spending-chart";
 
 type MonthSummaryProps = {
   income: number;
@@ -168,24 +167,6 @@ export function MonthSummary({
             </div>
           )}
         </dl>
-      )}
-      {!hasError && (
-        <section className="space-y-3 border-t pt-4" aria-labelledby="spending-chart-heading">
-          <h3 id="spending-chart-heading" className="font-semibold">Uitgaven per label</h3>
-          <form method="get" action="/protected#spending-chart-heading" className="flex flex-wrap items-end gap-2">
-            {Array.from(historyParams, ([name, value]) => (
-              <input key={name} type="hidden" name={name} value={value} />
-            ))}
-            <input type="hidden" name="month" value={month} />
-            <label className="text-sm">
-              Vergelijk met
-              <input key={previous?.month ?? month} type="month" name="compare" defaultValue={previous?.month}
-                min="0001-01" max={currentMonth} required className="mt-1 block rounded-lg border bg-background p-2" />
-            </label>
-            <button type="submit" className="min-h-11 rounded-lg border px-3 text-sm font-medium hover:bg-accent">Vergelijken</button>
-          </form>
-          <SpendingChart month={month} categories={expenseCategories} comparison={previous} />
-        </section>
       )}
       {!hasError && previous && (
         <MonthComparison

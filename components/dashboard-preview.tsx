@@ -2,7 +2,7 @@ import { ArrowDownLeft, ArrowUpRight, CalendarDays, PiggyBank } from "lucide-rea
 
 export function DashboardPreview() {
   return (
-    <figure className="space-y-4 rounded-3xl border border-white/70 bg-card p-4 text-card-foreground shadow-xl shadow-teal-950/10 dark:border-indigo-400/20 sm:p-6">
+    <figure className="space-y-4 rounded-3xl border border-white/70 bg-card p-4 text-card-foreground shadow-xl shadow-rose-950/10 dark:border-indigo-400/20 sm:p-6">
       <figcaption className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex items-center gap-2 font-semibold">
           <CalendarDays aria-hidden="true" className="h-5 w-5 text-indigo-600 dark:text-indigo-300" />

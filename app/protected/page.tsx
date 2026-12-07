@@ -5,9 +5,11 @@ import { AccountForm } from "./account-form";
 import { AccountList } from "./account-list";
 import { getDashboardData } from "./dashboard-data";
 import { MonthSummary } from "./month-summary";
+import { SpendingChartCard } from "./spending-chart";
 import { brusselsDate } from "./monthly-calendar";
 import { RecentTransactions } from "./recent-transactions";
 import { TransactionForm } from "./transaction-form";
+import { plainLabels } from "./label-style";
 import { parseTransactionHistoryOptions } from "./transaction-history-options";
 import { TransferForm } from "./transfer-form";
 
@@ -82,10 +84,10 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
   );
 
   return (
-    <main className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:py-8">
+    <main className="mx-auto w-full grid max-w-[100rem] items-start gap-6 px-4 py-6 sm:px-6 lg:py-8 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,23rem)]">
       <section
         aria-labelledby="accounts-heading"
-        className="rounded-3xl border border-teal-100 bg-gradient-to-br from-teal-50 via-emerald-50 to-indigo-100 p-4 dark:border-teal-900/80 dark:from-teal-950 dark:via-slate-950 dark:to-indigo-950 sm:p-6"
+        className="rounded-3xl border border-rose-100 bg-gradient-to-br from-rose-50 via-red-50 to-orange-100 p-4 dark:border-rose-900/80 dark:from-rose-950 dark:via-background dark:to-red-950 sm:p-6 xl:col-start-1 xl:row-start-1"
       >
         <h1 id="accounts-heading" className="mb-4 text-3xl font-bold tracking-tight sm:mb-5 sm:text-4xl">
           Mijn rekeningen
@@ -98,14 +100,14 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
         />
       </section>
 
-      <div className="grid items-start gap-3 md:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))]">
+      <div className="grid items-start gap-3 md:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] xl:col-start-1 xl:row-start-2">
         {accounts && accounts.length > 0 && (
           <DashboardAction
             label="Transactie toevoegen"
             icon={<Plus aria-hidden="true" className="h-5 w-5" />}
             open={Boolean(status && (status.startsWith("receipt-") || ["transaction-added", "transaction-invalid", "transaction-failed"].includes(status)))}
           >
-            <TransactionForm accounts={accounts} categories={savedLabels ?? transactionCategories} status={status} defaultDate={brusselsDate()} />
+            <TransactionForm accounts={accounts} categories={savedLabels ?? plainLabels(transactionCategories)} status={status} defaultDate={brusselsDate()} />
           </DashboardAction>
         )}
         {accounts && accounts.length >= 2 && (
@@ -126,7 +128,16 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
         </DashboardAction>
       </div>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+      <SpendingChartCard
+        month={month}
+        currentMonth={currentMonth}
+        categories={monthlyExpenseCategories}
+        comparison={previous}
+        historyParams={historyParams}
+        hasError={Boolean(error) || balanceError}
+      />
+
+      <div className="grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:col-start-1 xl:row-start-3">
         <MonthSummary
           income={monthlyIncome}
           expenses={monthlyExpenses}
@@ -154,6 +165,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
           matchingCount={matchingTransactionCount}
           summaryMonth={month === currentMonth ? undefined : month}
           categories={transactionCategories}
+          savedLabels={savedLabels ?? []}
           receiptCategories={receiptCategories}
           status={status}
         />
@@ -175,8 +187,8 @@ function DashboardAction({
 }) {
   return (
     <details open={open} className="animated-disclosure group min-w-0 rounded-2xl border bg-card shadow-sm">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-3 py-2 text-sm font-semibold hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-600 [&::-webkit-details-marker]:hidden">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-200">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-2xl px-3 py-2 text-sm font-semibold hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-rose-600 [&::-webkit-details-marker]:hidden">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200">
           {icon}
         </span>
         <span className="min-w-0 flex-1">{label}</span>

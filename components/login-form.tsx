@@ -61,7 +61,7 @@ export function LoginForm({
 
   return (
     <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card className="rounded-3xl shadow-lg shadow-teal-950/10">
+      <Card className="rounded-3xl shadow-lg shadow-rose-950/10">
         <CardHeader>
           <h1 className="text-3xl font-bold tracking-tight">Inloggen</h1>
           <CardDescription>
@@ -90,7 +90,7 @@ export function LoginForm({
                   <Label htmlFor="password">Wachtwoord</Label>
                   <Link
                     href="/auth/forgot-password"
-                    className="text-sm text-teal-800 underline-offset-4 hover:underline dark:text-teal-200"
+                    className="text-sm text-rose-800 underline-offset-4 hover:underline dark:text-rose-200"
                   >
                     Wachtwoord vergeten?
                   </Link>
@@ -107,7 +107,7 @@ export function LoginForm({
                 />
               </div>
               {error && <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-900 dark:bg-rose-950 dark:text-rose-100">{error}</p>}
-              <Button type="submit" className="h-11 w-full rounded-xl bg-teal-700 font-semibold text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200" disabled={isLoading}>
+              <Button type="submit" className="h-11 w-full rounded-xl bg-rose-700 font-semibold text-white hover:bg-rose-800 dark:bg-rose-300 dark:text-rose-950 dark:hover:bg-rose-200" disabled={isLoading}>
                 {isLoading ? "Bezig met inloggen…" : "Inloggen"}
                 <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </Button>

@@ -14,7 +14,7 @@ export function AuthScreen({
   showPreview?: boolean;
 }) {
   return (
-    <div className="min-h-svh bg-gradient-to-br from-teal-50 via-slate-50 to-indigo-100 dark:from-teal-950 dark:via-slate-950 dark:to-indigo-950">
+    <div className="min-h-svh bg-gradient-to-br from-rose-50 via-red-50 to-orange-100 dark:from-rose-950 dark:via-background dark:to-red-950">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-6">
         <BrandLink />
         <ThemeSwitcher />

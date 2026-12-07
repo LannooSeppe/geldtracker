@@ -55,7 +55,7 @@ export function TransferForm({ accounts, status }: TransferFormProps) {
         <p role="status">Overschrijving opgeslagen.</p>
       )}
 
-      <button className="rounded-xl bg-teal-700 px-4 py-2 font-medium text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200">
+      <button className="rounded-xl bg-rose-700 px-4 py-2 font-medium text-white hover:bg-rose-800 dark:bg-rose-300 dark:text-rose-950 dark:hover:bg-rose-200">
         Overschrijving opslaan
       </button>
     </form>

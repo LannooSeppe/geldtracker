@@ -45,7 +45,7 @@ export function AccountList({
           <li key={account.id} className="min-w-0 rounded-2xl border bg-card p-3 shadow-sm sm:p-4">
             <div className="flex flex-col items-start gap-2 sm:flex-row sm:gap-2.5">
               <span className={isChecking
-                ? "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-200"
+                ? "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200"
                 : "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200"}
               >
                 <Icon aria-hidden="true" className="h-4 w-4" />
