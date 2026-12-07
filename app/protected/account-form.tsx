@@ -1,4 +1,5 @@
 import { addAccount } from "./actions/account";
+import { AccountSubmitButton } from "./account-submit-button";
 
 export function AccountForm({ status }: { status?: string }) {
   const fieldClass = "mt-1 block w-full rounded border bg-background p-2";
@@ -40,11 +41,8 @@ export function AccountForm({ status }: { status?: string }) {
       {status === "failed" && (
         <p role="alert">Opslaan is mislukt. Probeer opnieuw.</p>
       )}
-      {status === "added" && <p role="status">Rekening toegevoegd.</p>}
 
-      <button className="rounded-xl bg-rose-700 px-4 py-2 font-medium text-white hover:bg-rose-800 dark:bg-rose-300 dark:text-rose-950 dark:hover:bg-rose-200">
-        Rekening opslaan
-      </button>
+      <AccountSubmitButton />
     </form>
   );
 }

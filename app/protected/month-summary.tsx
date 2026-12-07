@@ -1,7 +1,8 @@
 import { ArrowDownLeft, ArrowUpRight, CalendarDays, ChevronLeft, ChevronRight, Target } from "lucide-react";
 import Link from "next/link";
 import { MonthComparison, type PreviousMonth } from "./month-comparison";
-import { lastDayOfMonth, shiftMonth } from "./monthly-calendar";
+import { shiftMonth } from "./monthly-calendar";
+import { monthlyExpensesHref } from "./monthly-expenses-href";
 import type { ExpenseCategoryTotals } from "./expense-breakdown";
 import { budgetStatus } from "./monthly-targets";
 
@@ -28,23 +29,6 @@ const euro = new Intl.NumberFormat("nl-BE", {
 
 const percent = new Intl.NumberFormat("nl-BE", { style: "percent" });
 const monthArrowClass = "grid h-11 w-11 shrink-0 place-items-center rounded-xl border bg-background hover:bg-accent";
-
-function monthlyExpensesHref(
-  month: string,
-  filters: { category?: string; receiptCategory?: string } = {},
-) {
-  const firstDay = month + "-01";
-
-  const params = new URLSearchParams({
-    type: "expense",
-    from: firstDay,
-    to: lastDayOfMonth(month),
-    month,
-  });
-  if (filters.category) params.set("category", filters.category);
-  if (filters.receiptCategory) params.set("receiptCategory", filters.receiptCategory);
-  return "/protected?" + params.toString() + "#recente-transacties";
-}
 
 export function MonthSummary({
   income,

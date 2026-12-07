@@ -1,10 +1,11 @@
 import { monthDate } from "./monthly-calendar";
+import type { ExpenseCategoryTotals } from "./expense-breakdown";
 
 export type PreviousMonth = {
   month: string;
   income: number;
   expenses: number;
-  categoryExpenses: Map<string | null, number>;
+  categoryExpenses: Map<string | null, ExpenseCategoryTotals>;
 };
 
 const monthLabel = new Intl.DateTimeFormat("nl-BE", {
@@ -39,7 +40,8 @@ export function MonthComparison({
   const differences = Array.from(categories, (category) => {
     const current = categoryExpenses.get(category);
     const total = (current?.bookedCents ?? 0) + (current?.receiptCents ?? 0);
-    return { category, difference: total - (previous.categoryExpenses.get(category) ?? 0) };
+    const before = previous.categoryExpenses.get(category);
+    return { category, difference: total - (before?.bookedCents ?? 0) - (before?.receiptCents ?? 0) };
   }).filter(({ difference }) => difference !== 0)
     .sort((a, b) => Math.abs(b.difference) - Math.abs(a.difference));
 

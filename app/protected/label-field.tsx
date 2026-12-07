@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { labelColors, labelIcons, type SavedLabel } from "./label-style";
+import { labelAppearance, labelGroups, labelIcons, type SavedLabel } from "./label-style";
 
 export const receiptLabelSuggestion = "geldtracker:receipt-label-suggestion";
 
@@ -18,6 +18,7 @@ export function LabelField({ labels, name, value, defaultValue = "", onChange }:
   const [picked, setPicked] = useState(defaultValue);
   const selected = value ?? picked;
   const style = labels.find((label) => label.name === selected);
+  const appearance = style && labelAppearance(style.color);
 
   useEffect(() => {
     const select = selectRef.current;
@@ -53,13 +54,17 @@ export function LabelField({ labels, name, value, defaultValue = "", onChange }:
           else setPicked(label);
         }}
         required
-        className={"mt-1 block w-full min-w-0 rounded-lg border p-2 text-sm " + (style ? labelColors[style.color].classes : "bg-background")}
+        style={appearance?.style}
+        className={"mt-1 block h-11 w-full min-w-0 rounded-lg border px-3 text-sm " + (appearance?.className ?? "bg-background")}
       >
         <option value="" disabled>{labels.length ? "Kies een label" : "Geen labels beschikbaar"}</option>
         {selected && !style && <option value={selected}>{selected}</option>}
-        {labels.map((label) => (
-          <option key={label.name} value={label.name}>{labelIcons[label.icon].glyph} {label.name}</option>
-        ))}
+        {labelGroups(labels).map(({ parent, children }) => children.length ? (
+          <optgroup key={parent.name} label={parent.name}>
+            <option value={parent.name}>{labelIcons[parent.icon].glyph} {parent.name}</option>
+            {children.map((label) => <option key={label.name} value={label.name}>{labelIcons[label.icon].glyph} {label.name}</option>)}
+          </optgroup>
+        ) : <option key={parent.name} value={parent.name}>{labelIcons[parent.icon].glyph} {parent.name}</option>)}
       </select>
     </div>
   );

@@ -93,7 +93,7 @@ export function RecentTransactions({
   const hasFilters = Boolean(filterCount || filters.description);
   const showReset = hasFilters || options.sort !== defaultTransactionHistoryOptions.sort
     || options.pageSize !== defaultTransactionHistoryOptions.pageSize;
-  const fieldClass = "mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-lg border bg-background px-2.5 py-2";
+  const fieldClass = "mt-1 block h-11 w-full min-w-0 max-w-full rounded-lg border bg-background px-2.5";
   const pageLinkClass = "rounded border px-3 py-2 text-sm font-medium";
 
   function filterParams() {
@@ -252,12 +252,8 @@ export function RecentTransactions({
         )}
       </form>
 
-      {status === "transaction-deleted" && <p role="status">Transactie verwijderd.</p>}
       {status === "transaction-deleted-photo-remains" && (
         <p role="alert">Transactie verwijderd. De bonfoto kon niet worden verwijderd uit de opslag.</p>
-      )}
-      {status === "transaction-updated" && (
-        <p role="status">Wijzigingen opgeslagen.</p>
       )}
       {status === "transaction-unavailable" && (
         <p role="alert">Deze transactie is niet beschikbaar om te bewerken.</p>

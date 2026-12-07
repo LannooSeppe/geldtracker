@@ -44,7 +44,7 @@ async function EditTransactionForm({ params, searchParams }: EditTransactionPage
       .eq("user_id", user.id)
       .is("transfer_id", null)
       .maybeSingle(),
-    supabase.from("accounts").select("id, name").order("created_at"),
+    supabase.from("accounts").select("id, name, archived_at").order("created_at"),
     getSavedLabels(supabase, user.id),
   ]);
 
@@ -57,7 +57,8 @@ async function EditTransactionForm({ params, searchParams }: EditTransactionPage
   const save = updateTransaction.bind(null, transaction.id);
   return (
     <form action={save} className="space-y-4 rounded-2xl border bg-card p-4 shadow-sm">
-      <TransactionFields accounts={accounts} transaction={transaction} categories={savedLabels ?? []} />
+      <TransactionFields accounts={accounts.filter((account) => !account.archived_at || account.id === transaction.account_id)}
+        transaction={transaction} categories={savedLabels ?? []} />
 
       {receiptItems.success && <ReceiptItemsEditor initialItems={receiptItems.data} labels={savedLabels ?? []} />}
 

@@ -6,6 +6,14 @@ import { parseAmountCents } from "./parse-amount-cents";
 import { requireUser } from "./require-user";
 
 export async function addTransfer(formData: FormData) {
+  return saveTransfer(formData, "/protected?status=");
+}
+
+export async function addQuickTransfer(formData: FormData) {
+  return saveTransfer(formData, "/protected/quick?entry=transfer&status=");
+}
+
+async function saveTransfer(formData: FormData, statusPath: string) {
   const { supabase } = await requireUser();
 
   const fromAccount = String(formData.get("from_account") ?? "");
@@ -23,7 +31,7 @@ export async function addTransfer(formData: FormData) {
     cents === null ||
     cents <= 0
   ) {
-    redirect("/protected?status=transfer-invalid");
+    redirect(statusPath + "transfer-invalid");
   }
 
   const { error } = await supabase.rpc("transfer_between_accounts", {
@@ -33,8 +41,8 @@ export async function addTransfer(formData: FormData) {
     p_date: date,
   });
 
-  if (error) redirect("/protected?status=transfer-failed");
+  if (error) redirect(statusPath + "transfer-failed");
 
   revalidatePath("/protected");
-  redirect("/protected?status=transfer-added");
+  redirect(statusPath + "transfer-added");
 }

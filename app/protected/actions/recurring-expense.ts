@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { brusselsDate, isCalendarMonth, lastDayOfMonth } from "../monthly-calendar";
+import { brusselsDate, lastDayOfMonth } from "../monthly-calendar";
+import { recurringPaymentDate } from "../recurring-expenses";
 import { parseSavedLabel } from "../saved-labels";
 import { parseAmountCents } from "./parse-amount-cents";
 import { requireUser } from "./require-user";
@@ -15,28 +16,34 @@ export async function saveRecurringExpense(formData: FormData) {
   const id = formData.get("id");
   const input = formData.get("description");
   const description = typeof input === "string" ? input.trim() : "";
-  const month = formData.get("start_month");
-  const day = formData.get("due_day");
-  const dueDay = typeof day === "string" && /^\d{1,2}$/.test(day) ? Number(day) : 0;
+  const firstDate = z.iso.date().refine((date) => !date.startsWith("0000")).safeParse(formData.get("first_date"));
   const amount = parseAmountCents(formData.get("amount"), { allowNegative: false });
 
   if (
     (id !== null && !z.guid().safeParse(id).success) ||
     !description || description.length > 200 ||
-    !isCalendarMonth(month) || dueDay < 1 || dueDay > 31 ||
+    !firstDate.success ||
     amount === null || amount <= 0
   ) {
     redirect(path + "?status=invalid");
   }
 
+  const month = firstDate.data.slice(0, 7);
   const values = {
     description,
     amount_cents: amount,
     starts_on: month + "-01",
-    due_day: dueDay,
+    due_day: Number(firstDate.data.slice(-2)),
   };
 
   if (typeof id === "string") {
+    const { data: previous, error: previousError } = await supabase.from("recurring_expenses")
+      .select("starts_on, due_day").eq("user_id", user.id).eq("id", id).maybeSingle();
+    if (previousError || !previous) redirect(path + "?status=failed");
+    if (firstDate.data === recurringPaymentDate(previous.starts_on.slice(0, 7), previous.due_day)) {
+      values.due_day = previous.due_day;
+    }
+
     const { data, error } = await supabase
       .from("recurring_expenses")
       .update(values)
@@ -75,7 +82,7 @@ export async function setRecurringExpenseActive(id: string, active: boolean) {
   if (error || !data) redirect(path + "?status=failed");
 
   revalidatePath(path);
-  redirect(path + "?status=saved");
+  redirect(path + "?status=" + (active ? "recurring-resumed" : "recurring-paused"));
 }
 
 export async function bookRecurringExpense(id: string, month: string, formData: FormData) {
@@ -104,6 +111,7 @@ export async function bookRecurringExpense(id: string, month: string, formData: 
       .select("id")
       .eq("user_id", user.id)
       .eq("id", accountId)
+      .is("archived_at", null)
       .maybeSingle(),
   ]);
   if (expenseError || accountError || !expense || !account) {

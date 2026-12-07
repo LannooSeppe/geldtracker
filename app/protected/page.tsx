@@ -1,8 +1,10 @@
 import { ArrowLeftRight, ChevronDown, Landmark, Plus } from "lucide-react";
+import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 import { parseTransactionFilters } from "./transaction-history";
 import { AccountForm } from "./account-form";
 import { AccountList } from "./account-list";
+import { AvailableBudget } from "./available-budget";
 import { getDashboardData } from "./dashboard-data";
 import { MonthSummary } from "./month-summary";
 import { SpendingChartCard } from "./spending-chart";
@@ -75,6 +77,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
     targetsError,
     savingsAccountIds,
     balanceError,
+    availableBudget,
   } = await getDashboardData(
     parseTransactionFilters(params),
     requestedPage,
@@ -89,9 +92,13 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
         aria-labelledby="accounts-heading"
         className="rounded-3xl border border-rose-100 bg-gradient-to-br from-rose-50 via-red-50 to-orange-100 p-4 dark:border-rose-900/80 dark:from-rose-950 dark:via-background dark:to-red-950 sm:p-6 xl:col-start-1 xl:row-start-1"
       >
-        <h1 id="accounts-heading" className="mb-4 text-3xl font-bold tracking-tight sm:mb-5 sm:text-4xl">
-          Mijn rekeningen
-        </h1>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-5">
+          <h1 id="accounts-heading" className="text-3xl font-bold tracking-tight sm:text-4xl">Mijn rekeningen</h1>
+          <Link href="/protected/accounts" prefetch={false} className="inline-flex min-h-11 items-center rounded-xl border bg-card px-3 text-sm font-medium hover:bg-accent">
+            Rekeningen beheren
+          </Link>
+        </div>
+        {accounts?.some((account) => account.type === "checking") && <AvailableBudget {...availableBudget} />}
         <AccountList
           accounts={accounts}
           changes={changes}
@@ -105,7 +112,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
           <DashboardAction
             label="Transactie toevoegen"
             icon={<Plus aria-hidden="true" className="h-5 w-5" />}
-            open={Boolean(status && (status.startsWith("receipt-") || ["transaction-added", "transaction-invalid", "transaction-failed"].includes(status)))}
+            open={Boolean(status && (status.startsWith("receipt-") || ["transaction-invalid", "transaction-failed"].includes(status)))}
           >
             <TransactionForm accounts={accounts} categories={savedLabels ?? plainLabels(transactionCategories)} status={status} defaultDate={brusselsDate()} />
           </DashboardAction>
@@ -114,7 +121,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
           <DashboardAction
             label="Geld overzetten"
             icon={<ArrowLeftRight aria-hidden="true" className="h-5 w-5" />}
-            open={["transfer-added", "transfer-invalid", "transfer-failed"].includes(status ?? "")}
+            open={["transfer-invalid", "transfer-failed"].includes(status ?? "")}
           >
             <TransferForm accounts={accounts} status={status} />
           </DashboardAction>
@@ -122,7 +129,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
         <DashboardAction
           label="Rekening toevoegen"
           icon={<Landmark aria-hidden="true" className="h-5 w-5" />}
-          open={accounts?.length === 0 || ["added", "invalid", "failed"].includes(status ?? "")}
+          open={accounts?.length === 0 || ["invalid", "failed"].includes(status ?? "")}
         >
           <AccountForm status={status} />
         </DashboardAction>

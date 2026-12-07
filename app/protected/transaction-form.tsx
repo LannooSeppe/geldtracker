@@ -1,5 +1,5 @@
 import type { SavedLabel } from "./label-style";
-import { addQuickReceiptTransaction, addQuickTransaction, addTransaction } from "./actions/transaction";
+import { addQuickIncome, addQuickReceiptTransaction, addQuickTransaction, addTransaction } from "./actions/transaction";
 import { ReceiptText } from "lucide-react";
 import { ReceiptScan } from "./receipt-scan";
 import { TransactionFields } from "./transaction-fields";
@@ -8,7 +8,7 @@ type TransactionFormProps = {
   accounts: { id: string; name: string }[];
   categories: SavedLabel[];
   status?: string;
-  mode?: "dashboard" | "quick" | "receipt";
+  mode?: "dashboard" | "quick" | "income" | "receipt";
   defaultDate?: string;
 };
 
@@ -22,6 +22,7 @@ export function TransactionForm({
   const action = {
     dashboard: addTransaction,
     quick: addQuickTransaction,
+    income: addQuickIncome,
     receipt: addQuickReceiptTransaction,
   }[mode];
 
@@ -31,7 +32,8 @@ export function TransactionForm({
       : "min-w-0 space-y-4 rounded-2xl border bg-card p-4 shadow-sm"}>
 
       {mode === "receipt" && <ReceiptScan labels={categories} />}
-      <TransactionFields accounts={accounts} categories={categories} defaultDate={defaultDate} />
+      <TransactionFields accounts={accounts} categories={categories} defaultDate={defaultDate}
+        defaultType={mode === "income" ? "income" : "expense"} />
       {mode === "dashboard" && (
         <details className="animated-disclosure rounded-xl border">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 text-sm font-medium hover:bg-accent [&::-webkit-details-marker]:hidden">
@@ -62,9 +64,6 @@ export function TransactionForm({
       )}
       {status === "transaction-failed" && (
         <p role="alert">De transactie kon niet worden opgeslagen.</p>
-      )}
-      {status === "transaction-added" && (
-        <p role="status">Transactie opgeslagen.</p>
       )}
 
       <button className="min-h-11 w-full px-4 py-2 sm:w-auto rounded-xl bg-rose-700 font-medium text-white hover:bg-rose-800 dark:bg-rose-300 dark:text-rose-950 dark:hover:bg-rose-200">

@@ -4,13 +4,15 @@ import { renameCategory } from "../actions/rename-category";
 import { manageSavedLabel } from "../actions/saved-label";
 import { LabelBadge } from "../label-badge";
 import { LabelField } from "../label-field";
-import { labelColors, labelIcons, type SavedLabel } from "../label-style";
-import { getSavedLabels } from "../saved-labels";
+import { labelGroups, type SavedLabel } from "../label-style";
+import { LabelStyleFields } from "../label-style-fields";
+import { getSavedLabelColors, getSavedLabels } from "../saved-labels";
+import { LabelPaletteProvider } from "../label-color-palette";
 import { requireUser } from "../actions/require-user";
 import { isManagedCategory } from "../category-management";
 
 type CategoriesPageProps = {
-  searchParams: Promise<{ status?: string; count?: string }>;
+  searchParams: Promise<{ status?: string }>;
 };
 
 export default function CategoriesPage(props: CategoriesPageProps) {
@@ -25,11 +27,12 @@ export default function CategoriesPage(props: CategoriesPageProps) {
 }
 
 async function CategoryForm({ searchParams }: CategoriesPageProps) {
-  const [{ status, count }, { supabase, user }] = await Promise.all([
+  const [{ status }, { supabase, user }] = await Promise.all([
     searchParams, requireUser(),
   ]);
 
   const savedLabels = getSavedLabels(supabase, user.id);
+  const savedColors = getSavedLabelColors(supabase, user.id);
   const labels = new Set<string>();
   let historyError = false;
   const batchSize = 100;
@@ -53,60 +56,62 @@ async function CategoryForm({ searchParams }: CategoriesPageProps) {
   }
 
   const categories = [...labels].sort((a, b) => a.localeCompare(b, "nl-BE"));
-  const saved = await savedLabels;
-  const changed = typeof count === "string" && /^\d+$/.test(count) ? Number(count) : null;
-  const fieldClass = "mt-1 block w-full rounded border bg-background p-2";
+  const [saved, colors] = await Promise.all([savedLabels, savedColors]);
+  const fieldClass = "mt-1 block h-11 w-full min-w-0 rounded-lg border bg-background px-3";
 
   return (
     <>
       <section className="space-y-3 rounded-2xl border bg-card p-4 shadow-sm">
         <h2 className="text-lg font-semibold">Opgeslagen labels</h2>
         <p className="text-sm text-muted-foreground">
-          Standaardlabels staan al klaar voor transacties en bonregels. Je kunt ook eigen labels toevoegen. Als je een label hier verwijdert, verdwijnt het uit de keuzelijst en blijft het op eerdere boekingen staan.
+          Open een hoofdcategorie om haar sublabels te zien. Je kunt zelf labels toevoegen of verplaatsen.
         </p>
-        {status === "label-saved" && <p role="status">Label opgeslagen.</p>}
-        {status === "label-removed" && <p role="status">Label uit de keuzelijst verwijderd.</p>}
         {status === "label-invalid" && <p role="alert">Kies een naam van maximaal 100 tekens, een kleur en een icoon. Gemengd is gereserveerd voor gesplitste bonnetjes.</p>}
+        {status === "label-parent-invalid" && <p role="alert">Kies een andere hoofdcategorie. Verplaats eventuele sublabels eerst.</p>}
         {status === "label-failed" && <p role="alert">Het label kon niet worden aangepast.</p>}
+        {colors === null && <p role="alert">Je eigen kleuren konden niet worden geladen.</p>}
         {saved === null ? (
           <p role="alert">Opgeslagen labels konden niet worden geladen.</p>
         ) : (
-          <>
-            <form action={manageSavedLabel} className="space-y-3">
-              <label className="block text-sm">
-                Nieuw label
-                <input name="name" required maxLength={100} className={fieldClass} placeholder="Bijv. boodschappen" />
-              </label>
-              <StyleFields />
-              <button name="intent" value="save" className="min-h-11 rounded-lg bg-primary px-4 text-sm text-primary-foreground">Opslaan</button>
-            </form>
+          <LabelPaletteProvider initialColors={colors ?? []}>
+            <details className="rounded-xl border px-3">
+              <summary className="min-h-11 cursor-pointer py-2.5 font-medium">Nieuw label toevoegen</summary>
+              <form action={manageSavedLabel} className="space-y-3 pb-3">
+                <label className="block text-sm">
+                  Naam
+                  <input name="name" required maxLength={100} className={fieldClass} placeholder="Bijv. Skimateriaal" />
+                </label>
+                <ParentField labels={saved} fieldClass={fieldClass} />
+                <LabelStyleFields />
+                <button name="intent" value="save" className="min-h-11 rounded-lg bg-primary px-4 text-sm text-primary-foreground">Opslaan</button>
+              </form>
+            </details>
             {saved.length === 0 && <p className="text-sm text-muted-foreground">Je hebt nog geen opgeslagen labels.</p>}
             <ul className="divide-y">
-              {saved.map((label) => (
-                <li key={label.name} className="py-2">
-                  <details className="animated-disclosure rounded-lg">
-                    <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 hover:bg-accent [&::-webkit-details-marker]:hidden">
-                      <LabelBadge label={label} />
-                      <span className="shrink-0 text-xs text-muted-foreground">Bewerken</span>
-                    </summary>
-                    <form action={manageSavedLabel} className="space-y-3 p-2">
-                      <input type="hidden" name="name" value={label.name} />
-                      <StyleFields label={label} />
-                      <div className="flex flex-wrap items-center gap-2">
-                        <button name="intent" value="save" className="min-h-11 rounded-lg bg-primary px-4 text-sm text-primary-foreground">Opslaan</button>
-                        <button name="intent" value="remove" formNoValidate aria-label={"Verwijder " + label.name} className="min-h-11 rounded-lg px-2 text-sm text-destructive hover:bg-accent">Verwijderen</button>
+              {labelGroups(saved).map(({ parent, children }) => (
+                <li key={parent.name} className="py-1">
+                  {children.length > 0 ? (
+                    <details>
+                      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg px-2 hover:bg-accent [&::-webkit-details-marker]:hidden">
+                        <LabelBadge label={parent} />
+                        <span className="shrink-0 text-xs text-muted-foreground">{children.length} {children.length === 1 ? "sublabel" : "sublabels"}</span>
+                      </summary>
+                      <div className="ml-3 border-l pl-2">
+                        <EditLabel label={parent} labels={saved} hasChildren fieldClass={fieldClass} parentEditor />
+                        <ul>
+                          {children.map((label) => (
+                            <li key={label.name}><EditLabel label={label} labels={saved} fieldClass={fieldClass} /></li>
+                          ))}
+                        </ul>
                       </div>
-                    </form>
-                  </details>
+                    </details>
+                  ) : <EditLabel label={parent} labels={saved} fieldClass={fieldClass} />}
                 </li>
               ))}
             </ul>
-          </>
+          </LabelPaletteProvider>
         )}
       </section>
-      {status === "updated" && changed !== null && (
-        <p role="status">{changed} {changed === 1 ? "transactie aangepast" : "transacties aangepast"}.</p>
-      )}
       {status === "invalid" && (
         <p role="alert">Kies een categorie, vul een andere naam in en bevestig de wijziging.</p>
       )}
@@ -144,22 +149,38 @@ async function CategoryForm({ searchParams }: CategoriesPageProps) {
   );
 }
 
-function StyleFields({ label }: { label?: SavedLabel }) {
-  const fieldClass = "mt-1 block w-full min-w-0 rounded-lg border bg-background p-2";
+function ParentField({ labels, fieldClass, label }: { labels: SavedLabel[]; fieldClass: string; label?: SavedLabel }) {
+  const parents = labels.filter((item) => !item.parentName && item.name !== label?.name);
   return (
-    <div className="grid grid-cols-2 gap-3 text-sm">
-      <label className="min-w-0">
-        Kleur
-        <select name="color" defaultValue={label?.color ?? "slate"} className={fieldClass}>
-          {Object.entries(labelColors).map(([key, color]) => <option key={key} value={key}>{color.name}</option>)}
-        </select>
-      </label>
-      <label className="min-w-0">
-        Icoon
-        <select name="icon" defaultValue={label?.icon ?? "tag"} className={fieldClass}>
-          {Object.entries(labelIcons).map(([key, icon]) => <option key={key} value={key}>{icon.glyph} {icon.name}</option>)}
-        </select>
-      </label>
-    </div>
+    <label className="block min-w-0 text-sm">
+      Hoofdcategorie
+      <select name="parent" defaultValue={parents.some((item) => item.name === label?.parentName) ? label?.parentName : ""} className={fieldClass}>
+        <option value="">Zelf een hoofdcategorie</option>
+        {parents.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
+      </select>
+    </label>
+  );
+}
+
+function EditLabel({ label, labels, hasChildren, fieldClass, parentEditor }: {
+  label: SavedLabel; labels: SavedLabel[]; hasChildren?: boolean; fieldClass: string; parentEditor?: boolean;
+}) {
+  return (
+    <details className="rounded-lg">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 hover:bg-accent [&::-webkit-details-marker]:hidden">
+        {parentEditor ? <span className="text-sm font-medium">Hoofdcategorie bewerken</span> : <LabelBadge label={label} />}
+        {!parentEditor && <span className="shrink-0 text-xs text-muted-foreground">Bewerken</span>}
+      </summary>
+      <form action={manageSavedLabel} className="space-y-3 p-2">
+        <input type="hidden" name="name" value={label.name} />
+        {!hasChildren && <ParentField labels={labels} label={label} fieldClass={fieldClass} />}
+        <LabelStyleFields label={label} />
+        <div className="flex flex-wrap items-center gap-2">
+          <button name="intent" value="save" className="min-h-11 rounded-lg bg-primary px-4 text-sm text-primary-foreground">Opslaan</button>
+          <button name="intent" value="remove" formNoValidate aria-label={"Verwijder " + label.name}
+            className="min-h-11 rounded-lg px-2 text-sm text-destructive hover:bg-accent">Verwijderen</button>
+        </div>
+      </form>
+    </details>
   );
 }
