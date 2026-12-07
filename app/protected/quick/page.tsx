@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { requireUser } from "../actions/require-user";
 import { TransactionForm } from "../transaction-form";
+import { PageHeading } from "../page-heading";
 
 type QuickEntryProps = {
   searchParams: Promise<{ entry?: string; status?: string }>;
@@ -10,10 +11,7 @@ type QuickEntryProps = {
 export default function QuickEntryPage(props: QuickEntryProps) {
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 px-4 py-5">
-      <Link href="/protected" className="inline-flex min-h-11 items-center text-sm underline">
-        Naar overzicht
-      </Link>
-      <h1 className="text-2xl font-bold">Snel boeken</h1>
+      <PageHeading title="Snel boeken" backHref="/protected" backLabel="Terug naar overzicht" />
       <Suspense fallback={<p>Formulier laden.</p>}>
         <QuickEntry {...props} />
       </Suspense>
@@ -54,14 +52,14 @@ async function QuickEntry({ searchParams }: QuickEntryProps) {
         <Link
           href="/protected/quick"
           aria-current={mode === "quick" ? "page" : undefined}
-          className="flex min-h-11 items-center justify-center rounded border px-2 text-sm aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+          className="flex min-h-11 items-center justify-center rounded-xl border bg-card px-2 text-center text-sm font-medium aria-[current=page]:border-teal-800 aria-[current=page]:bg-teal-700 aria-[current=page]:text-white dark:aria-[current=page]:border-teal-300 dark:aria-[current=page]:bg-teal-300 dark:aria-[current=page]:text-teal-950"
         >
           Transactie boeken
         </Link>
         <Link
           href="/protected/quick?entry=receipt"
           aria-current={mode === "receipt" ? "page" : undefined}
-          className="flex min-h-11 items-center justify-center rounded border px-2 text-sm aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+          className="flex min-h-11 items-center justify-center rounded-xl border bg-card px-2 text-center text-sm font-medium aria-[current=page]:border-teal-800 aria-[current=page]:bg-teal-700 aria-[current=page]:text-white dark:aria-[current=page]:border-teal-300 dark:aria-[current=page]:bg-teal-300 dark:aria-[current=page]:text-teal-950"
         >
           Bon scannen
         </Link>

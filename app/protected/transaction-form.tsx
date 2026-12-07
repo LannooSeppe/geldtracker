@@ -24,8 +24,10 @@ export function TransactionForm({
   }[mode];
 
   return (
-    <form action={action} className="space-y-4 rounded-lg border p-4">
-      {mode === "dashboard" && <h2 className="text-xl font-semibold">Transactie toevoegen</h2>}
+    <form action={action} className={mode === "dashboard"
+      ? "min-w-0 space-y-4 p-4"
+      : "min-w-0 space-y-4 rounded-2xl border bg-card p-4 shadow-sm"}>
+
       {mode === "receipt" && <ReceiptScan />}
       <TransactionFields accounts={accounts} categories={categories} defaultDate={defaultDate} />
       {mode === "dashboard" && <ReceiptScan />}
@@ -55,7 +57,7 @@ export function TransactionForm({
         <p role="status">Transactie opgeslagen.</p>
       )}
 
-      <button className="min-h-11 w-full rounded bg-primary px-4 py-2 text-primary-foreground sm:w-auto">
+      <button className="min-h-11 w-full px-4 py-2 sm:w-auto rounded-xl bg-teal-700 font-medium text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200">
         Transactie opslaan
       </button>
     </form>

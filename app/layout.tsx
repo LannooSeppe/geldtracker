@@ -10,7 +10,7 @@ const defaultUrl = process.env.VERCEL_URL
 export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
   title: "Geldtracker",
-  description: "Boek transacties en scan je bonnetjes.",
+  description: "Volg je rekeningen, uitgaven en spaardoelen op één plek.",
   applicationName: "Geldtracker",
   appleWebApp: { capable: true, title: "Geldtracker" },
 };
@@ -27,7 +27,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="nl-BE" suppressHydrationWarning>
       <body className={`${geistSans.className} antialiased`}>
         <ThemeProvider
           attribute="class"

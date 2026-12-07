@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageHeading } from "../../../page-heading";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireUser } from "../../../actions/require-user";
@@ -15,7 +16,7 @@ type EditTransactionPageProps = {
 export default function EditTransactionPage(props: EditTransactionPageProps) {
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 p-5">
-      <h1 className="text-3xl font-bold">Transactie bewerken</h1>
+      <PageHeading title="Transactie bewerken" backHref="/protected#recente-transacties" backLabel="Terug naar transacties" />
       <Suspense fallback={<p>Transactie laden.</p>}>
         <EditTransactionForm {...props} />
       </Suspense>
@@ -45,19 +46,14 @@ async function EditTransactionForm({ params, searchParams }: EditTransactionPage
   ]);
 
   if (transactionError || accountError || !accounts) {
-    return (
-      <>
-        <p role="alert">De transactie kon niet worden geladen.</p>
-        <Link href="/protected#recente-transacties" className="underline">Terug naar transacties</Link>
-      </>
-    );
+    return <p role="alert">De transactie kon niet worden geladen.</p>;
   }
   if (!transaction) notFound();
 
   const receiptItems = storedReceiptItemsSchema.safeParse(transaction.receipt_items ?? []);
   const save = updateTransaction.bind(null, transaction.id);
   return (
-    <form action={save} className="space-y-4 rounded-lg border p-4">
+    <form action={save} className="space-y-4 rounded-2xl border bg-card p-4 shadow-sm">
       <TransactionFields accounts={accounts} transaction={transaction} />
 
       {receiptItems.success && <ReceiptItemsEditor initialItems={receiptItems.data} />}

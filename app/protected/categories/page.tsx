@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PageHeading } from "../page-heading";
 import { Suspense } from "react";
 import { renameCategory } from "../actions/rename-category";
 import { requireUser } from "../actions/require-user";
@@ -11,10 +11,7 @@ type CategoriesPageProps = {
 export default function CategoriesPage(props: CategoriesPageProps) {
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 p-5">
-      <Link href="/protected#recente-transacties" className="text-sm underline">
-        Terug naar transacties
-      </Link>
-      <h1 className="text-3xl font-bold">Categorieën beheren</h1>
+      <PageHeading title="Categorieën beheren" backHref="/protected#recente-transacties" backLabel="Terug naar transacties" />
       <Suspense fallback={<p>Categorieën laden.</p>}>
         <CategoryForm {...props} />
       </Suspense>
@@ -66,7 +63,7 @@ async function CategoryForm({ searchParams }: CategoriesPageProps) {
       {categories.length === 0 ? (
         <p>Je hebt nog geen categorieën die je kunt hernoemen.</p>
       ) : (
-        <form action={renameCategory} className="space-y-4 rounded-lg border p-4">
+        <form action={renameCategory} className="space-y-4 rounded-2xl border bg-card p-4 shadow-sm">
           <label className="block">
             Huidige categorie
             <select name="from" defaultValue="" required className={fieldClass}>

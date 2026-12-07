@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageHeading } from "../../../page-heading";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
@@ -17,7 +18,7 @@ const dateFormat = new Intl.DateTimeFormat("nl-BE", { dateStyle: "long", timeZon
 export default function DeleteTransferPage(props: DeleteTransferProps) {
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 p-5">
-      <h1 className="text-3xl font-bold">Overschrijving verwijderen</h1>
+      <PageHeading title="Overschrijving verwijderen" backHref="/protected#recente-transacties" backLabel="Terug naar transacties" />
       <Suspense fallback={<p>Overschrijving laden.</p>}>
         <ConfirmDelete {...props} />
       </Suspense>
@@ -39,12 +40,7 @@ async function ConfirmDelete({ params, searchParams }: DeleteTransferProps) {
     .eq("user_id", user.id);
 
   if (error) {
-    return (
-      <>
-        <p role="alert">De overschrijving kon niet worden geladen.</p>
-        <Link href={transactionsPath} className="underline">Terug naar transacties</Link>
-      </>
-    );
+    return <p role="alert">De overschrijving kon niet worden geladen.</p>;
   }
   if (!bookings?.length && status !== "delete-failed") notFound();
 
@@ -57,12 +53,7 @@ async function ConfirmDelete({ params, searchParams }: DeleteTransferProps) {
     outgoing.amount_cents !== incoming.amount_cents ||
     outgoing.transaction_date !== incoming.transaction_date
   ) {
-    return (
-      <>
-        <p role="alert">Deze overschrijving is niet beschikbaar om te verwijderen.</p>
-        <Link href={transactionsPath} className="underline">Terug naar transacties</Link>
-      </>
-    );
+    return <p role="alert">Deze overschrijving is niet beschikbaar om te verwijderen.</p>;
   }
 
   const { data: accounts } = await supabase
@@ -75,7 +66,7 @@ async function ConfirmDelete({ params, searchParams }: DeleteTransferProps) {
   const to = accounts?.find((account) => account.id === incoming.account_id);
 
   return (
-    <form action={deleteTransfer.bind(null, id)} className="space-y-4 rounded-lg border p-4">
+    <form action={deleteTransfer.bind(null, id)} className="space-y-4 rounded-2xl border bg-card p-4 shadow-sm">
       <div>
         <p className="font-semibold">{euro.format(outgoing.amount_cents / 100)}</p>
         {from && to && <p>Van {from.name} naar {to.name}</p>}

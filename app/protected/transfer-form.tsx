@@ -9,9 +9,7 @@ const fieldClass = "mt-1 block w-full rounded border bg-background p-2";
 
 export function TransferForm({ accounts, status }: TransferFormProps) {
   return (
-    <form action={addTransfer} className="space-y-4 rounded-lg border p-4">
-      <h2 className="text-xl font-semibold">Geld overzetten</h2>
-
+    <form action={addTransfer} className="min-w-0 space-y-4 p-4">
       {[
         { name: "from_account", label: "Van rekening" },
         { name: "to_account", label: "Naar rekening" },
@@ -57,7 +55,7 @@ export function TransferForm({ accounts, status }: TransferFormProps) {
         <p role="status">Overschrijving opgeslagen.</p>
       )}
 
-      <button className="rounded bg-primary px-4 py-2 text-primary-foreground">
+      <button className="rounded-xl bg-teal-700 px-4 py-2 font-medium text-white hover:bg-teal-800 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200">
         Overschrijving opslaan
       </button>
     </form>
