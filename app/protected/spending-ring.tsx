@@ -2,7 +2,7 @@
 
 import { ChartPie } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 const percent = new Intl.NumberFormat("nl-BE", { style: "percent", maximumFractionDigits: 1 });
 
@@ -13,6 +13,7 @@ export function SpendingRing({ label, segments, unavailable }: {
   segments: Segment[];
   unavailable: boolean;
 }) {
+  const sweepMaskId = useId();
   const [hovered, setHovered] = useState<number | null>(null);
   const [focused, setFocused] = useState<number | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
@@ -36,7 +37,15 @@ export function SpendingRing({ label, segments, unavailable }: {
           onPointerLeave={() => setHovered(null)}
         >
           <circle cx="60" cy="60" r="46" strokeWidth="17" fill="none" className="stroke-rose-100 dark:stroke-rose-950" />
-          <g transform="rotate(-90 60 60)">
+          {total > 0 && (
+            <defs>
+              <mask id={sweepMaskId} maskUnits="userSpaceOnUse" x="0" y="0" width="120" height="120">
+                <circle cx="60" cy="60" r="46" pathLength="1" stroke="white" strokeWidth="28"
+                  strokeDasharray="1 1" fill="none" className="spending-ring-sweep" />
+              </mask>
+            </defs>
+          )}
+          <g transform="rotate(-90 60 60)" mask={total > 0 ? `url(#${sweepMaskId})` : undefined}>
             {segments.map((segment, index) => {
               const share = segment.amount / total;
               const offset = start;

@@ -84,15 +84,19 @@ export function SpendingChart({ month, categories, comparison, unavailable = fal
   }
 
   return (
-    <div className="space-y-3">
+    <div key={month + ":" + (comparison?.month ?? "")} className="spending-chart space-y-3">
       <div className={comparison ? "grid grid-cols-2 gap-3" : ""}>
-        <SpendingRing key={month} label={currentLabel} segments={ringSegments("current", month, categories)} unavailable={unavailable} />
-        {comparison && <SpendingRing key={"comparison-" + comparison.month} label={comparisonLabel}
+        <SpendingRing label={currentLabel} segments={ringSegments("current", month, categories)} unavailable={unavailable} />
+        {comparison && <SpendingRing label={comparisonLabel}
           segments={ringSegments("comparison", comparison.month, comparison.categoryExpenses)} unavailable={unavailable} />}
       </div>
       {slices.length > 0 && <ul className="divide-y">
         {slices.map((slice, index) => (
-          <li key={index} className="space-y-1 py-2 text-sm">
+          <li
+            key={index}
+            className="spending-legend-entry space-y-1 py-2 text-sm"
+            style={{ animationDelay: `calc(var(--spending-sweep-start) + var(--spending-sweep-duration) + ${index * 35}ms)` }}
+          >
             <div className="flex items-start gap-2 font-medium">
               <span aria-hidden="true" className="mt-1 h-3 w-3 shrink-0 rounded-full" style={{ backgroundColor: slice.color }} />
               <span className="min-w-0 break-words">{slice.label}</span>
