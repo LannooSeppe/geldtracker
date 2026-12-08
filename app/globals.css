@@ -112,6 +112,50 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .dashboard-reveal,
+  .dashboard-reveal-group > * {
+    animation: dashboard-block-in 360ms cubic-bezier(0.2, 0.65, 0.3, 1) backwards;
+    animation-delay: calc(var(--dashboard-reveal-delay, 0ms) + var(--dashboard-item-delay, 0ms));
+  }
+
+  .dashboard-reveal-group > :nth-child(2) {
+    --dashboard-item-delay: 50ms;
+  }
+
+  .dashboard-reveal-group > :nth-child(3) {
+    --dashboard-item-delay: 100ms;
+  }
+
+  @keyframes dashboard-block-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .spending-chart {
+    --spending-sweep-start: calc(var(--dashboard-reveal-delay, 0ms) + 120ms);
+    --spending-sweep-duration: 720ms;
+  }
+
+  .spending-ring-sweep {
+    animation: spending-ring-sweep var(--spending-sweep-duration, 720ms)
+      cubic-bezier(0.3, 0.65, 0.35, 1) var(--spending-sweep-start, 0ms) backwards;
+  }
+
+  @keyframes spending-ring-sweep {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  .spending-legend-entry {
+    animation: spending-legend-pop 230ms ease-out backwards;
+  }
+
+  @keyframes spending-legend-pop {
+    from { opacity: 0; transform: translateY(5px) scale(0.985); }
+    70% { opacity: 1; transform: translateY(0) scale(1.007); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
   .success-toast {
     animation: tracker-toast 4.2s ease both;
   }

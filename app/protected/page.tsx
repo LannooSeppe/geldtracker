@@ -95,7 +95,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
     <main className="mx-auto grid w-full max-w-[100rem] grid-cols-1 items-start gap-4 px-3 py-4 sm:gap-6 sm:px-6 sm:py-6 lg:py-8 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,23rem)]">
       <section
         aria-labelledby="accounts-heading"
-        className="rounded-3xl border border-rose-100 bg-gradient-to-br from-rose-50 via-red-50 to-orange-100 p-4 dark:border-rose-900/80 dark:from-rose-950 dark:via-background dark:to-red-950 sm:p-6 xl:col-start-1 xl:row-start-1"
+        className="dashboard-reveal rounded-3xl border border-rose-100 bg-gradient-to-br from-rose-50 via-red-50 to-orange-100 p-4 dark:border-rose-900/80 dark:from-rose-950 dark:via-background dark:to-red-950 sm:p-6 xl:col-start-1 xl:row-start-1"
       >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-5">
           <h1 id="accounts-heading" className="text-3xl font-bold tracking-tight sm:text-4xl">Mijn rekeningen</h1>
@@ -112,7 +112,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
         />
       </section>
 
-      <div className="grid items-start gap-3 md:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] xl:col-start-1 xl:row-start-2">
+      <div className="dashboard-reveal-group grid items-start gap-3 [--dashboard-reveal-delay:130ms] md:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] xl:col-start-1 xl:row-start-2">
         {accounts && accounts.length > 0 && (
           <DashboardAction
             label="Transactie toevoegen"
@@ -140,7 +140,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
         </DashboardAction>
       </div>
 
-      <div className="min-w-0 space-y-4 sm:space-y-6 xl:col-start-2 xl:row-start-1 xl:row-span-3">
+      <div className="dashboard-reveal-group min-w-0 space-y-4 [--dashboard-reveal-delay:230ms] sm:space-y-6 xl:col-start-2 xl:row-start-1 xl:row-span-3">
         <SpendingChartCard
           month={month}
           currentMonth={currentMonth}
@@ -153,7 +153,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
           today={brusselsDate()} accounts={accounts ?? []} labels={savedLabels ?? []} status={status} />
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:col-start-1 xl:row-start-3">
+      <div className="dashboard-reveal-group grid min-w-0 grid-cols-1 items-start gap-4 [--dashboard-reveal-delay:330ms] sm:gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:col-start-1 xl:row-start-3">
         <MonthSummary
           income={monthlyIncome}
           expenses={monthlyExpenses}
