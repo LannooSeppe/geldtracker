@@ -4,15 +4,16 @@ type PlannedExpense = { id: string; description: string; amount_cents: number; d
 const euro = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
 const day = new Intl.DateTimeFormat("nl-BE", { day: "numeric", month: "short", timeZone: "UTC" });
 
-export function AvailableBudget({ checking, planned, savingsRemaining }: {
+export function AvailableBudget({ checking, planned, savingsRemaining, repaymentReserve }: {
   checking: number | null;
   planned: PlannedExpense[] | null;
   savingsRemaining: number | null;
+  repaymentReserve: number | null;
 }) {
   const plannedTotal = planned?.reduce((sum, expense) => sum + expense.amount_cents, 0);
-  const available = checking === null || plannedTotal === undefined || savingsRemaining === null
+  const available = checking === null || plannedTotal === undefined || savingsRemaining === null || repaymentReserve === null
     ? null
-    : checking - plannedTotal - savingsRemaining;
+    : checking - plannedTotal - savingsRemaining - repaymentReserve;
 
   return (
     <section aria-labelledby="available-budget-heading" className="mb-4 space-y-3 rounded-2xl border bg-card p-4 sm:mb-5">
@@ -24,11 +25,12 @@ export function AvailableBudget({ checking, planned, savingsRemaining }: {
           <p className="mt-1 break-words text-2xl font-bold tabular-nums sm:text-3xl">{euro.format(available / 100)}</p>
         )}
       </div>
-      {available !== null && checking !== null && plannedTotal !== undefined && savingsRemaining !== null && (
-        <dl className="grid gap-2 text-sm sm:grid-cols-3">
+      {available !== null && checking !== null && plannedTotal !== undefined && savingsRemaining !== null && repaymentReserve !== null && (
+        <dl className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
           {([
             ["Saldo zichtrekeningen", checking],
             ["Nog te boeken vaste kosten", -plannedTotal],
+            ["Openstaande terugbetalingen", -repaymentReserve],
             ["Nog opzij te zetten", -savingsRemaining],
           ] as const).map(([label, amount]) => (
             <div key={label} className="flex flex-wrap justify-between gap-x-3 gap-y-1 rounded-xl bg-muted p-2.5 sm:block">

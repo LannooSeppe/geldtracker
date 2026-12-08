@@ -120,7 +120,7 @@ export function SpendingChartCard({ month, currentMonth, categories, comparison,
   hasError: boolean;
 }) {
   return (
-    <aside aria-labelledby="spending-chart-heading" className="min-w-0 space-y-5 rounded-3xl border bg-card p-4 shadow-sm sm:p-5 xl:col-start-2 xl:row-start-1 xl:row-span-3">
+    <aside aria-labelledby="spending-chart-heading" className="min-w-0 space-y-5 rounded-3xl border bg-card p-4 shadow-sm sm:p-5">
       <h2 id="spending-chart-heading" className="scroll-mt-4 text-lg font-bold tracking-tight sm:text-xl">
         Uitgaven per label
       </h2>
