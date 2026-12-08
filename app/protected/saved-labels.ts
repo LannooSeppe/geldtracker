@@ -21,6 +21,7 @@ const defaultLabels: SavedLabel[] = [
   { name: "Sport", color: "orange", icon: "sport" },
   { name: "Vervoer", color: "blue", icon: "transport" },
   { name: "Verzekeringen", color: "slate", icon: "insurance", parentName: "Financiën" },
+  { name: "Terugbetalingen", color: "teal", icon: "bank", parentName: "Financiën" },
   { name: "Voeding", color: "green", icon: "food" },
   { name: "Vrije tijd", color: "rose", icon: "leisure" },
   { name: "Water en energie", color: "amber", icon: "energy", parentName: "Wonen" },

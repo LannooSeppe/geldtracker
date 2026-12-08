@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getMonthlyTargets, getSummaryPeriod } from "./monthly-targets";
 import { brusselsDate, isCalendarMonth, shiftMonth } from "./monthly-calendar";
 import { getUnbookedExpenses } from "./recurring-expenses";
+import { getRepayments, repaymentReservations } from "./repayments";
 import { getSavedLabels } from "./saved-labels";
 import type { PreviousMonth } from "./month-comparison";
 import { allocateExpenseCategories, type ExpenseCategoryTotals } from "./expense-breakdown";
@@ -98,6 +99,8 @@ export async function getDashboardData(
     const changes = new Map<string, number>();
     const { currentMonth, month } = getSummaryPeriod(requestedMonth);
     const today = brusselsDate();
+    const repaymentsPromise = getRepayments(supabase, user.id);
+    const nextMonth = shiftMonth(currentMonth, 1);
     const targets = getMonthlyTargets(supabase, user.id, month);
     const currentTargets = month === currentMonth ? targets : getMonthlyTargets(supabase, user.id, currentMonth);
     const checkingAccounts = accounts?.filter((account) => account.type === "checking") ?? [];
@@ -215,6 +218,8 @@ export async function getDashboardData(
       }
     }
         const thisMonthTargets = await currentTargets;
+        const repayments = await repaymentsPromise;
+        const reservations = repayments ? repaymentReservations(repayments.open, currentMonth, nextMonth) : null;
         return {
             accounts,
             error,
@@ -240,9 +245,13 @@ export async function getDashboardData(
             ...await targets,
             savingsAccountIds,
             balanceError,
+            repayments,
+            reservations,
+            nextMonth,
             availableBudget: {
               checking: !error && !balanceError && checkingIds.size ? checkingBalance : null,
               planned: await plannedExpenses,
+              repaymentReserve: reservations?.thisMonth ?? null,
               savingsRemaining: savingsAccountIds.size === 0 ? 0
                 : thisMonthTargets.targetsError ? null : Math.max(0, thisMonthTargets.savingsGoalCents - currentSavings),
             },

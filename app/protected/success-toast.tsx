@@ -11,6 +11,9 @@ const messages: Record<string, Record<string, string>> = {
     "transaction-updated": "Wijzigingen opgeslagen",
     "transaction-deleted": "Transactie verwijderd",
     "transfer-added": "Overschrijving opgeslagen",
+    "repayment-saved": "Terugbetaling opgeslagen",
+    "repayment-removed": "Terugbetaling verwijderd",
+    "repayment-booked": "Terugbetaling geboekt als uitgave",
   },
   "/protected/quick": {
     "transaction-added": "Transactie opgeslagen",

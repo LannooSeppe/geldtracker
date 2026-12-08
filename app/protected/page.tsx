@@ -11,6 +11,7 @@ import { MonthSummary } from "./month-summary";
 import { SpendingChartCard } from "./spending-chart";
 import { brusselsDate } from "./monthly-calendar";
 import { RecentTransactions } from "./recent-transactions";
+import { RepaymentsCard } from "./repayments-card";
 import { TransactionForm } from "./transaction-form";
 import { plainLabels } from "./label-style";
 import { parseTransactionHistoryOptions } from "./transaction-history-options";
@@ -79,6 +80,9 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
     savingsAccountIds,
     balanceError,
     availableBudget,
+    repayments,
+    reservations,
+    nextMonth,
   } = await getDashboardData(
     parseTransactionFilters(params),
     requestedPage,
@@ -136,14 +140,18 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
         </DashboardAction>
       </div>
 
-      <SpendingChartCard
-        month={month}
-        currentMonth={currentMonth}
-        categories={monthlyExpenseCategories}
-        comparison={previous}
-        historyParams={historyParams}
-        hasError={Boolean(error) || balanceError}
-      />
+      <div className="min-w-0 space-y-4 sm:space-y-6 xl:col-start-2 xl:row-start-1 xl:row-span-3">
+        <SpendingChartCard
+          month={month}
+          currentMonth={currentMonth}
+          categories={monthlyExpenseCategories}
+          comparison={previous}
+          historyParams={historyParams}
+          hasError={Boolean(error) || balanceError}
+        />
+        <RepaymentsCard repayments={repayments} reservations={reservations} nextMonth={nextMonth}
+          today={brusselsDate()} accounts={accounts ?? []} labels={savedLabels ?? []} status={status} />
+      </div>
 
       <div className="grid min-w-0 grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:col-start-1 xl:row-start-3">
         <MonthSummary
