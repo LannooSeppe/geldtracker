@@ -39,6 +39,7 @@ function fillInput(
 export function ReceiptScan({ labels }: { labels: SavedLabel[] }) {
   const [items, setItems] = useState<EditableReceiptItem[]>([]);
   const [scanning, setScanning] = useState(false);
+  const [receiptScanned, setReceiptScanned] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -104,6 +105,7 @@ export function ReceiptScan({ labels }: { labels: SavedLabel[] }) {
               : "",
         })),
       );
+      setReceiptScanned(true);
 
       setMessage(
         receipt.currency === "EUR"
@@ -120,6 +122,7 @@ export function ReceiptScan({ labels }: { labels: SavedLabel[] }) {
   return (
     <fieldset className="space-y-3">
       <legend className="font-medium">Bon en aankoopregels</legend>
+      {receiptScanned && <input type="hidden" name="receipt_scanned" value="yes" />}
 
       <fieldset disabled={scanning}>
         <ReceiptInput />
@@ -142,7 +145,15 @@ export function ReceiptScan({ labels }: { labels: SavedLabel[] }) {
         Originele foto bewaren
       </label>
 
-      <ReceiptItemFields items={items} setItems={setItems} labels={labels} />
+      <details className="rounded-xl border bg-card">
+        <summary className={"flex min-h-11 cursor-pointer items-center rounded-xl px-3 py-2 text-sm font-semibold " +
+          (items.length > 0 ? "bg-primary/10 text-primary hover:bg-primary/20" : "hover:bg-accent")}>
+          {items.length > 0 ? `Bekijk bonartikelen (${items.length})` : "Aankoopregels toevoegen"}
+        </summary>
+        <div className="border-t p-3">
+          <ReceiptItemFields items={items} setItems={setItems} labels={labels} />
+        </div>
+      </details>
     </fieldset>
   );
 }

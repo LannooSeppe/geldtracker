@@ -1,0 +1,35 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { receiptItemRevision } from "../receipt-item-revision";
+import { parsePurchaseItems, storedReceiptItemsSchema } from "../receipt-items";
+import { requireUser } from "./require-user";
+
+export async function updateReceiptItems(id: string, revision: string, formData: FormData) {
+  const { supabase, user } = await requireUser();
+  if (!z.guid().safeParse(id).success) redirect("/protected#recente-transacties");
+  const path = "/protected/transactions/" + encodeURIComponent(id) + "/receipt";
+  const items = formData.has("receipt_items") ? parsePurchaseItems(formData.get("receipt_items")) : null;
+  if (!items) redirect(path + "?status=invalid");
+
+  const { data: current, error: readError } = await supabase.from("transactions")
+    .select("receipt_items").eq("id", id).eq("user_id", user.id).is("transfer_id", null).maybeSingle();
+  if (readError || !current) redirect(path + "?status=failed");
+  if (!storedReceiptItemsSchema.safeParse(current.receipt_items ?? []).success ||
+    receiptItemRevision(current.receipt_items) !== revision) redirect(path + "?status=stale");
+
+  const update = supabase.from("transactions").update({ receipt_items: items })
+    .eq("id", id).eq("user_id", user.id).is("transfer_id", null);
+  const guarded = current.receipt_items === null
+    ? update.is("receipt_items", null)
+    : update.eq("receipt_items", JSON.stringify(current.receipt_items));
+  const { data, error } = await guarded.select("id").maybeSingle();
+  if (error) redirect(path + "?status=failed");
+  if (!data) redirect(path + "?status=stale");
+
+  revalidatePath("/protected");
+  revalidatePath(path);
+  redirect(path + "?status=saved");
+}

@@ -93,6 +93,7 @@ async function saveTransaction(formData: FormData, statusPath: string) {
     transaction_date: date,
     amount_cents: cents,
     ...(receiptPath ? { receipt_path: receiptPath } : {}),
+    ...(formData.get("receipt_scanned") === "yes" ? { receipt_scanned: true } : {}),
     merchant: merchant || null,
     receipt_items: receiptItems,
   });
