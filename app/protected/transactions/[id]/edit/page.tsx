@@ -5,8 +5,6 @@ import { Suspense } from "react";
 import { PageLoader } from "../../../page-loader";
 import { requireUser } from "../../../actions/require-user";
 import { updateTransaction } from "../../../actions/update-transaction";
-import { storedReceiptItemsSchema } from "../../../receipt-items";
-import { ReceiptItemsEditor } from "../../../receipt-items-editor";
 import { TransactionFields } from "../../../transaction-fields";
 import { getSavedLabels } from "../../../saved-labels";
 
@@ -54,14 +52,17 @@ async function EditTransactionForm({ params, searchParams }: EditTransactionPage
   }
   if (!transaction) notFound();
 
-  const receiptItems = storedReceiptItemsSchema.safeParse(transaction.receipt_items ?? []);
+  const receiptCount = Array.isArray(transaction.receipt_items) ? transaction.receipt_items.length : 0;
   const save = updateTransaction.bind(null, transaction.id);
   return (
     <form action={save} className="space-y-4 rounded-2xl border bg-card p-4 shadow-sm">
       <TransactionFields accounts={accounts.filter((account) => !account.archived_at || account.id === transaction.account_id)}
         transaction={transaction} categories={savedLabels ?? []} />
 
-      {receiptItems.success && <ReceiptItemsEditor initialItems={receiptItems.data} labels={savedLabels ?? []} />}
+      <Link href={"/protected/transactions/" + encodeURIComponent(transaction.id) + "/receipt"} prefetch={false}
+        className="inline-flex min-h-11 items-center rounded-lg border border-primary/30 bg-primary/10 px-3 text-sm font-semibold text-primary hover:bg-primary/20">
+        {receiptCount ? `Bekijk bonartikelen (${receiptCount})` : "Bonartikelen toevoegen"}
+      </Link>
 
       {status === "receipt-items-invalid" && (
         <p role="alert">Controleer de productnamen, labels, aantallen en bedragen.</p>

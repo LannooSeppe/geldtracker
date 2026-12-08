@@ -34,8 +34,8 @@ export const storedReceiptItemsSchema = z.array(
   z.object({
     name: z.string(),
     category: z.string(),
-    quantity: z.number().nullable(),
-    lineTotalCents: z.number().int().nullable(),
+    quantity: z.number().nullable().default(null),
+    lineTotalCents: z.number().int().nullable().default(null),
   }),
 ).max(200);
 

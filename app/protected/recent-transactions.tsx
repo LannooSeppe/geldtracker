@@ -1,8 +1,7 @@
 import { LabelBadge } from "./label-badge";
 import { labelIcons, type SavedLabel } from "./label-style";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, List, Pencil, Search, SlidersHorizontal, Trash2 } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, List, Pencil, ReceiptText, Search, SlidersHorizontal, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { z } from "zod";
 import type { TransactionFilters } from "./transaction-history";
 import { TransactionListMenu } from "./transaction-list-menu";
 import { TransactionPeriodFilter } from "./transaction-period-filter";
@@ -12,12 +11,6 @@ import {
   transactionSortOptions,
   type TransactionHistoryOptions,
 } from "./transaction-history-options";
-
-const receiptItemSchema = z.object({
-  name: z.string().trim().min(1),
-  category: z.string().trim().min(1),
-  lineTotalCents: z.number().int().nullable(),
-});
 
 type RecentTransaction = {
   id: string;
@@ -29,6 +22,7 @@ type RecentTransaction = {
   transaction_date: string;
   transfer_id: string | null;
   receipt_items: unknown;
+  receipt_scanned: boolean | null;
   hasReceiptPhoto: boolean;
 };
 
@@ -277,23 +271,26 @@ export function RecentTransactions({
             const label = styles.get(transaction.category);
             const amount = (isExpense ? -1 : 1) * transaction.amount_cents;
             const isTransfer = transaction.transfer_id !== null;
-            const Icon = isTransfer ? ArrowLeftRight : isExpense ? ArrowUpRight : ArrowDownLeft;
-            const tone = isTransfer
+            const receiptCount = Array.isArray(transaction.receipt_items) ? transaction.receipt_items.length : 0;
+            const hasReceiptDetails = !isTransfer && (receiptCount > 0 || transaction.hasReceiptPhoto);
+            const receiptBadge = !isTransfer && transaction.receipt_scanned === true
+              ? "Gescande bon"
+              : transaction.receipt_scanned === null && hasReceiptDetails
+                ? "Bongegevens"
+                : null;
+            const Icon = receiptBadge ? ReceiptText : isTransfer ? ArrowLeftRight : isExpense ? ArrowUpRight : ArrowDownLeft;
+            const tone = receiptBadge
+              ? "bg-primary/10 text-primary"
+              : isTransfer
               ? "bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200"
               : isExpense
                 ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200"
                 : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200";
-            const receiptItems = Array.isArray(transaction.receipt_items)
-              ? transaction.receipt_items.flatMap((item) => {
-                  const parsed = receiptItemSchema.safeParse(item);
-                  return parsed.success ? [parsed.data] : [];
-                })
-              : [];
 
             return (
               <li
                 key={transaction.id}
-                className="space-y-3 p-3 sm:p-4"
+                className={"space-y-3 p-3 first:rounded-t-2xl last:rounded-b-2xl sm:p-4" + (receiptBadge ? " bg-primary/5" : "")}
               >
                 <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 sm:gap-3">
                   <span className={"grid h-8 w-8 place-items-center rounded-xl " + tone}>
@@ -303,6 +300,9 @@ export function RecentTransactions({
                     <p className="break-words font-medium">
                       {transaction.description}
                     </p>
+                    {receiptBadge && (
+                      <p className="text-xs font-semibold text-primary">{receiptBadge}</p>
+                    )}
                     <p className="break-words text-sm text-muted-foreground">
                       {accountNames.get(transaction.account_id) ?? "Rekening"}
                       {!label && transaction.category && <>{" · "}{transaction.category}</>}
@@ -343,42 +343,12 @@ export function RecentTransactions({
                     )}
                   </div>
                 </div>
-                {transaction.hasReceiptPhoto && (
-                  <a
-                    href={"/api/transactions/" + encodeURIComponent(transaction.id) + "/receipt"}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-block text-sm underline"
-                  >
-                    Bekijk bonfoto
-                  </a>
-                )}
-                {receiptItems.length > 0 && (
-                  <details className="space-y-2 border-t pt-2">
-                    <summary className="w-fit cursor-pointer text-sm font-medium">
-                      Bonartikelen ({receiptItems.length})
-                    </summary>
-                    <ul className="divide-y">
-                      {receiptItems.map((item, index) => (
-                        <li
-                          key={index}
-                          className="flex items-start justify-between gap-3 py-2 text-sm"
-                        >
-                          <div className="min-w-0">
-                            <p className="break-words">{item.name}</p>
-                            <p className="break-words text-muted-foreground">
-                              {styles.has(item.category) ? <LabelBadge label={styles.get(item.category)!} /> : item.category}
-                            </p>
-                          </div>
-                          <span className="shrink-0 tabular-nums">
-                            {item.lineTotalCents === null
-                              ? "Geen bedrag"
-                              : euro.format(item.lineTotalCents / 100)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
+                {hasReceiptDetails && (
+                  <Link href={"/protected/transactions/" + encodeURIComponent(transaction.id) + "/receipt"} prefetch={false}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-3 text-sm font-semibold text-primary hover:bg-primary/20">
+                    <ReceiptText aria-hidden="true" className="h-4 w-4 shrink-0" />
+                    {receiptCount ? `Bekijk bonartikelen (${receiptCount})` : "Bekijk bon"}
+                  </Link>
                 )}
               </li>
             );
