@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { brusselsDate, lastDayOfMonth } from "../monthly-calendar";
-import { recurringPaymentDate } from "../recurring-expenses";
+import { brusselsDate, lastDayOfMonth, shiftMonth } from "../monthly-calendar";
+import { recurringPaymentDate, syncRecurringExpenses } from "../recurring-expenses";
 import { parseSavedLabel } from "../saved-labels";
 import { parseAmountCents } from "./parse-amount-cents";
 import { requireUser } from "./require-user";
@@ -37,6 +37,7 @@ export async function saveRecurringExpense(formData: FormData) {
   };
 
   if (typeof id === "string") {
+    if (!await syncRecurringExpenses(supabase)) redirect(path + "?status=failed");
     const { data: previous, error: previousError } = await supabase.from("recurring_expenses")
       .select("starts_on, due_day").eq("user_id", user.id).eq("id", id).maybeSingle();
     if (previousError || !previous) redirect(path + "?status=failed");
@@ -61,6 +62,7 @@ export async function saveRecurringExpense(formData: FormData) {
     if (error) redirect(path + "?status=failed");
   }
 
+  revalidatePath("/protected");
   revalidatePath(path);
   redirect(path + "?status=saved");
 }
@@ -69,6 +71,16 @@ export async function setRecurringExpenseActive(id: string, active: boolean) {
   const { supabase, user } = await requireUser();
   if (!z.guid().safeParse(id).success || typeof active !== "boolean") {
     redirect(path + "?status=invalid");
+  }
+
+  if (!await syncRecurringExpenses(supabase)) redirect(path + "?status=failed");
+  const previousMonth = shiftMonth(brusselsDate().slice(0, 7), -1) + "-01";
+  if (active) {
+    const { error } = await supabase.from("recurring_expenses")
+      .update({ auto_booked_through: previousMonth })
+      .eq("user_id", user.id).eq("id", id).eq("active", false)
+      .lt("auto_booked_through", previousMonth);
+    if (error) redirect(path + "?status=failed");
   }
 
   const { data, error } = await supabase
@@ -81,6 +93,7 @@ export async function setRecurringExpenseActive(id: string, active: boolean) {
 
   if (error || !data) redirect(path + "?status=failed");
 
+  revalidatePath("/protected");
   revalidatePath(path);
   redirect(path + "?status=" + (active ? "recurring-resumed" : "recurring-paused"));
 }

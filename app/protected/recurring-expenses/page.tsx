@@ -4,7 +4,7 @@ import { PageLoader } from "../page-loader";
 import { bookRecurringExpense, saveRecurringExpense, setRecurringExpenseActive } from "../actions/recurring-expense";
 import { requireUser } from "../actions/require-user";
 import { brusselsDate } from "../monthly-calendar";
-import { nextRecurringDate, recurringPaymentDate, type RecurringExpense } from "../recurring-expenses";
+import { nextRecurringDate, recurringPaymentDate, syncRecurringExpenses, type RecurringExpense } from "../recurring-expenses";
 import { getSavedLabels } from "../saved-labels";
 import { LabelField } from "../label-field";
 import { CalendarField } from "../calendar-field";
@@ -65,12 +65,13 @@ function ExpenseForm({ today, expense }: {
 
 async function RecurringExpenses({ searchParams }: RecurringExpensesPageProps) {
   const [{ status }, { supabase, user }] = await Promise.all([searchParams, requireUser()]);
+  const syncOk = await syncRecurringExpenses(supabase);
   const today = brusselsDate();
   const currentMonth = today.slice(0, 7);
   const monthStart = currentMonth + "-01";
   const [{ data, error }, { data: accounts }, { data: bookings }, labels] = await Promise.all([
     supabase.from("recurring_expenses")
-      .select("id, description, amount_cents, due_day, starts_on, active")
+      .select("id, description, amount_cents, due_day, starts_on, active, auto_booked_through")
       .eq("user_id", user.id)
       .order("description"),
     supabase.from("accounts").select("id, name, type").eq("user_id", user.id).is("archived_at", null).order("name"),
@@ -108,7 +109,8 @@ async function RecurringExpenses({ searchParams }: RecurringExpensesPageProps) {
       <section className="space-y-2" aria-labelledby="vaste-kosten-overzicht">
         <h2 id="vaste-kosten-overzicht" className="text-xl font-semibold">Geplande betalingen</h2>
         <p className="text-sm">Deze maand gepland: <strong>{euro.format(monthlyTotal / 100)}</strong></p>
-        <p className="text-sm text-muted-foreground">Boek een vaste kost zodra die betaald is. Ze telt dan mee bij je uitgaven.</p>
+        <p className="text-sm text-muted-foreground">Vanaf de betaaldatum wordt de uitgave bij je volgende bezoek op je eerste actieve zichtrekening geboekt.</p>
+        {!syncOk && <p role="alert" className="text-sm">Automatisch boeken is tijdelijk niet gelukt.</p>}
         {(!accounts || !bookings || !labels) && <p role="alert">Boeken is momenteel niet beschikbaar.</p>}
         {accounts?.length === 0 && <p className="text-sm">Voeg eerst een rekening toe om te boeken.</p>}
         {labels?.length === 0 && <p className="text-sm">Voeg eerst een label toe om te boeken.</p>}
@@ -131,6 +133,8 @@ async function RecurringExpenses({ searchParams }: RecurringExpensesPageProps) {
               </div>
               {bookedIds.has(expense.id) ? (
                 <p className="text-sm font-medium">Deze maand geboekt</p>
+              ) : expense.dueThisMonth && expense.auto_booked_through >= monthStart ? (
+                <p className="text-sm font-medium">Deze maand afgehandeld</p>
               ) : expense.dueThisMonth && bookings && accounts && accounts.length > 0 && labels && labels.length > 0 && (
                 <details className="rounded-xl border p-3">
                   <summary className="cursor-pointer text-sm font-medium">Boeken voor deze maand</summary>

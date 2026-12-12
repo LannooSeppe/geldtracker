@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { syncRecurringExpenses } from "../recurring-expenses";
 import { parseAmountCents } from "./parse-amount-cents";
 import { requireUser } from "./require-user";
 
@@ -43,6 +44,7 @@ export async function manageAccount(formData: FormData) {
     (intent === "archive" && formData.get("confirm") !== "yes") || (intent === "balance" && balance === null)) {
     redirect(path + "account-change-invalid");
   }
+  if (intent !== "restore" && !await syncRecurringExpenses(supabase)) redirect(path + "account-change-failed");
   const { data: status, error } = await supabase.rpc("manage_tracker_account", {
     p_id: id.data, p_action: intent, p_balance: balance,
   });

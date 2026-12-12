@@ -9,7 +9,6 @@ import { AvailableBudget } from "./available-budget";
 import { getDashboardData } from "./dashboard-data";
 import { MonthSummary } from "./month-summary";
 import { SpendingChartCard } from "./spending-chart";
-import { brusselsDate } from "./monthly-calendar";
 import { RecentTransactions } from "./recent-transactions";
 import { RepaymentsCard } from "./repayments-card";
 import { TransactionForm } from "./transaction-form";
@@ -72,6 +71,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
     transactionCategories,
     receiptCategories,
     currentMonth,
+    today,
     month,
     monthlySavings,
     savingsGoalCents,
@@ -119,7 +119,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
             icon={<Plus aria-hidden="true" className="h-5 w-5" />}
             open={Boolean(status && (status.startsWith("receipt-") || ["transaction-invalid", "transaction-failed"].includes(status)))}
           >
-            <TransactionForm accounts={accounts} categories={savedLabels ?? plainLabels(transactionCategories)} status={status} defaultDate={brusselsDate()} />
+            <TransactionForm accounts={accounts} categories={savedLabels ?? plainLabels(transactionCategories)} status={status} defaultDate={today} />
           </DashboardAction>
         )}
         {accounts && accounts.length >= 2 && (
@@ -150,7 +150,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
           hasError={Boolean(error) || balanceError}
         />
         <RepaymentsCard repayments={repayments} reservations={reservations} nextMonth={nextMonth}
-          today={brusselsDate()} accounts={accounts ?? []} labels={savedLabels ?? []} status={status} />
+          today={today} accounts={accounts ?? []} labels={savedLabels ?? []} status={status} />
       </div>
 
       <div className="grid min-w-0 grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:col-start-1 xl:row-start-3">
