@@ -21,20 +21,25 @@ export async function getMonthlyTargets(
 ) {
   const { data, error } = await supabase
     .from("monthly_finance_targets")
-    .select("category, amount_cents")
+    .select("category, amount_cents, savings_paused")
     .eq("user_id", userId)
     .eq("month", month + "-01")
     .order("category");
 
   const categoryBudgets = new Map<string, number>();
   let savingsGoalCents = defaultSavingsGoalCents;
+  let savingsPaused = false;
 
   for (const target of data ?? []) {
-    if (target.category === "") savingsGoalCents = target.amount_cents;
-    else categoryBudgets.set(target.category, target.amount_cents);
+    if (target.category === "") {
+      savingsGoalCents = target.amount_cents;
+      savingsPaused = target.savings_paused;
+    } else {
+      categoryBudgets.set(target.category, target.amount_cents);
+    }
   }
 
-  return { categoryBudgets, savingsGoalCents, targetsError: Boolean(error) };
+  return { categoryBudgets, savingsGoalCents, savingsPaused, targetsError: Boolean(error) };
 }
 
 export function budgetStatus(spentCents: number, budgetCents: number) {

@@ -46,8 +46,8 @@ export default function BudgetsPage(props: BudgetsPageProps) {
 async function BudgetForms({ searchParams }: BudgetsPageProps) {
   const [{ month: requestedMonth, status, category: requestedCategory }, { supabase, user }] =
     await Promise.all([searchParams, requireUser()]);
-  const { month } = getSummaryPeriod(requestedMonth);
-  const [{ categoryBudgets, savingsGoalCents, targetsError }, savedLabels] = await Promise.all([
+  const { month, currentMonth } = getSummaryPeriod(requestedMonth);
+  const [{ categoryBudgets, savingsGoalCents, savingsPaused, targetsError }, savedLabels] = await Promise.all([
     getMonthlyTargets(supabase, user.id, month), getSavedLabels(supabase, user.id),
   ]);
   const category = typeof requestedCategory === "string" ? requestedCategory : "";
@@ -60,6 +60,8 @@ async function BudgetForms({ searchParams }: BudgetsPageProps) {
 
       {status === "invalid" && <p role="alert">Vul een categorie en een positief bedrag in, zoals 100,00.</p>}
       {status === "failed" && <p role="alert">De wijziging kon niet worden opgeslagen.</p>}
+      {status === "savings-paused" && <p role="status">Je spaardoel is voor deze maand gepauzeerd.</p>}
+      {status === "savings-resumed" && <p role="status">Je spaardoel is weer actief.</p>}
 
       {targetsError ? (
         <p role="alert">Je budgetten en spaardoel konden niet worden geladen.</p>
@@ -68,7 +70,7 @@ async function BudgetForms({ searchParams }: BudgetsPageProps) {
           <form action={saveMonthlyTarget} className="min-w-0 space-y-3 rounded-2xl border bg-card p-4 shadow-sm">
             <h3 className="font-semibold">Spaardoel</h3>
             <p className="text-sm text-muted-foreground">
-              Het maandoverzicht telt netto overschrijvingen naar je spaarrekeningen.
+              {savingsPaused ? "Je spaardoel is gepauzeerd voor deze maand." : "Het maandoverzicht telt netto overschrijvingen naar je spaarrekeningen."}
             </p>
             <input type="hidden" name="month" value={month} />
             <input type="hidden" name="target" value="savings" />
@@ -83,6 +85,11 @@ async function BudgetForms({ searchParams }: BudgetsPageProps) {
               {savingsGoalCents !== defaultSavingsGoalCents && (
                 <button name="intent" value="remove" formNoValidate className="rounded border px-3 py-2 text-sm">
                   Terug naar ?500
+                </button>
+              )}
+              {month === currentMonth && (
+                <button name="intent" value={savingsPaused ? "resume" : "pause"} formNoValidate className="rounded border px-3 py-2 text-sm">
+                  {savingsPaused ? "Spaardoel hervatten" : "Spaardoel deze maand pauzeren"}
                 </button>
               )}
             </div>

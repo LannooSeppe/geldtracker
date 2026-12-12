@@ -75,6 +75,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
     month,
     monthlySavings,
     savingsGoalCents,
+    savingsPaused,
     categoryBudgets,
     targetsError,
     savingsAccountIds,
@@ -164,6 +165,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
           historyParams={historyParams}
           savings={monthlySavings}
           savingsGoal={savingsGoalCents}
+          savingsPaused={savingsPaused}
           categoryBudgets={categoryBudgets}
           targetsError={targetsError}
           hasSavingsAccount={savingsAccountIds.size > 0}

@@ -253,7 +253,8 @@ export async function getDashboardData(
               planned: await plannedExpenses,
               repaymentReserve: reservations?.thisMonth ?? null,
               savingsRemaining: savingsAccountIds.size === 0 ? 0
-                : thisMonthTargets.targetsError ? null : Math.max(0, thisMonthTargets.savingsGoalCents - currentSavings),
+                : thisMonthTargets.targetsError ? null
+                : thisMonthTargets.savingsPaused ? 0 : Math.max(0, thisMonthTargets.savingsGoalCents - currentSavings),
             },
         };
     }

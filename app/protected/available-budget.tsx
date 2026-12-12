@@ -31,7 +31,7 @@ export function AvailableBudget({ checking, planned, savingsRemaining, repayment
             ["Saldo zichtrekeningen", checking],
             ["Nog te boeken vaste kosten", -plannedTotal],
             ["Openstaande terugbetalingen", -repaymentReserve],
-            ["Nog opzij te zetten", -savingsRemaining],
+            ["Nog opzij te zetten", savingsRemaining === 0 ? 0 : -savingsRemaining],
           ] as const).map(([label, amount]) => (
             <div key={label} className="flex flex-wrap justify-between gap-x-3 gap-y-1 rounded-xl bg-muted p-2.5 sm:block">
               <dt className="text-muted-foreground">{label}</dt>
