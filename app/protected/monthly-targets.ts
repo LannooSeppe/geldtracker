@@ -3,8 +3,8 @@ import { brusselsDate, isCalendarMonth } from "./monthly-calendar";
 
 export const defaultSavingsGoalCents = 50_000;
 
-export function getSummaryPeriod(requestedMonth: unknown) {
-  const currentMonth = brusselsDate().slice(0, 7);
+export function getSummaryPeriod(requestedMonth: unknown, today = brusselsDate()) {
+  const currentMonth = today.slice(0, 7);
 
   const month =
     isCalendarMonth(requestedMonth) && requestedMonth <= currentMonth

@@ -162,6 +162,7 @@ function RepaymentForm({ item }: { item?: Repayment }) {
       </label>
       <label className="block text-sm">Terugbetalen tegen
         <CalendarField key={item?.due_on} name="due" type="date" defaultValue={item?.due_on} required />
+        <span className="mt-1 block text-muted-foreground">Het bedrag telt mee in je vrije maandbudget vanaf de gekozen betaalmaand.</span>
       </label>
       <button type="submit" className={primary}>{item ? "Wijzigingen opslaan" : "Terugbetaling toevoegen"}</button>
     </form>
