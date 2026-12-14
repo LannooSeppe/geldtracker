@@ -40,6 +40,8 @@ export function LabelField({ labels, name, value, defaultValue = "", onChange }:
     return () => select.removeEventListener(receiptLabelSuggestion, applySuggestion);
   }, [labels, name]);
 
+  const fieldColor = appearance?.className ?? (selected ? "bg-background" : "border-primary/30 bg-accent text-primary");
+
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="block text-sm font-medium">Label</label>
@@ -56,7 +58,7 @@ export function LabelField({ labels, name, value, defaultValue = "", onChange }:
         }}
         required
         style={appearance?.style}
-        className={"mt-1 block h-11 w-full min-w-0 rounded-lg border px-3 text-sm " + (appearance?.className ?? "bg-background")}
+        className={"mt-1 block h-11 w-full min-w-0 rounded-lg border px-3 text-sm " + fieldColor}
       >
         <option value="" disabled>{labels.length ? "Kies een label" : "Geen labels beschikbaar"}</option>
         {selected && !style && <option value={selected}>{selected}</option>}

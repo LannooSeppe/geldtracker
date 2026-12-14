@@ -1,5 +1,6 @@
 import { AuthScreen } from "@/components/auth-screen";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import Link from "next/link";
 import { Suspense } from "react";
 
 async function ErrorContent({
@@ -8,6 +9,15 @@ async function ErrorContent({
   searchParams: Promise<{ error: string }>;
 }) {
   const params = await searchParams;
+
+  if (params.error === "invalid-confirmation") {
+    return (
+      <div className="space-y-3 text-sm text-muted-foreground">
+        <p>Deze bevestigingslink is verlopen of ongeldig.</p>
+        <Link href="/auth/sign-up-success" className="underline underline-offset-4">Nieuwe registratiemail aanvragen</Link>
+      </div>
+    );
+  }
 
   return (
     <>

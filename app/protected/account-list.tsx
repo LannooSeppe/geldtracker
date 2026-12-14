@@ -44,14 +44,11 @@ export function AccountList({
         return (
           <li
             key={account.id}
-            className="dashboard-reveal min-w-0 rounded-2xl border bg-card p-3 shadow-sm sm:p-4"
+            className="dashboard-reveal min-w-0 rounded-2xl border bg-card bg-gradient-to-br from-primary/10 to-transparent p-3 shadow-sm sm:p-4"
             style={{ animationDelay: `${85 + Math.min(index, 5) * 55}ms` }}
           >
             <div className="flex flex-col items-start gap-2 sm:flex-row sm:gap-2.5">
-              <span className={isChecking
-                ? "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200"
-                : "grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-violet-100 text-violet-800 dark:bg-violet-950 dark:text-violet-200"}
-              >
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
                 <Icon aria-hidden="true" className="h-4 w-4" />
               </span>
               <div className="min-w-0">

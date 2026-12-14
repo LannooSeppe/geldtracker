@@ -97,7 +97,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
     <main className="mx-auto grid w-full max-w-[100rem] grid-cols-1 items-start gap-4 px-3 py-4 sm:gap-6 sm:px-6 sm:py-6 lg:py-8 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,23rem)]">
       <section
         aria-labelledby="accounts-heading"
-        className="dashboard-reveal rounded-3xl border border-rose-100 bg-gradient-to-br from-rose-50 via-red-50 to-orange-100 p-4 dark:border-rose-900/80 dark:from-rose-950 dark:via-background dark:to-red-950 sm:p-6 xl:col-start-1 xl:row-start-1"
+        className="dashboard-reveal rounded-3xl border border-primary/25 bg-gradient-to-br from-accent via-background to-primary/10 p-4 sm:p-6 xl:col-start-1 xl:row-start-1"
       >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-5">
           <h1 id="accounts-heading" className="text-3xl font-bold tracking-tight sm:text-4xl">Mijn rekeningen</h1>
