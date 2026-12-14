@@ -17,6 +17,7 @@ type MonthSummaryProps = {
   historyParams: URLSearchParams;
   savings: number;
   savingsGoal: number;
+  savingsPaused: boolean;
   categoryBudgets: Map<string, number>;
   targetsError: boolean;
   hasSavingsAccount: boolean;
@@ -41,6 +42,7 @@ export function MonthSummary({
   historyParams,
   savings,
   savingsGoal,
+  savingsPaused,
   categoryBudgets,
   targetsError,
   hasSavingsAccount,
@@ -141,11 +143,13 @@ export function MonthSummary({
                 Spaardoel
               </dt>
               <dd className="font-semibold">
-                {euro.format(savings / 100)} van {euro.format(savingsGoal / 100)}
+                {savingsPaused ? "Gepauzeerd voor deze maand" : `${euro.format(savings / 100)} van ${euro.format(savingsGoal / 100)}`}
               </dd>
               <dd className="text-sm text-muted-foreground">
-                {savings >= savingsGoal
-                  ? "Spaardoel bereikt"
+                {savingsPaused ? (
+                  savings < 0 ? `${euro.format(-savings / 100)} netto uit spaargeld gehaald`
+                    : `${euro.format(savings / 100)} netto gespaard`
+                ) : savings >= savingsGoal ? "Spaardoel bereikt"
                   : `Nog ${euro.format((savingsGoal - savings) / 100)} te sparen`}
               </dd>
             </div>

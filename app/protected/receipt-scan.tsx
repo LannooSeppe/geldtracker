@@ -1,7 +1,7 @@
 "use client";
 
 import type { SavedLabel } from "./label-style";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { receiptLabelSuggestion } from "./label-field";
 import { suggestReceiptCategory } from "./receipt-categories";
 import { formatReceiptCents, ReceiptItemFields, type EditableReceiptItem } from "./receipt-items-editor";
@@ -28,7 +28,15 @@ function fillInput(
 ) {
   const input = form.elements.namedItem(name);
   if (input instanceof HTMLInputElement && (!onlyIfEmpty || !input.value)) {
-    input.value = value;
+    if (name === "date") {
+      // The calendar mirrors this field in React state.
+      const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      setValue?.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    } else {
+      input.value = value;
+    }
     if (name === "merchant" || name === "description") {
       const details = input.closest("details");
       if (details) details.open = true;
@@ -37,36 +45,45 @@ function fillInput(
 }
 
 export function ReceiptScan({ labels }: { labels: SavedLabel[] }) {
+  const itemsDetailsRef = useRef<HTMLDetailsElement>(null);
+  const scanRequestRef = useRef<AbortController | null>(null);
+  const [photo, setPhoto] = useState<File | null>(null);
   const [items, setItems] = useState<EditableReceiptItem[]>([]);
   const [scanning, setScanning] = useState(false);
   const [receiptScanned, setReceiptScanned] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  const changePhoto = useCallback((nextPhoto: File | null) => {
+    scanRequestRef.current?.abort();
+    setPhoto(nextPhoto);
+    setError("");
+    setMessage("");
+    setReceiptScanned(false);
+    if (receiptScanned) setItems([]);
+  }, [receiptScanned]);
+
   async function scanReceipt(form: HTMLFormElement | null) {
-    if (!form || scanning) return;
+    if (!form || !photo || scanRequestRef.current) return;
+
+    const request = new AbortController();
+    scanRequestRef.current = request;
 
     setError("");
     setMessage("");
 
-    const photos = new FormData(form)
-      .getAll("receipt")
-      .filter((entry): entry is File => entry instanceof File && entry.size > 0);
-
-    if (photos.length !== 1) {
-      setError("Neem een foto of kies één bestand om te scannen.");
-      return;
-    }
-
     const body = new FormData();
-    body.set("receipt", photos[0]);
+    body.set("receipt", photo);
     setScanning(true);
 
     try {
       const response = await fetch("/api/receipts/scan", {
         method: "POST",
         body,
+        signal: request.signal,
       });
+
+      if (response.redirected) throw new Error("Log opnieuw in om de bon te scannen.");
 
       if (!response.ok) {
         const result = await response.json().catch(() => null);
@@ -74,6 +91,7 @@ export function ReceiptScan({ labels }: { labels: SavedLabel[] }) {
       }
 
       const receipt: ScannedReceipt = await response.json();
+      if (request.signal.aborted) return;
 
       if (receipt.merchant) {
         fillInput(form, "merchant", receipt.merchant);
@@ -106,6 +124,9 @@ export function ReceiptScan({ labels }: { labels: SavedLabel[] }) {
         })),
       );
       setReceiptScanned(true);
+      if (receipt.items.length > 0 && itemsDetailsRef.current) {
+        itemsDetailsRef.current.open = true;
+      }
 
       setMessage(
         receipt.currency === "EUR"
@@ -113,8 +134,11 @@ export function ReceiptScan({ labels }: { labels: SavedLabel[] }) {
           : "Scan klaar. De valuta was niet herkenbaar als euro. Vul bedragen zelf in euro in.",
       );
     } catch (problem) {
-      setError(problem instanceof Error ? problem.message : "Scannen is mislukt.");
+      if (!request.signal.aborted) {
+        setError(problem instanceof Error ? problem.message : "Scannen is mislukt.");
+      }
     } finally {
+      scanRequestRef.current = null;
       setScanning(false);
     }
   }
@@ -124,28 +148,29 @@ export function ReceiptScan({ labels }: { labels: SavedLabel[] }) {
       <legend className="font-medium">Bon en aankoopregels</legend>
       {receiptScanned && <input type="hidden" name="receipt_scanned" value="yes" />}
 
-      <fieldset disabled={scanning}>
-        <ReceiptInput />
-      </fieldset>
+      <ReceiptInput disabled={scanning} onPhotoChange={changePhoto} />
 
-      <button
-        type="button"
-        disabled={scanning}
-        onClick={(event) => void scanReceipt(event.currentTarget.form)}
-        className="rounded border px-3 py-2"
-      >
-        {scanning ? "Bon scannen…" : "Bon scannen"}
-      </button>
+      {photo && (
+        <button
+          type="button"
+          disabled={scanning}
+          onClick={(event) => void scanReceipt(event.currentTarget.form)}
+          className="min-h-11 rounded-lg bg-primary px-4 py-2 font-medium text-primary-foreground disabled:opacity-60"
+        >
+          {scanning ? "Bon wordt gescand…" : "Bon scannen"}
+        </button>
+      )}
 
+      {scanning && <p role="status">Even geduld. We lezen je foto uit.</p>}
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
 
       <label className="flex items-center gap-2">
         <input type="checkbox" name="keep_receipt" value="yes" />
-        Originele foto bewaren
+        Foto bij de transactie bewaren
       </label>
 
-      <details className="rounded-xl border bg-card">
+      <details ref={itemsDetailsRef} className="rounded-xl border bg-card">
         <summary className={"flex min-h-11 cursor-pointer items-center rounded-xl px-3 py-2 text-sm font-semibold " +
           (items.length > 0 ? "bg-primary/10 text-primary hover:bg-primary/20" : "hover:bg-accent")}>
           {items.length > 0 ? `Bekijk bonartikelen (${items.length})` : "Aankoopregels toevoegen"}

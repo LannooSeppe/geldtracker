@@ -4,31 +4,95 @@ import { useEffect, useRef, useState } from "react";
 
 type CameraSide = "environment" | "user";
 
-export function ReceiptInput() {
+type ReceiptInputProps = {
+  disabled: boolean;
+  onPhotoChange: (photo: File | null) => void;
+};
+
+const photoTypes = ["image/jpeg", "image/png", "image/webp"];
+const maxPhotoSize = 3 * 1024 * 1024;
+
+export function ReceiptInput({ disabled, onPhotoChange }: ReceiptInputProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const cameraFileRef = useRef<HTMLInputElement>(null);
   const pickerRef = useRef<HTMLInputElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const requestId = useRef(0);
+  const cameraRef = useRef<{ stream: MediaStream | null; requestId: number }>({
+    stream: null,
+    requestId: 0,
+  });
 
   const [cameraOpen, setCameraOpen] = useState(false);
   const [opening, setOpening] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
   const [facingMode, setFacingMode] = useState<CameraSide>("environment");
-  const [photoTaken, setPhotoTaken] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
+    const camera = cameraRef.current;
     return () => {
-      requestId.current++;
-      streamRef.current?.getTracks().forEach((track) => track.stop());
+      camera.requestId++;
+      camera.stream?.getTracks().forEach((track) => track.stop());
     };
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  useEffect(() => {
+    const form = cameraFileRef.current?.form;
+    function resetPhoto(event: Event) {
+      queueMicrotask(() => {
+        if (!event.defaultPrevented) {
+          setPreviewUrl("");
+          onPhotoChange(null);
+        }
+      });
+    }
+    form?.addEventListener("reset", resetPhoto);
+    return () => form?.removeEventListener("reset", resetPhoto);
+  }, [onPhotoChange]);
+
+  function showPhoto(photo: File) {
+    setPreviewUrl(URL.createObjectURL(photo));
+    onPhotoChange(photo);
+    setError("");
+    closeCamera();
+  }
+
+  function removePhoto() {
+    if (cameraFileRef.current) cameraFileRef.current.value = "";
+    if (pickerRef.current) pickerRef.current.value = "";
+    setPreviewUrl("");
+    onPhotoChange(null);
+    setError("");
+  }
+
+  function choosePhoto(input: HTMLInputElement, otherInput: HTMLInputElement | null) {
+    const photo = input.files?.[0];
+    if (!photo) return;
+
+    if (!photoTypes.includes(photo.type) || photo.size === 0 || photo.size > maxPhotoSize) {
+      input.value = "";
+      if (!otherInput?.files?.length) {
+        setPreviewUrl("");
+        onPhotoChange(null);
+      }
+      setError("Kies een JPG-, PNG- of WebP-foto van maximaal 3 MB.");
+      return;
+    }
+
+    if (otherInput) otherInput.value = "";
+    showPhoto(photo);
+  }
+
   function closeCamera() {
-    requestId.current++;
-    streamRef.current?.getTracks().forEach((track) => track.stop());
-    streamRef.current = null;
+    cameraRef.current.requestId++;
+    cameraRef.current.stream?.getTracks().forEach((track) => track.stop());
+    cameraRef.current.stream = null;
 
     if (videoRef.current) videoRef.current.srcObject = null;
 
@@ -46,7 +110,7 @@ export function ReceiptInput() {
     }
 
     closeCamera();
-    const id = ++requestId.current;
+    const id = ++cameraRef.current.requestId;
     setOpening(true);
 
     try {
@@ -55,12 +119,12 @@ export function ReceiptInput() {
         audio: false,
       });
 
-      if (id !== requestId.current || !videoRef.current) {
+      if (id !== cameraRef.current.requestId || !videoRef.current) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
 
-      streamRef.current = stream;
+      cameraRef.current.stream = stream;
       videoRef.current.srcObject = stream;
 
       const activeMode = stream.getVideoTracks()[0]?.getSettings().facingMode;
@@ -69,7 +133,7 @@ export function ReceiptInput() {
       );
       setCameraOpen(true);
     } catch {
-      if (id === requestId.current) {
+      if (id === cameraRef.current.requestId) {
         setError(
           switching
             ? "De andere camera kon niet worden geopend. Tik op Camera openen om opnieuw te proberen."
@@ -77,13 +141,13 @@ export function ReceiptInput() {
         );
       }
     } finally {
-      if (id === requestId.current) setOpening(false);
+      if (id === cameraRef.current.requestId) setOpening(false);
     }
   }
 
   function takePhoto() {
     const video = videoRef.current;
-    if (!video?.videoWidth || !video.videoHeight) return;
+    if (disabled || !video?.videoWidth || !video.videoHeight) return;
 
     const canvas = document.createElement("canvas");
     const scale = Math.min(1, 1600 / Math.max(video.videoWidth, video.videoHeight));
@@ -99,25 +163,28 @@ export function ReceiptInput() {
 
     context.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-    const id = requestId.current;
+    const id = cameraRef.current.requestId;
     canvas.toBlob(
       (blob) => {
-        if (id !== requestId.current || !cameraFileRef.current) return;
+        if (id !== cameraRef.current.requestId || !cameraFileRef.current) return;
 
-        if (!blob || blob.size > 3 * 1024 * 1024) {
+        if (!blob?.size || blob.size > maxPhotoSize) {
           setError("De foto kon niet worden klaargezet. Probeer opnieuw.");
           return;
         }
 
-        const files = new DataTransfer();
-        files.items.add(new File([blob], "bonnetje.jpg", { type: "image/jpeg" }));
-        cameraFileRef.current.files = files.files;
+        const photo = new File([blob], "bonnetje.jpg", { type: "image/jpeg" });
+        try {
+          const files = new DataTransfer();
+          files.items.add(photo);
+          cameraFileRef.current.files = files.files;
+        } catch {
+          setError("Vastleggen in de app is mislukt. Gebruik de camera van je toestel.");
+          return;
+        }
 
         if (pickerRef.current) pickerRef.current.value = "";
-
-        setPhotoTaken(true);
-        setError("");
-        closeCamera();
+        showPhoto(photo);
       },
       "image/jpeg",
       0.85,
@@ -128,13 +195,21 @@ export function ReceiptInput() {
     <fieldset className="space-y-3">
       <legend className="font-medium">Bonnetje toevoegen (optioneel)</legend>
 
-      <input ref={cameraFileRef} type="file" name="receipt" hidden />
+      <input
+        ref={cameraFileRef}
+        type="file"
+        name="receipt"
+        accept={photoTypes.join(",")}
+        capture="environment"
+        onChange={(event) => choosePhoto(event.currentTarget, pickerRef.current)}
+        hidden
+      />
 
       {!cameraOpen && (
         <button
           type="button"
           onClick={() => openCamera()}
-          disabled={opening}
+          disabled={opening || disabled}
           className="rounded border px-3 py-2"
         >
           {opening ? "Camera openen…" : "Camera openen"}
@@ -155,7 +230,7 @@ export function ReceiptInput() {
           <button
             type="button"
             onClick={takePhoto}
-            disabled={!cameraReady}
+            disabled={!cameraReady || disabled}
             className="rounded border px-3 py-2"
           >
             Foto nemen
@@ -163,7 +238,7 @@ export function ReceiptInput() {
 
           <button
             type="button"
-            
+            disabled={disabled}
             onClick={() =>
               openCamera(facingMode === "environment" ? "user" : "environment", true)
             }
@@ -178,26 +253,49 @@ export function ReceiptInput() {
         </div>
       )}
 
-      {photoTaken && <p role="status">Foto klaar om op te slaan.</p>}
-      {error && <p role="alert">{error}</p>}
+      {previewUrl && (
+        <div className="space-y-2">
+          {/* eslint-disable-next-line @next/next/no-img-element -- Local photo preview. */}
+          <img
+            src={previewUrl}
+            alt="Voorbeeld van het bonnetje"
+            className="max-h-80 w-full rounded-lg border bg-muted object-contain"
+          />
+          <button type="button" onClick={removePhoto} disabled={disabled} className="rounded border px-3 py-2">
+            Foto verwijderen
+          </button>
+        </div>
+      )}
+      {error && (
+        <div className="space-y-2">
+          <p role="alert">{error}</p>
+          <button
+            type="button"
+            onClick={() => cameraFileRef.current?.click()}
+            disabled={disabled}
+            className="rounded border px-3 py-2"
+          >
+            Camera van toestel gebruiken
+          </button>
+        </div>
+      )}
 
-      <label className="block">
-        Of kies een bestaand bestand
-        <input
-          ref={pickerRef}
-          type="file"
-          name="receipt"
-          accept="image/jpeg,image/png,image/webp"
-          className="mt-1 block w-full rounded border p-2"
-          onChange={(event) => {
-            if (!event.currentTarget.files?.length) return;
-            if (cameraFileRef.current) cameraFileRef.current.value = "";
-            setPhotoTaken(false);
-            setError("");
-            closeCamera();
-          }}
-        />
-      </label>
+      <input
+        ref={pickerRef}
+        type="file"
+        name="receipt"
+        accept={photoTypes.join(",")}
+        onChange={(event) => choosePhoto(event.currentTarget, cameraFileRef.current)}
+        hidden
+      />
+      <button
+        type="button"
+        onClick={() => pickerRef.current?.click()}
+        disabled={disabled}
+        className="block rounded border px-3 py-2"
+      >
+        Bestaande foto kiezen
+      </button>
     </fieldset>
   );
 }

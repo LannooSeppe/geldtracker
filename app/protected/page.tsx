@@ -9,7 +9,6 @@ import { AvailableBudget } from "./available-budget";
 import { getDashboardData } from "./dashboard-data";
 import { MonthSummary } from "./month-summary";
 import { SpendingChartCard } from "./spending-chart";
-import { brusselsDate } from "./monthly-calendar";
 import { RecentTransactions } from "./recent-transactions";
 import { RepaymentsCard } from "./repayments-card";
 import { TransactionForm } from "./transaction-form";
@@ -20,6 +19,7 @@ import { TransferForm } from "./transfer-form";
 type ProtectedPageProps = {
   searchParams: Promise<{
     status?: string;
+    repaymentView?: string;
     account?: string | string[];
     type?: string | string[];
     page?: string | string[];
@@ -45,7 +45,7 @@ export default function ProtectedPage({ searchParams }: ProtectedPageProps) {
 
 async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
   const params = await searchParams;
-  const { status, page, sort, size, month: requestedMonth, compare, ...historyFilters } = params;
+  const { status, repaymentView, page, sort, size, month: requestedMonth, compare, ...historyFilters } = params;
   const historyParams = new URLSearchParams();
   for (const [name, value] of Object.entries({ ...historyFilters, page, sort, size })) {
     if (typeof value === "string" && value) historyParams.set(name, value);
@@ -72,9 +72,11 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
     transactionCategories,
     receiptCategories,
     currentMonth,
+    today,
     month,
     monthlySavings,
     savingsGoalCents,
+    savingsPaused,
     categoryBudgets,
     targetsError,
     savingsAccountIds,
@@ -95,7 +97,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
     <main className="mx-auto grid w-full max-w-[100rem] grid-cols-1 items-start gap-4 px-3 py-4 sm:gap-6 sm:px-6 sm:py-6 lg:py-8 xl:grid-cols-[minmax(0,1fr)_minmax(18rem,23rem)]">
       <section
         aria-labelledby="accounts-heading"
-        className="rounded-3xl border border-primary/25 bg-gradient-to-br from-accent via-background to-primary/10 p-4 sm:p-6 xl:col-start-1 xl:row-start-1"
+        className="dashboard-reveal rounded-3xl border border-primary/25 bg-gradient-to-br from-accent via-background to-primary/10 p-4 sm:p-6 xl:col-start-1 xl:row-start-1"
       >
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 sm:mb-5">
           <h1 id="accounts-heading" className="text-3xl font-bold tracking-tight sm:text-4xl">Mijn rekeningen</h1>
@@ -112,14 +114,14 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
         />
       </section>
 
-      <div className="grid items-start gap-3 md:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] xl:col-start-1 xl:row-start-2">
+      <div className="dashboard-reveal-group grid items-start gap-3 [--dashboard-reveal-delay:130ms] md:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] xl:col-start-1 xl:row-start-2">
         {accounts && accounts.length > 0 && (
           <DashboardAction
             label="Transactie toevoegen"
             icon={<Plus aria-hidden="true" className="h-5 w-5" />}
             open={Boolean(status && (status.startsWith("receipt-") || ["transaction-invalid", "transaction-failed"].includes(status)))}
           >
-            <TransactionForm accounts={accounts} categories={savedLabels ?? plainLabels(transactionCategories)} status={status} defaultDate={brusselsDate()} />
+            <TransactionForm accounts={accounts} categories={savedLabels ?? plainLabels(transactionCategories)} status={status} defaultDate={today} />
           </DashboardAction>
         )}
         {accounts && accounts.length >= 2 && (
@@ -140,7 +142,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
         </DashboardAction>
       </div>
 
-      <div className="min-w-0 space-y-4 sm:space-y-6 xl:col-start-2 xl:row-start-1 xl:row-span-3">
+      <div className="dashboard-reveal-group min-w-0 space-y-4 [--dashboard-reveal-delay:230ms] sm:space-y-6 xl:col-start-2 xl:row-start-1 xl:row-span-3">
         <SpendingChartCard
           month={month}
           currentMonth={currentMonth}
@@ -150,10 +152,11 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
           hasError={Boolean(error) || balanceError}
         />
         <RepaymentsCard repayments={repayments} reservations={reservations} nextMonth={nextMonth}
-          today={brusselsDate()} accounts={accounts ?? []} labels={savedLabels ?? []} status={status} />
+          today={today} accounts={accounts ?? []} labels={savedLabels ?? []} status={status}
+          initialDirection={repaymentView === "receive" ? "to_receive" : "to_pay"} />
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:col-start-1 xl:row-start-3">
+      <div className="dashboard-reveal-group grid min-w-0 grid-cols-1 items-start gap-4 [--dashboard-reveal-delay:330ms] sm:gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:col-start-1 xl:row-start-3">
         <MonthSummary
           income={monthlyIncome}
           expenses={monthlyExpenses}
@@ -164,6 +167,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
           historyParams={historyParams}
           savings={monthlySavings}
           savingsGoal={savingsGoalCents}
+          savingsPaused={savingsPaused}
           categoryBudgets={categoryBudgets}
           targetsError={targetsError}
           hasSavingsAccount={savingsAccountIds.size > 0}

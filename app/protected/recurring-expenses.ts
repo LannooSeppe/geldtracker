@@ -8,6 +8,7 @@ export type RecurringExpense = {
   due_day: number;
   starts_on: string;
   active: boolean;
+  auto_booked_through: string;
 };
 
 export function recurringPaymentDate(month: string, dueDay: number) {
@@ -26,6 +27,12 @@ export function nextRecurringDate(expense: RecurringExpense, today: string) {
     : payment;
 }
 
+export async function syncRecurringExpenses(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const { error } = await supabase.rpc("book_due_recurring_expenses");
+  if (error) console.error("Vaste kosten automatisch boeken", { code: error.code });
+  return !error;
+}
+
 export async function getUnbookedExpenses(
   supabase: Awaited<ReturnType<typeof createClient>>, userId: string, today: string,
 ) {
@@ -37,6 +44,7 @@ export async function getUnbookedExpenses(
     const [{ data: expenses }, { data: bookings }] = await Promise.all([
       supabase.from("recurring_expenses").select("id, description, amount_cents, due_day")
         .eq("user_id", userId).eq("active", true).lte("starts_on", monthStart)
+        .lt("auto_booked_through", monthStart)
         .order("id").range(offset, offset + pageSize - 1),
       supabase.from("transactions").select("recurring_expense_id")
         .eq("user_id", userId).eq("recurring_expense_month", monthStart)
