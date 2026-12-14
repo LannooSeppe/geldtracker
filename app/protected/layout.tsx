@@ -1,11 +1,12 @@
 import { LogoutButton } from "@/components/logout-button";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { BrandLink } from "@/components/brand-link";
-import { Plus } from "lucide-react";
+import { Plus, UserRound } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { MobileQuickMenu } from "./mobile-quick-menu";
 import { SuccessToast } from "./success-toast";
+import { ProfileThemeStyle } from "./profile/profile-theme-style";
 
 export default function ProtectedLayout({
   children,
@@ -13,7 +14,8 @@ export default function ProtectedLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen flex-col bg-background pb-[calc(5rem+env(safe-area-inset-bottom))] sm:pb-0">
+    <div id="geldtracker-shell" className="flex min-h-screen flex-col bg-background pb-[calc(5rem+env(safe-area-inset-bottom))] sm:pb-0">
+      <Suspense fallback={null}><ProfileThemeStyle /></Suspense>
       <header className="border-b bg-card">
         <nav className="mx-auto flex max-w-[100rem] items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6">
           <BrandLink href="/protected" />
@@ -27,6 +29,10 @@ export default function ProtectedLayout({
               <Plus aria-hidden="true" className="h-5 w-5" />
             </Link>
             <ThemeSwitcher />
+            <Link href="/protected/profile" aria-label="Mijn profiel" title="Mijn profiel"
+              className="grid size-11 shrink-0 place-items-center rounded-xl border hover:bg-accent">
+              <UserRound aria-hidden="true" size={19} />
+            </Link>
             <LogoutButton />
           </div>
         </nav>

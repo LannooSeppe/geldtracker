@@ -73,6 +73,15 @@
   }
 }
 
+#terugbetalingen [role="group"]:has(> button[aria-controls][aria-pressed]) > span[aria-hidden="true"] {
+  border-color: hsl(var(--primary) / 0.4);
+  background-color: hsl(var(--primary) / 0.12);
+}
+
+#terugbetalingen [role="group"] > button[aria-controls][aria-pressed="true"] {
+  color: hsl(var(--primary));
+}
+
 .calendar-field-input {
   position: absolute;
   inset: 0;

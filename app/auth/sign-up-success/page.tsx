@@ -1,4 +1,5 @@
 import { AuthScreen } from "@/components/auth-screen";
+import { ResendSignUpConfirmation } from "@/components/resend-sign-up-confirmation";
 import {
   Card,
   CardContent,
@@ -21,6 +22,7 @@ export default function Page() {
           <p className="text-sm text-muted-foreground">
             Open de link in je bevestigingsmail. Daarna kun je inloggen.
           </p>
+          <ResendSignUpConfirmation />
         </CardContent>
       </Card>
     </AuthScreen>
