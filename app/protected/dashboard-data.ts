@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import { getMonthlyTargets, getSummaryPeriod } from "./monthly-targets";
 import { brusselsDate, isCalendarMonth, shiftMonth } from "./monthly-calendar";
-import { getUnbookedExpenses } from "./recurring-expenses";
+import { getUnbookedExpenses, syncRecurringExpenses } from "./recurring-expenses";
 import { getRepayments, repaymentReservations } from "./repayments";
 import { getSavedLabels } from "./saved-labels";
 import type { PreviousMonth } from "./month-comparison";
@@ -30,6 +30,7 @@ export async function getDashboardData(
     const { data: { user } } = await supabase.auth.getUser();
   
     if (!user) redirect("/auth/login");
+    const recurringSyncOk = await syncRecurringExpenses(supabase);
     const savedLabels = getSavedLabels(supabase, user.id);
       const { data: allAccounts, error } = await supabase
       .from("accounts")
@@ -97,8 +98,8 @@ export async function getDashboardData(
     );
   
     const changes = new Map<string, number>();
-    const { currentMonth, month } = getSummaryPeriod(requestedMonth);
     const today = brusselsDate();
+    const { currentMonth, month } = getSummaryPeriod(requestedMonth, today);
     const repaymentsPromise = getRepayments(supabase, user.id);
     const nextMonth = shiftMonth(currentMonth, 1);
     const targets = getMonthlyTargets(supabase, user.id, month);
@@ -240,6 +241,7 @@ export async function getDashboardData(
             transactionCategories: [...transactionCategories].sort((a, b) => a.localeCompare(b, "nl-BE")),
             receiptCategories: [...receiptCategories].sort((a, b) => a.localeCompare(b, "nl-BE")),
             currentMonth,
+            today,
             month,
             monthlySavings,
             ...await targets,
@@ -252,8 +254,12 @@ export async function getDashboardData(
               checking: !error && !balanceError && checkingIds.size ? checkingBalance : null,
               planned: await plannedExpenses,
               repaymentReserve: reservations?.thisMonth ?? null,
+              nextRepaymentReserve: reservations?.next ?? 0,
+              nextMonth,
+              recurringSyncOk,
               savingsRemaining: savingsAccountIds.size === 0 ? 0
-                : thisMonthTargets.targetsError ? null : Math.max(0, thisMonthTargets.savingsGoalCents - currentSavings),
+                : thisMonthTargets.targetsError ? null
+                : thisMonthTargets.savingsPaused ? 0 : Math.max(0, thisMonthTargets.savingsGoalCents - currentSavings),
             },
         };
     }

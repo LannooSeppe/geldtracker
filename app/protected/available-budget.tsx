@@ -1,14 +1,19 @@
 import Link from "next/link";
+import { monthDate } from "./monthly-calendar";
 
 type PlannedExpense = { id: string; description: string; amount_cents: number; date: string };
 const euro = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
 const day = new Intl.DateTimeFormat("nl-BE", { day: "numeric", month: "short", timeZone: "UTC" });
+const monthFormat = new Intl.DateTimeFormat("nl-BE", { month: "long", year: "numeric", timeZone: "UTC" });
 
-export function AvailableBudget({ checking, planned, savingsRemaining, repaymentReserve }: {
+export function AvailableBudget({ checking, planned, savingsRemaining, repaymentReserve, nextRepaymentReserve, nextMonth, recurringSyncOk }: {
   checking: number | null;
   planned: PlannedExpense[] | null;
   savingsRemaining: number | null;
   repaymentReserve: number | null;
+  nextRepaymentReserve: number;
+  nextMonth: string;
+  recurringSyncOk: boolean;
 }) {
   const plannedTotal = planned?.reduce((sum, expense) => sum + expense.amount_cents, 0);
   const available = checking === null || plannedTotal === undefined || savingsRemaining === null || repaymentReserve === null
@@ -29,9 +34,9 @@ export function AvailableBudget({ checking, planned, savingsRemaining, repayment
         <dl className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-4">
           {([
             ["Saldo zichtrekeningen", checking],
-            ["Nog te boeken vaste kosten", -plannedTotal],
-            ["Openstaande terugbetalingen", -repaymentReserve],
-            ["Nog opzij te zetten", -savingsRemaining],
+            ["Nog te boeken vaste kosten", plannedTotal === 0 ? 0 : -plannedTotal],
+            ["Terugbetalingen deze maand", repaymentReserve === 0 ? 0 : -repaymentReserve],
+            ["Nog opzij te zetten", savingsRemaining === 0 ? 0 : -savingsRemaining],
           ] as const).map(([label, amount]) => (
             <div key={label} className="flex flex-wrap justify-between gap-x-3 gap-y-1 rounded-xl bg-muted p-2.5 sm:block">
               <dt className="text-muted-foreground">{label}</dt>
@@ -39,6 +44,12 @@ export function AvailableBudget({ checking, planned, savingsRemaining, repayment
             </div>
           ))}
         </dl>
+      )}
+      {!recurringSyncOk && <p role="status" className="text-sm text-muted-foreground">Automatisch boeken is tijdelijk niet gelukt.</p>}
+      {nextRepaymentReserve > 0 && (
+        <p className="text-sm text-muted-foreground">
+          Geplande terugbetalingen voor {monthFormat.format(monthDate(nextMonth))} – {euro.format(nextRepaymentReserve / 100)}
+        </p>
       )}
       {planned && planned.length > 0 && (
         <details className="border-t pt-2">

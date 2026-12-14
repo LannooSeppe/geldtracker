@@ -2,25 +2,26 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { getSummaryPeriod } from "../monthly-targets";
+import { defaultSavingsGoalCents, getSummaryPeriod } from "../monthly-targets";
 import { parseAmountCents } from "./parse-amount-cents";
 import { requireUser } from "./require-user";
 
 export async function saveMonthlyTarget(formData: FormData) {
   const { supabase, user } = await requireUser();
   const requestedMonth = formData.get("month");
-  const { month } = getSummaryPeriod(requestedMonth);
+  const { month, currentMonth } = getSummaryPeriod(requestedMonth);
   const target = formData.get("target");
   const input = formData.get("category");
   const category = typeof input === "string" ? input.trim() : "";
   const intent = formData.get("intent");
+  const changingPause = intent === "pause" || intent === "resume";
   const path = "/protected/budgets?month=" + month;
 
   if (
     requestedMonth !== month ||
     (target !== "savings" && (target !== "category" || !category)) ||
     category.includes("\0") ||
-    (intent !== "save" && intent !== "remove")
+    (changingPause ? target !== "savings" || month !== currentMonth : intent !== "save" && intent !== "remove")
   ) {
     redirect(path + "&status=invalid");
   }
@@ -31,7 +32,12 @@ export async function saveMonthlyTarget(formData: FormData) {
     category: target === "savings" ? "" : category,
   };
 
-  if (intent === "remove") {
+  if (changingPause) {
+    const { error } = await supabase.from("monthly_finance_targets")
+      .upsert({ ...key, savings_paused: intent === "pause" }, { onConflict: "user_id,month,category" });
+
+    if (error) redirect(path + "&status=failed");
+  } else if (intent === "remove" && target === "category") {
     const { error } = await supabase
       .from("monthly_finance_targets")
       .delete()
@@ -41,7 +47,8 @@ export async function saveMonthlyTarget(formData: FormData) {
 
     if (error) redirect(path + "&status=failed");
   } else {
-    const amount = parseAmountCents(formData.get("amount"), { allowNegative: false });
+    const amount = intent === "remove" ? defaultSavingsGoalCents
+      : parseAmountCents(formData.get("amount"), { allowNegative: false });
     if (amount === null || amount <= 0) redirect(path + "&status=invalid");
 
     const { error } = await supabase
@@ -53,5 +60,6 @@ export async function saveMonthlyTarget(formData: FormData) {
 
   revalidatePath("/protected");
   revalidatePath("/protected/budgets");
-  redirect(path + "&status=saved");
+  const status = intent === "pause" ? "savings-paused" : intent === "resume" ? "savings-resumed" : "saved";
+  redirect(path + "&status=" + status);
 }

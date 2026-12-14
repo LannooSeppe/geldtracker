@@ -198,6 +198,7 @@ function RepaymentForm({ item, direction }: { item?: Repayment; direction: Repay
       <label className="block text-sm">
         {incoming ? "Verwacht tegen (optioneel)" : "Terugbetalen tegen"}
         <CalendarField key={item?.due_on} name="due" type="date" defaultValue={item?.due_on ?? undefined} required={!incoming} />
+        {!incoming && <span className="mt-1 block text-muted-foreground">Het bedrag telt mee in je vrije maandbudget vanaf de gekozen betaalmaand.</span>}
       </label>
       <button type="submit" className={primary}>{item ? "Wijzigingen opslaan" : button}</button>
     </form>

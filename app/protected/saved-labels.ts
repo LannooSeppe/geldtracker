@@ -48,6 +48,7 @@ export async function getSavedLabels(
   supabase: Awaited<ReturnType<typeof createClient>>,
   userId: string,
 ) {
+  const preferences = getLabelPreferences(supabase, userId);
   const labels: (SavedLabel & { followDefaultParent?: boolean })[] = [];
   const knownNames = new Set<string>();
   const pageSize = 100;
@@ -80,12 +81,36 @@ export async function getSavedLabels(
         if (!knownNames.has(key)) labels.push({ ...label, parentName: personalRoots.has(key) ? undefined : label.parentName });
       }
       const activeNames = new Map(labels.map((label) => [keyFor(label.name), label.name]));
+      const byName = await preferences;
       return labels.map(({ followDefaultParent, ...label }) => {
         const key = keyFor(label.name);
         const parent = followDefaultParent && !personalRoots.has(key) ? defaultsByName.get(key)?.parentName : label.parentName;
-        return { ...label, parentName: parent ? activeNames.get(keyFor(parent)) : undefined };
+        return {
+          ...label,
+          ...byName.get(label.name),
+          parentName: parent ? activeNames.get(keyFor(parent)) : undefined,
+        };
       }).sort((a, b) => a.name.localeCompare(b.name, "nl-BE"));
     }
+  }
+}
+
+async function getLabelPreferences(
+  supabase: Awaited<ReturnType<typeof createClient>>, userId: string,
+) {
+  const preferences = new Map<string, Pick<SavedLabel, "favorite" | "position">>();
+  const pageSize = 100;
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase.from("saved_label_preferences")
+      .select("label_name, favorite, position")
+      .eq("user_id", userId)
+      .order("label_name")
+      .range(offset, offset + pageSize - 1);
+    if (error || !data) return new Map<string, Pick<SavedLabel, "favorite" | "position">>();
+    for (const { label_name, favorite, position } of data) {
+      preferences.set(label_name, { favorite, position: position ?? undefined });
+    }
+    if (data.length < pageSize) return preferences;
   }
 }
 
