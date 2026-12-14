@@ -19,6 +19,7 @@ import { TransferForm } from "./transfer-form";
 type ProtectedPageProps = {
   searchParams: Promise<{
     status?: string;
+    repaymentView?: string;
     account?: string | string[];
     type?: string | string[];
     page?: string | string[];
@@ -44,7 +45,7 @@ export default function ProtectedPage({ searchParams }: ProtectedPageProps) {
 
 async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
   const params = await searchParams;
-  const { status, page, sort, size, month: requestedMonth, compare, ...historyFilters } = params;
+  const { status, repaymentView, page, sort, size, month: requestedMonth, compare, ...historyFilters } = params;
   const historyParams = new URLSearchParams();
   for (const [name, value] of Object.entries({ ...historyFilters, page, sort, size })) {
     if (typeof value === "string" && value) historyParams.set(name, value);
@@ -151,7 +152,8 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
           hasError={Boolean(error) || balanceError}
         />
         <RepaymentsCard repayments={repayments} reservations={reservations} nextMonth={nextMonth}
-          today={today} accounts={accounts ?? []} labels={savedLabels ?? []} status={status} />
+          today={today} accounts={accounts ?? []} labels={savedLabels ?? []} status={status}
+          initialDirection={repaymentView === "receive" ? "to_receive" : "to_pay"} />
       </div>
 
       <div className="dashboard-reveal-group grid min-w-0 grid-cols-1 items-start gap-4 [--dashboard-reveal-delay:330ms] sm:gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:col-start-1 xl:row-start-3">

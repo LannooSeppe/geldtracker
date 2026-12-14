@@ -220,7 +220,7 @@ export async function getDashboardData(
     }
         const thisMonthTargets = await currentTargets;
         const repayments = await repaymentsPromise;
-        const reservations = repayments ? repaymentReservations(repayments.open, currentMonth, nextMonth) : null;
+        const reservations = repayments ? repaymentReservations(repayments.to_pay.open, currentMonth, nextMonth) : null;
         return {
             accounts,
             error,
