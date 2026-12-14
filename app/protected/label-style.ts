@@ -97,7 +97,14 @@ export const labelIcons = {
 export type LabelColor = keyof typeof labelColors;
 export type LabelIcon = keyof typeof labelIcons;
 export type CustomLabelColor = `#${string}`;
-export type SavedLabel = { name: string; color: LabelColor | CustomLabelColor; icon: LabelIcon; parentName?: string };
+export type SavedLabel = {
+  name: string;
+  color: LabelColor | CustomLabelColor;
+  icon: LabelIcon;
+  parentName?: string;
+  favorite?: boolean;
+  position?: number;
+};
 
 export function isCustomLabelColor(value: unknown): value is CustomLabelColor {
   return typeof value === "string" && /^#[0-9a-f]{6}$/.test(value);
@@ -126,7 +133,12 @@ export function labelGroups(labels: SavedLabel[]) {
     children.push(label);
     childrenByParent.set(label.parentName, children);
   }
-  return roots.map((parent) => ({ parent, children: childrenByParent.get(parent.name) ?? [] }));
+  const byPosition = (a: SavedLabel, b: SavedLabel) =>
+    (a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER);
+  return roots.sort(byPosition).map((parent) => ({
+    parent,
+    children: (childrenByParent.get(parent.name) ?? []).sort(byPosition),
+  }));
 }
 
 export function isLabelColor(value: unknown): value is LabelColor {

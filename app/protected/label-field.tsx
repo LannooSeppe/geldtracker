@@ -19,6 +19,7 @@ export function LabelField({ labels, name, value, defaultValue = "", onChange }:
   const selected = value ?? picked;
   const style = labels.find((label) => label.name === selected);
   const appearance = style && labelAppearance(style.color);
+  const favorites = labels.filter((label) => label.favorite);
 
   useEffect(() => {
     const select = selectRef.current;
@@ -59,13 +60,24 @@ export function LabelField({ labels, name, value, defaultValue = "", onChange }:
       >
         <option value="" disabled>{labels.length ? "Kies een label" : "Geen labels beschikbaar"}</option>
         {selected && !style && <option value={selected}>{selected}</option>}
-        {labelGroups(labels).map(({ parent, children }) => children.length ? (
-          <optgroup key={parent.name} label={parent.name}>
-            <option value={parent.name}>{labelIcons[parent.icon].glyph} {parent.name}</option>
-            {children.map((label) => <option key={label.name} value={label.name}>{labelIcons[label.icon].glyph} {label.name}</option>)}
-          </optgroup>
-        ) : <option key={parent.name} value={parent.name}>{labelIcons[parent.icon].glyph} {parent.name}</option>)}
+        {favorites.length > 0 && (
+          <optgroup label="★ Favorieten">{favorites.map(labelOption)}</optgroup>
+        )}
+        {labelGroups(labels).map(({ parent, children }) => {
+          const otherChildren = children.filter((label) => !label.favorite);
+          if (!otherChildren.length) return parent.favorite ? null : labelOption(parent);
+          return (
+            <optgroup key={parent.name} label={parent.name}>
+              {!parent.favorite && labelOption(parent)}
+              {otherChildren.map(labelOption)}
+            </optgroup>
+          );
+        })}
       </select>
     </div>
   );
+}
+
+function labelOption(label: SavedLabel) {
+  return <option key={label.name} value={label.name}>{labelIcons[label.icon].glyph} {label.name}</option>;
 }

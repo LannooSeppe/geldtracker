@@ -1,8 +1,9 @@
 import { PageHeading } from "../page-heading";
+import { Star } from "lucide-react";
 import { Suspense } from "react";
 import { PageLoader } from "../page-loader";
 import { renameCategory } from "../actions/rename-category";
-import { manageSavedLabel } from "../actions/saved-label";
+import { manageSavedLabel, setLabelFavorite } from "../actions/saved-label";
 import { LabelBadge } from "../label-badge";
 import { LabelField } from "../label-field";
 import { labelGroups, type SavedLabel } from "../label-style";
@@ -11,6 +12,7 @@ import { getSavedLabelColors, getSavedLabels } from "../saved-labels";
 import { LabelPaletteProvider } from "../label-color-palette";
 import { requireUser } from "../actions/require-user";
 import { isManagedCategory } from "../category-management";
+import { SortableLabelList } from "./sortable-label-list";
 
 type CategoriesPageProps = {
   searchParams: Promise<{ status?: string }>;
@@ -58,6 +60,8 @@ async function CategoryForm({ searchParams }: CategoriesPageProps) {
 
   const categories = [...labels].sort((a, b) => a.localeCompare(b, "nl-BE"));
   const [saved, colors] = await Promise.all([savedLabels, savedColors]);
+  const groups = labelGroups(saved ?? []);
+  const favorites = saved?.filter((label) => label.favorite) ?? [];
   const fieldClass = "mt-1 block h-11 w-full min-w-0 rounded-lg border bg-background px-3";
 
   return (
@@ -65,16 +69,30 @@ async function CategoryForm({ searchParams }: CategoriesPageProps) {
       <section className="space-y-3 rounded-2xl border bg-card p-4 shadow-sm">
         <h2 className="text-lg font-semibold">Opgeslagen labels</h2>
         <p className="text-sm text-muted-foreground">
-          Open een hoofdcategorie om haar sublabels te zien. Je kunt zelf labels toevoegen of verplaatsen.
+          Sleep aan de drie streepjes om de volgorde te wijzigen. Met de ster zet je een label bovenaan de labelkiezer.
         </p>
         {status === "label-invalid" && <p role="alert">Kies een naam van maximaal 100 tekens, een kleur en een icoon. Gemengd is gereserveerd voor gesplitste bonnetjes.</p>}
         {status === "label-parent-invalid" && <p role="alert">Kies een andere hoofdcategorie. Verplaats eventuele sublabels eerst.</p>}
         {status === "label-failed" && <p role="alert">Het label kon niet worden aangepast.</p>}
+        {status === "label-favorite-failed" && <p role="alert">De favoriet kon niet worden aangepast.</p>}
         {colors === null && <p role="alert">Je eigen kleuren konden niet worden geladen.</p>}
         {saved === null ? (
           <p role="alert">Opgeslagen labels konden niet worden geladen.</p>
         ) : (
           <LabelPaletteProvider initialColors={colors ?? []}>
+            {favorites.length > 0 && (
+              <div className="space-y-1">
+                <h3 className="text-sm font-semibold">Favorieten</h3>
+                <ul className="flex flex-wrap gap-2">
+                  {favorites.map((label) => (
+                    <li key={label.name} className="flex max-w-full items-center gap-1 rounded-xl border pl-2">
+                      <LabelBadge label={label} />
+                      <FavoriteButton label={label} />
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <details className="rounded-xl border px-3">
               <summary className="min-h-11 cursor-pointer py-2.5 font-medium">Nieuw label toevoegen</summary>
               <form action={manageSavedLabel} className="space-y-3 pb-3">
@@ -88,28 +106,34 @@ async function CategoryForm({ searchParams }: CategoriesPageProps) {
               </form>
             </details>
             {saved.length === 0 && <p className="text-sm text-muted-foreground">Je hebt nog geen opgeslagen labels.</p>}
-            <ul className="divide-y">
-              {labelGroups(saved).map(({ parent, children }) => (
-                <li key={parent.name} className="py-1">
+            <SortableLabelList className="divide-y" items={groups.map(({ parent, children }) => ({
+              name: parent.name,
+              content: (
+                <>
                   {children.length > 0 ? (
-                    <details>
+                    <details className="min-w-0 flex-1">
                       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 rounded-lg px-2 hover:bg-accent [&::-webkit-details-marker]:hidden">
                         <LabelBadge label={parent} />
                         <span className="shrink-0 text-xs text-muted-foreground">{children.length} {children.length === 1 ? "sublabel" : "sublabels"}</span>
                       </summary>
-                      <div className="ml-3 border-l pl-2">
+                      <div className="-mr-12 ml-1 border-l pl-2">
                         <EditLabel label={parent} labels={saved} hasChildren fieldClass={fieldClass} parentEditor />
-                        <ul>
-                          {children.map((label) => (
-                            <li key={label.name}><EditLabel label={label} labels={saved} fieldClass={fieldClass} /></li>
-                          ))}
-                        </ul>
+                        <SortableLabelList items={children.map((label) => ({
+                          name: label.name,
+                          content: (
+                            <>
+                              <EditLabel label={label} labels={saved} fieldClass={fieldClass} />
+                              <FavoriteButton label={label} />
+                            </>
+                          ),
+                        }))} />
                       </div>
                     </details>
                   ) : <EditLabel label={parent} labels={saved} fieldClass={fieldClass} />}
-                </li>
-              ))}
-            </ul>
+                  <FavoriteButton label={parent} />
+                </>
+              ),
+            }))} />
           </LabelPaletteProvider>
         )}
       </section>
@@ -151,7 +175,8 @@ async function CategoryForm({ searchParams }: CategoriesPageProps) {
 }
 
 function ParentField({ labels, fieldClass, label }: { labels: SavedLabel[]; fieldClass: string; label?: SavedLabel }) {
-  const parents = labels.filter((item) => !item.parentName && item.name !== label?.name);
+  const parents = labelGroups(labels).map(({ parent }) => parent)
+    .filter((item) => !item.parentName && item.name !== label?.name);
   return (
     <label className="block min-w-0 text-sm">
       Hoofdcategorie
@@ -163,11 +188,30 @@ function ParentField({ labels, fieldClass, label }: { labels: SavedLabel[]; fiel
   );
 }
 
+function FavoriteButton({ label }: { label: SavedLabel }) {
+  const favorite = Boolean(label.favorite);
+  return (
+    <form action={setLabelFavorite} className="shrink-0">
+      <input type="hidden" name="name" value={label.name} />
+      <input type="hidden" name="favorite" value={favorite ? "no" : "yes"} />
+      <button
+        type="submit"
+        aria-label={`Favoriet: ${label.name}`}
+        aria-pressed={favorite}
+        title={favorite ? "Verwijder uit favorieten" : "Voeg toe aan favorieten"}
+        className="grid size-11 place-items-center rounded-lg hover:bg-accent"
+      >
+        <Star aria-hidden="true" size={18} className={favorite ? "fill-current text-amber-700 dark:text-amber-400" : "text-muted-foreground"} />
+      </button>
+    </form>
+  );
+}
+
 function EditLabel({ label, labels, hasChildren, fieldClass, parentEditor }: {
   label: SavedLabel; labels: SavedLabel[]; hasChildren?: boolean; fieldClass: string; parentEditor?: boolean;
 }) {
   return (
-    <details className="rounded-lg">
+    <details className="min-w-0 flex-1 rounded-lg">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 hover:bg-accent [&::-webkit-details-marker]:hidden">
         {parentEditor ? <span className="text-sm font-medium">Hoofdcategorie bewerken</span> : <LabelBadge label={label} />}
         {!parentEditor && <span className="shrink-0 text-xs text-muted-foreground">Bewerken</span>}

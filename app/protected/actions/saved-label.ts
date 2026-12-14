@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { isCustomLabelColor, isLabelColor, isLabelIcon } from "../label-style";
+import { reorderLabels, type LabelMove } from "../label-order";
+import { isCustomLabelColor, isLabelColor, isLabelIcon, labelGroups } from "../label-style";
 import { getSavedLabels, parseSavedLabel } from "../saved-labels";
 import { requireUser } from "./require-user";
 
@@ -45,4 +46,48 @@ export async function saveLabelColor(color: string) {
   const { error } = await supabase.from("saved_label_colors")
     .upsert({ user_id: user.id, color }, { onConflict: "user_id,color", ignoreDuplicates: true });
   return !error;
+}
+
+export async function setLabelFavorite(formData: FormData) {
+  const { supabase, user } = await requireUser();
+  const name = parseSavedLabel(formData.get("name"));
+  const favorite = formData.get("favorite");
+  const labels = await getSavedLabels(supabase, user.id);
+  if ((favorite !== "yes" && favorite !== "no") || !labels?.some((label) => label.name === name)) {
+    redirect("/protected/categories?status=label-favorite-failed");
+  }
+
+  const { error } = await supabase.from("saved_label_preferences").upsert({
+    user_id: user.id,
+    label_name: name,
+    favorite: favorite === "yes",
+  });
+  if (error) redirect("/protected/categories?status=label-favorite-failed");
+  revalidatePath("/protected", "layout");
+}
+
+export async function moveSavedLabel(move: LabelMove) {
+  const name = parseSavedLabel(move?.name);
+  const target = parseSavedLabel(move?.target);
+  const placement = move?.placement;
+  if (!name || !target || (placement !== "before" && placement !== "after")) return false;
+
+  const { supabase, user } = await requireUser();
+  const labels = await getSavedLabels(supabase, user.id);
+  if (!labels) return false;
+  const groups = labelGroups(labels);
+  const roots = groups.map(({ parent }) => parent);
+  const siblings = roots.some((label) => label.name === name)
+    ? roots
+    : groups.find(({ children }) => children.some((label) => label.name === name))?.children;
+  if (!siblings?.some((label) => label.name === target)) return false;
+
+  const sorted = reorderLabels(siblings, { name, target, placement });
+  if (sorted === siblings) return true;
+  const { error } = await supabase.from("saved_label_preferences").upsert(
+    sorted.map((label, position) => ({ user_id: user.id, label_name: label.name, position })),
+  );
+  if (error) return false;
+  revalidatePath("/protected", "layout");
+  return true;
 }
