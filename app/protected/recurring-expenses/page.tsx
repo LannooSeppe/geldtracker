@@ -1,12 +1,15 @@
+import { CalendarDays, Check, ChevronDown, Pause, Pencil, Play } from "lucide-react";
 import { PageHeading } from "../page-heading";
 import { Suspense } from "react";
 import { PageLoader } from "../page-loader";
 import { bookRecurringExpense, saveRecurringExpense, setRecurringExpenseActive } from "../actions/recurring-expense";
 import { requireUser } from "../actions/require-user";
 import { brusselsDate } from "../monthly-calendar";
-import { nextRecurringDate, recurringPaymentDate, syncRecurringExpenses, type RecurringExpense } from "../recurring-expenses";
+import { defaultRecurringExpenseCategory, nextRecurringDate, recurringPaymentDate, syncRecurringExpenses, type RecurringExpense } from "../recurring-expenses";
 import { getSavedLabels } from "../saved-labels";
 import { LabelField } from "../label-field";
+import { LabelBadge } from "../label-badge";
+import { plainLabels, type SavedLabel } from "../label-style";
 import { CalendarField } from "../calendar-field";
 
 type RecurringExpensesPageProps = {
@@ -16,10 +19,11 @@ type RecurringExpensesPageProps = {
 const fieldClass = "mt-1 block h-11 w-full min-w-0 max-w-full rounded-lg border bg-background px-3";
 const euro = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
 const dateLabel = new Intl.DateTimeFormat("nl-BE", { timeZone: "UTC", dateStyle: "long" });
+const cardActionClass = "flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
 export default function RecurringExpensesPage(props: RecurringExpensesPageProps) {
   return (
-    <main className="mx-auto w-full max-w-xl space-y-4 p-5">
+    <main className="mx-auto w-full max-w-xl space-y-4 p-5 lg:max-w-6xl lg:space-y-6 lg:px-8">
       <PageHeading title="Vaste kosten" backHref="/protected#maandoverzicht" backLabel="Terug naar maandoverzicht" />
       <Suspense fallback={<PageLoader label="Vaste kosten laden" />}>
         <RecurringExpenses {...props} />
@@ -28,9 +32,10 @@ export default function RecurringExpensesPage(props: RecurringExpensesPageProps)
   );
 }
 
-function ExpenseForm({ today, expense }: {
+function ExpenseForm({ today, expense, labels }: {
   today: string;
   expense?: RecurringExpense;
+  labels: SavedLabel[];
 }) {
   const firstDate = expense ? recurringPaymentDate(expense.starts_on.slice(0, 7), expense.due_day) : today;
   return (
@@ -56,6 +61,7 @@ function ExpenseForm({ today, expense }: {
           defaultValue={firstDate} required />
         <span className="mt-1 block text-muted-foreground">Herhaalt elke maand op die dag, of op de laatste dag van een kortere maand.</span>
       </label>
+      <LabelField name="category" labels={labels} defaultValue={expense?.category ?? defaultRecurringExpenseCategory} />
       <button type="submit" className="min-h-11 w-full rounded-lg bg-primary px-4 text-sm text-primary-foreground sm:w-auto">
         {expense ? "Wijzigingen opslaan" : "Vaste kost toevoegen"}
       </button>
@@ -71,7 +77,7 @@ async function RecurringExpenses({ searchParams }: RecurringExpensesPageProps) {
   const monthStart = currentMonth + "-01";
   const [{ data, error }, { data: accounts }, { data: bookings }, labels] = await Promise.all([
     supabase.from("recurring_expenses")
-      .select("id, description, amount_cents, due_day, starts_on, active, auto_booked_through")
+      .select("id, description, category, amount_cents, due_day, starts_on, active, auto_booked_through")
       .eq("user_id", user.id)
       .order("description"),
     supabase.from("accounts").select("id, name, type").eq("user_id", user.id).is("archived_at", null).order("name"),
@@ -83,6 +89,11 @@ async function RecurringExpenses({ searchParams }: RecurringExpensesPageProps) {
 
   if (error || !data) return <p role="alert">Je vaste kosten konden niet worden geladen.</p>;
 
+  const availableLabels = labels ?? [];
+  const expenseLabels = availableLabels.some((label) => label.name === defaultRecurringExpenseCategory)
+    ? availableLabels
+    : [...availableLabels, ...plainLabels([defaultRecurringExpenseCategory])];
+  const labelsByName = new Map(expenseLabels.map((label) => [label.name, label]));
   const bookedIds = new Set(bookings?.map((booking) => booking.recurring_expense_id));
   const expenses = data.map((expense: RecurringExpense) => ({
     ...expense,
@@ -99,82 +110,127 @@ async function RecurringExpenses({ searchParams }: RecurringExpensesPageProps) {
   0);
 
   return (
-    <>
-      {status === "invalid" && <p role="alert">Controleer de omschrijving, het bedrag en de betaaldatum.</p>}
-      {status === "failed" && <p role="alert">De vaste kost kon niet worden opgeslagen.</p>}
-      {status === "already-booked" && <p role="status">Deze vaste kost is deze maand al geboekt.</p>}
-      {status === "booking-invalid" && <p role="alert">Kies een rekening, een label en een betaaldatum van deze maand.</p>}
-      {status === "booking-failed" && <p role="alert">De uitgave kon niet worden geboekt.</p>}
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(18rem,2fr)_minmax(0,3fr)] lg:gap-8">
+      {status === "invalid" && <p role="alert" className="lg:col-span-2">Controleer de omschrijving, het bedrag, de betaaldatum en het label.</p>}
+      {status === "failed" && <p role="alert" className="lg:col-span-2">De vaste kost kon niet worden opgeslagen.</p>}
+      {status === "already-booked" && <p role="status" className="lg:col-span-2">Deze vaste kost is deze maand al geboekt.</p>}
+      {status === "booking-invalid" && <p role="alert" className="lg:col-span-2">Kies een rekening, een label en een betaaldatum van deze maand.</p>}
+      {status === "booking-failed" && <p role="alert" className="lg:col-span-2">De uitgave kon niet worden geboekt.</p>}
 
-      <section className="space-y-2" aria-labelledby="vaste-kosten-overzicht">
-        <h2 id="vaste-kosten-overzicht" className="text-xl font-semibold">Geplande betalingen</h2>
-        <p className="text-sm">Deze maand gepland: <strong>{euro.format(monthlyTotal / 100)}</strong></p>
-        <p className="text-sm text-muted-foreground">Vanaf de betaaldatum wordt de uitgave bij je volgende bezoek op je eerste actieve zichtrekening geboekt.</p>
-        {!syncOk && <p role="alert" className="text-sm">Automatisch boeken is tijdelijk niet gelukt.</p>}
-        {(!accounts || !bookings || !labels) && <p role="alert">Boeken is momenteel niet beschikbaar.</p>}
-        {accounts?.length === 0 && <p className="text-sm">Voeg eerst een rekening toe om te boeken.</p>}
-        {labels?.length === 0 && <p className="text-sm">Voeg eerst een label toe om te boeken.</p>}
-        {expenses.length === 0 && <p>Je hebt nog geen vaste kosten toegevoegd.</p>}
-        <ul className="space-y-3">
-          {expenses.map((expense) => (
-            <li key={expense.id} className="space-y-2 rounded-2xl border bg-card p-4 shadow-sm">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="break-words font-semibold">{expense.description}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {expense.dueThisMonth || expense.nextDate ? (
-                      <time dateTime={expense.dueThisMonth ?? expense.nextDate ?? undefined}>
-                        Gepland op {dateLabel.format(new Date((expense.dueThisMonth ?? expense.nextDate) + "T00:00:00Z"))}
-                      </time>
-                    ) : "Gepauzeerd"}
+      <section className="min-w-0 space-y-3" aria-labelledby="nieuwe-vaste-kost">
+        <h2 id="nieuwe-vaste-kost" className="text-xl font-semibold">Nieuwe vaste kost</h2>
+        <ExpenseForm today={today} labels={expenseLabels} />
+      </section>
+
+      <section className="flex min-w-0 flex-col gap-3 lg:max-h-[max(18rem,calc(100dvh-10rem))]" aria-labelledby="vaste-kosten-overzicht">
+        <div className="shrink-0 space-y-2">
+          <h2 id="vaste-kosten-overzicht" className="text-xl font-semibold">Geplande betalingen</h2>
+          <p className="text-sm">Deze maand gepland: <strong>{euro.format(monthlyTotal / 100)}</strong></p>
+          <p className="text-sm text-muted-foreground">Vanaf de betaaldatum wordt de uitgave bij je volgende bezoek op je eerste actieve zichtrekening geboekt.</p>
+          {!syncOk && <p role="alert" className="text-sm">Automatisch boeken is tijdelijk niet gelukt.</p>}
+          {(!accounts || !bookings) && <p role="alert">Boeken is momenteel niet beschikbaar.</p>}
+          {accounts?.length === 0 && <p className="text-sm">Voeg eerst een rekening toe om te boeken.</p>}
+          {labels === null && <p role="alert" className="text-sm">Je persoonlijke labels konden niet worden geladen.</p>}
+          {expenses.length === 0 && <p>Je hebt nog geen vaste kosten toegevoegd.</p>}
+        </div>
+        <ul
+          aria-labelledby="vaste-kosten-overzicht"
+          tabIndex={expenses.length > 0 ? 0 : undefined}
+          className="min-h-0 space-y-3 rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:overflow-y-auto lg:overscroll-y-contain lg:[scrollbar-gutter:stable]"
+        >
+          {expenses.map((expense) => {
+            const scheduledDate = expense.dueThisMonth ?? expense.nextDate;
+            const booked = bookedIds.has(expense.id);
+            const settled = expense.dueThisMonth && expense.auto_booked_through >= monthStart;
+            const toggleLabel = expense.active ? "Pauzeren" : "Hervatten";
+            return (
+              <li key={expense.id} className={`relative min-w-0 rounded-2xl border p-4 shadow-sm motion-safe:transition-colors ${
+                expense.active
+                  ? "bg-card hover:border-primary"
+                  : "border-neutral-300 bg-neutral-100 text-neutral-800 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200"
+              }`}>
+                <div className="min-h-11 min-w-0 pr-24">
+                  <h3 className="break-words font-semibold">{expense.description}</h3>
+                  <p className={`text-xl font-semibold tabular-nums ${expense.active ? "text-primary" : ""}`}>
+                    {euro.format(expense.amount_cents / 100)}
                   </p>
                 </div>
-                <span className="shrink-0 tabular-nums">{euro.format(expense.amount_cents / 100)}</span>
-              </div>
-              {bookedIds.has(expense.id) ? (
-                <p className="text-sm font-medium">Deze maand geboekt</p>
-              ) : expense.dueThisMonth && expense.auto_booked_through >= monthStart ? (
-                <p className="text-sm font-medium">Deze maand afgehandeld</p>
-              ) : expense.dueThisMonth && bookings && accounts && accounts.length > 0 && labels && labels.length > 0 && (
-                <details className="rounded-xl border p-3">
-                  <summary className="cursor-pointer text-sm font-medium">Boeken voor deze maand</summary>
-                  <form action={bookRecurringExpense.bind(null, expense.id, currentMonth)} className="mt-3 space-y-3">
-                    <label className="block min-w-0 text-sm">
-                      Rekening
-                      <select name="account_id" className={fieldClass} defaultValue={accounts.find((account) => account.type === "checking")?.id} required>
-                        {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
-                      </select>
-                    </label>
-                    <LabelField name="category" labels={labels} />
-                    <label className="block min-w-0 text-sm">
-                      Betaaldatum
-                      <CalendarField name="date" type="date" min={monthStart} max={today}
-                        defaultValue={expense.dueThisMonth < today ? expense.dueThisMonth : today}
-                        required />
-                    </label>
-                    <button type="submit" className="min-h-11 w-full rounded-lg bg-primary px-4 text-sm text-primary-foreground sm:w-auto">
-                      Uitgave boeken
-                    </button>
-                  </form>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <LabelBadge label={labelsByName.get(expense.category) ?? plainLabels([expense.category])[0]} />
+                  {!expense.active && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-200 px-2 py-0.5 text-xs font-medium dark:bg-neutral-800">
+                      <Pause aria-hidden="true" size={12} /> Gepauzeerd
+                    </span>
+                  )}
+                </div>
+                {scheduledDate && (
+                  <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+                    <CalendarDays aria-hidden="true" size={16} className="shrink-0" />
+                    <time dateTime={scheduledDate}>
+                      Gepland op {dateLabel.format(new Date(scheduledDate + "T00:00:00Z"))}
+                    </time>
+                  </div>
+                )}
+                {booked || settled ? (
+                  <p className="mt-2 flex items-center gap-2 text-sm font-medium">
+                    <Check aria-hidden="true" size={16} className={expense.active ? "text-emerald-600 dark:text-emerald-400" : ""} />
+                    {booked ? "Deze maand geboekt" : "Deze maand afgehandeld"}
+                  </p>
+                ) : expense.dueThisMonth && bookings && accounts && accounts.length > 0 && (
+                  <details className="animated-disclosure group mt-3 rounded-xl border bg-background p-3">
+                    <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium hover:text-primary [&::-webkit-details-marker]:hidden">
+                      Boeken voor deze maand
+                      <ChevronDown aria-hidden="true" size={16} className="shrink-0 group-open:rotate-180 motion-safe:transition-transform" />
+                    </summary>
+                    <form action={bookRecurringExpense.bind(null, expense.id, currentMonth)} className="mt-3 space-y-3">
+                      <label className="block min-w-0 text-sm">
+                        Rekening
+                        <select name="account_id" className={fieldClass} defaultValue={accounts.find((account) => account.type === "checking")?.id} required>
+                          {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
+                        </select>
+                      </label>
+                      <LabelField name="category" labels={expenseLabels} defaultValue={expense.category} />
+                      <label className="block min-w-0 text-sm">
+                        Betaaldatum
+                        <CalendarField name="date" type="date" min={monthStart} max={today}
+                          defaultValue={expense.dueThisMonth < today ? expense.dueThisMonth : today}
+                          required />
+                      </label>
+                      <button type="submit" className="min-h-11 w-full rounded-lg bg-primary px-4 text-sm text-primary-foreground sm:w-auto">
+                        Uitgave boeken
+                      </button>
+                    </form>
+                  </details>
+                )}
+                <details className="animated-disclosure group">
+                  <summary
+                    title="Bewerken"
+                    aria-label={`Bewerk ${expense.description}`}
+                    className={`${cardActionClass} absolute right-[4.25rem] top-4 list-none bg-background text-foreground hover:bg-accent group-open:border-primary [&::-webkit-details-marker]:hidden`}
+                  >
+                    <Pencil aria-hidden="true" size={17} />
+                  </summary>
+                  <div className="pt-3">
+                    <ExpenseForm today={today} expense={expense} labels={expenseLabels} />
+                  </div>
                 </details>
-              )}
-              <details className="space-y-2">
-                <summary className="cursor-pointer text-sm underline">Bewerken</summary>
-                <ExpenseForm today={today} expense={expense} />
-              </details>
-              <form action={setRecurringExpenseActive.bind(null, expense.id, !expense.active)}>
-                <button type="submit" className="text-sm underline">
-                  {expense.active ? "Pauzeren" : "Hervatten"}
-                </button>
-              </form>
-            </li>
-          ))}
+                <form className="absolute right-4 top-4" action={setRecurringExpenseActive.bind(null, expense.id, !expense.active)}>
+                  <button
+                    type="submit"
+                    title={toggleLabel}
+                    aria-label={`${expense.description} ${toggleLabel.toLowerCase()}`}
+                    className={`${cardActionClass} ${
+                      expense.active ? "bg-background text-foreground hover:bg-accent" : "border-primary bg-primary text-primary-foreground hover:opacity-90"
+                    }`}
+                  >
+                    {expense.active ? <Pause aria-hidden="true" size={18} /> : <Play aria-hidden="true" size={18} />}
+                  </button>
+                </form>
+              </li>
+            );
+          })}
         </ul>
       </section>
-      <section className="space-y-2">
-        <h2 className="text-xl font-semibold">Nieuwe vaste kost</h2>
-        <ExpenseForm today={today} />
-      </section>
-    </>
+    </div>
   );
 }

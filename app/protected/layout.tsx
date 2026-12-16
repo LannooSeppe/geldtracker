@@ -1,21 +1,35 @@
 import { LogoutButton } from "@/components/logout-button";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { BrandLink } from "@/components/brand-link";
-import { Plus, UserRound } from "lucide-react";
+import { LoaderCircle, Plus, UserRound } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { MobileQuickMenu } from "./mobile-quick-menu";
 import { SuccessToast } from "./success-toast";
+import { getCurrentProfile } from "./profile/profile-data";
 import { ProfileThemeStyle } from "./profile/profile-theme-style";
 
-export default function ProtectedLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+type Props = { children: React.ReactNode };
+
+export default function ProtectedLayout({ children }: Props) {
+  return (
+    <Suspense fallback={
+      <div role="status" className="grid min-h-screen place-items-center bg-neutral-50 text-neutral-500 dark:bg-neutral-950 dark:text-neutral-400">
+        <LoaderCircle aria-hidden="true" className="size-7 motion-safe:animate-spin" />
+        <span className="sr-only">Geldtracker laden</span>
+      </div>
+    }>
+      <ProtectedShell>{children}</ProtectedShell>
+    </Suspense>
+  );
+}
+
+async function ProtectedShell({ children }: Props) {
+  const { profile } = await getCurrentProfile();
+
   return (
     <div id="geldtracker-shell" className="flex min-h-screen flex-col bg-background pb-[calc(5rem+env(safe-area-inset-bottom))] sm:pb-0">
-      <Suspense fallback={null}><ProfileThemeStyle /></Suspense>
+      <ProfileThemeStyle hue={profile.accentHue} />
       <header className="border-b bg-card">
         <nav className="mx-auto flex max-w-[100rem] items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6">
           <BrandLink href="/protected" />

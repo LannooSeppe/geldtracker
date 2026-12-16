@@ -1,8 +1,4 @@
-import { getCurrentProfile } from "./profile-data";
-
-export async function ProfileThemeStyle() {
-  const { profile } = await getCurrentProfile();
-  const hue = profile.accentHue;
+export function ProfileThemeStyle({ hue }: { hue: number | null }) {
   if (hue === null) return null;
 
   return <style>{`

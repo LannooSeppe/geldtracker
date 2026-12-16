@@ -1,9 +1,12 @@
 import { lastDayOfMonth, shiftMonth } from "./monthly-calendar";
 import type { createClient } from "@/lib/supabase/server";
 
+export const defaultRecurringExpenseCategory = "Vaste kosten";
+
 export type RecurringExpense = {
   id: string;
   description: string;
+  category: string;
   amount_cents: number;
   due_day: number;
   starts_on: string;
