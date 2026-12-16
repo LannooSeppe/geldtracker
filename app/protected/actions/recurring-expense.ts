@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { brusselsDate, lastDayOfMonth, shiftMonth } from "../monthly-calendar";
-import { recurringPaymentDate, syncRecurringExpenses } from "../recurring-expenses";
+import { defaultRecurringExpenseCategory, recurringPaymentDate, syncRecurringExpenses } from "../recurring-expenses";
 import { parseSavedLabel } from "../saved-labels";
 import { parseAmountCents } from "./parse-amount-cents";
 import { requireUser } from "./require-user";
@@ -18,11 +18,12 @@ export async function saveRecurringExpense(formData: FormData) {
   const description = typeof input === "string" ? input.trim() : "";
   const firstDate = z.iso.date().refine((date) => !date.startsWith("0000")).safeParse(formData.get("first_date"));
   const amount = parseAmountCents(formData.get("amount"), { allowNegative: false });
+  const category = parseSavedLabel(formData.get("category") ?? defaultRecurringExpenseCategory);
 
   if (
     (id !== null && !z.guid().safeParse(id).success) ||
     !description || description.length > 200 ||
-    !firstDate.success ||
+    !firstDate.success || !category ||
     amount === null || amount <= 0
   ) {
     redirect(path + "?status=invalid");
@@ -31,6 +32,7 @@ export async function saveRecurringExpense(formData: FormData) {
   const month = firstDate.data.slice(0, 7);
   const values = {
     description,
+    category,
     amount_cents: amount,
     starts_on: month + "-01",
     due_day: Number(firstDate.data.slice(-2)),
