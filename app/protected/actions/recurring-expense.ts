@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { z } from "zod";
 import { brusselsDate, lastDayOfMonth, shiftMonth } from "../monthly-calendar";
 import { defaultRecurringExpenseCategory, recurringPaymentDate, syncRecurringExpenses } from "../recurring-expenses";
@@ -26,7 +26,7 @@ export async function saveRecurringExpense(formData: FormData) {
     !firstDate.success || !category ||
     amount === null || amount <= 0
   ) {
-    redirect(path + "?status=invalid");
+    redirect(path + "?status=invalid", RedirectType.replace);
   }
 
   const month = firstDate.data.slice(0, 7);
@@ -39,10 +39,10 @@ export async function saveRecurringExpense(formData: FormData) {
   };
 
   if (typeof id === "string") {
-    if (!await syncRecurringExpenses(supabase)) redirect(path + "?status=failed");
+    if (!await syncRecurringExpenses(supabase)) redirect(path + "?status=failed", RedirectType.replace);
     const { data: previous, error: previousError } = await supabase.from("recurring_expenses")
       .select("starts_on, due_day").eq("user_id", user.id).eq("id", id).maybeSingle();
-    if (previousError || !previous) redirect(path + "?status=failed");
+    if (previousError || !previous) redirect(path + "?status=failed", RedirectType.replace);
     if (firstDate.data === recurringPaymentDate(previous.starts_on.slice(0, 7), previous.due_day)) {
       values.due_day = previous.due_day;
     }
@@ -55,34 +55,34 @@ export async function saveRecurringExpense(formData: FormData) {
       .select("id")
       .maybeSingle();
 
-    if (error || !data) redirect(path + "?status=failed");
+    if (error || !data) redirect(path + "?status=failed", RedirectType.replace);
   } else {
     const { error } = await supabase
       .from("recurring_expenses")
       .insert({ ...values, user_id: user.id });
 
-    if (error) redirect(path + "?status=failed");
+    if (error) redirect(path + "?status=failed", RedirectType.replace);
   }
 
   revalidatePath("/protected");
   revalidatePath(path);
-  redirect(path + "?status=saved");
+  redirect(path + "?status=saved", RedirectType.replace);
 }
 
 export async function setRecurringExpenseActive(id: string, active: boolean) {
   const { supabase, user } = await requireUser();
   if (!z.guid().safeParse(id).success || typeof active !== "boolean") {
-    redirect(path + "?status=invalid");
+    redirect(path + "?status=invalid", RedirectType.replace);
   }
 
-  if (!await syncRecurringExpenses(supabase)) redirect(path + "?status=failed");
+  if (!await syncRecurringExpenses(supabase)) redirect(path + "?status=failed", RedirectType.replace);
   const previousMonth = shiftMonth(brusselsDate().slice(0, 7), -1) + "-01";
   if (active) {
     const { error } = await supabase.from("recurring_expenses")
       .update({ auto_booked_through: previousMonth })
       .eq("user_id", user.id).eq("id", id).eq("active", false)
       .lt("auto_booked_through", previousMonth);
-    if (error) redirect(path + "?status=failed");
+    if (error) redirect(path + "?status=failed", RedirectType.replace);
   }
 
   const { data, error } = await supabase
@@ -93,11 +93,11 @@ export async function setRecurringExpenseActive(id: string, active: boolean) {
     .select("id")
     .maybeSingle();
 
-  if (error || !data) redirect(path + "?status=failed");
+  if (error || !data) redirect(path + "?status=failed", RedirectType.replace);
 
   revalidatePath("/protected");
   revalidatePath(path);
-  redirect(path + "?status=" + (active ? "recurring-resumed" : "recurring-paused"));
+  redirect(path + "?status=" + (active ? "recurring-resumed" : "recurring-paused"), RedirectType.replace);
 }
 
 export async function bookRecurringExpense(id: string, month: string, formData: FormData) {
@@ -111,7 +111,7 @@ export async function bookRecurringExpense(id: string, month: string, formData: 
     month !== today.slice(0, 7) || !category || typeof date !== "string" ||
     !/^\d{4}-\d{2}-\d{2}$/.test(date) || date < month + "-01" ||
     date > lastDayOfMonth(month) || date > today) {
-    redirect(path + "?status=booking-invalid");
+    redirect(path + "?status=booking-invalid", RedirectType.replace);
   }
 
   const [{ data: expense, error: expenseError }, { data: account, error: accountError }] = await Promise.all([
@@ -130,7 +130,7 @@ export async function bookRecurringExpense(id: string, month: string, formData: 
       .maybeSingle(),
   ]);
   if (expenseError || accountError || !expense || !account) {
-    redirect(path + "?status=booking-failed");
+    redirect(path + "?status=booking-failed", RedirectType.replace);
   }
 
   const { error } = await supabase.from("transactions").insert({
@@ -144,10 +144,10 @@ export async function bookRecurringExpense(id: string, month: string, formData: 
     recurring_expense_id: id,
     recurring_expense_month: month + "-01",
   });
-  if (error?.code === "23505") redirect(path + "?status=already-booked");
-  if (error) redirect(path + "?status=booking-failed");
+  if (error?.code === "23505") redirect(path + "?status=already-booked", RedirectType.replace);
+  if (error) redirect(path + "?status=booking-failed", RedirectType.replace);
 
   revalidatePath("/protected");
   revalidatePath(path);
-  redirect(path + "?status=booked");
+  redirect(path + "?status=booked", RedirectType.replace);
 }

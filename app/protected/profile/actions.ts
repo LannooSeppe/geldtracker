@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { z } from "zod";
 import { authEmailUrl } from "@/lib/auth-email-origin";
 import { requireUser } from "../actions/require-user";
@@ -9,7 +9,7 @@ import { avatarBucket, avatarLimit, avatarPath, isProfileCover, isProfileHue } f
 
 function finish(status: string): never {
   revalidatePath("/protected", "layout");
-  redirect("/protected/profile?status=" + status);
+  redirect("/protected/profile?status=" + status, RedirectType.replace);
 }
 
 export async function saveProfile(formData: FormData) {

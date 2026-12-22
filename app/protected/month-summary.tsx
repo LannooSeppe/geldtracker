@@ -1,3 +1,5 @@
+import { TransactionCalendar } from "./transaction-calendar";
+import type { CalendarDay } from "./calendar-data";
 import { ArrowDownLeft, ArrowUpRight, CalendarDays, ChevronDown, CirclePlus, Repeat, Wallet, ChevronLeft, ChevronRight, Target } from "lucide-react";
 import Link from "next/link";
 import { MonthComparison, type PreviousMonth } from "./month-comparison";
@@ -8,6 +10,8 @@ import type { ExpenseCategoryTotals } from "./expense-breakdown";
 import { budgetStatus } from "./monthly-targets";
 
 type MonthSummaryProps = {
+  calendar: Record<string, CalendarDay>;
+  today: string;
   income: number;
   expenses: number;
   expenseCategories: Map<string | null, ExpenseCategoryTotals>;
@@ -33,6 +37,8 @@ const percent = new Intl.NumberFormat("nl-BE", { style: "percent" });
 const monthArrowClass = "grid h-11 w-11 shrink-0 place-items-center rounded-xl border bg-background hover:bg-accent";
 
 export function MonthSummary({
+  calendar,
+  today,
   income,
   expenses,
   expenseCategories,
@@ -88,6 +94,7 @@ export function MonthSummary({
         ) : <button disabled className={monthArrowClass + " opacity-30"} aria-label="Volgende maand"><ChevronRight aria-hidden size={18} /></button>}
         {month !== currentMonth && <Link href={monthHref(currentMonth)} prefetch={false} className="col-span-full justify-self-center rounded-lg px-3 py-2 text-sm text-primary hover:bg-accent">Deze maand</Link>}
       </nav>
+      {!hasError && <TransactionCalendar key={month} month={month} today={today} days={calendar} />}
 
       {hasError ? (
         <p role="alert">Je maandtotalen konden niet worden geladen.</p>

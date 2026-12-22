@@ -95,6 +95,14 @@ export const labelIcons = {
 };
 
 export type LabelColor = keyof typeof labelColors;
+export const labelSwatches: Record<LabelColor, string> = {
+  slate: "#64748b", teal: "#14b8a6", green: "#10b981", blue: "#0284c7",
+  violet: "#8b5cf6", rose: "#f43f5e", amber: "#f59e0b", orange: "#f97316",
+  red: "#dc2626", yellow: "#eab308", lime: "#84cc16", emerald: "#047857",
+  cyan: "#06b6d4", sky: "#7dd3fc", indigo: "#4f46e5", purple: "#a855f7",
+  fuchsia: "#d946ef", pink: "#ec4899", stone: "#a8a29e", zinc: "#3f3f46",
+};
+
 export type LabelIcon = keyof typeof labelIcons;
 export type CustomLabelColor = `#${string}`;
 export type SavedLabel = {
