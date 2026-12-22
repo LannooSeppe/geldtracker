@@ -14,5 +14,5 @@ export function monthlyExpensesHref(
   if (summary.compare) params.set("compare", summary.compare);
   if (filters.category) params.set("category", filters.category);
   if (filters.receiptCategory) params.set("receiptCategory", filters.receiptCategory);
-  return "/protected?" + params.toString() + "#recente-transacties";
+  return "/protected/transactions?" + params.toString();
 }

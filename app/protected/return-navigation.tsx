@@ -10,7 +10,9 @@ function visibleMain() {
   return Array.from(document.querySelectorAll("main")).find((main) => main.getClientRects().length);
 }
 
-function restore(position: Position) {
+function restore(position: Position | undefined, fragment: string) {
+  // The target of a menu link can arrive after the initial page shell.
+  if (!position && fragment !== "#spending-chart-heading" && fragment !== "#terugbetalingen") return;
   const controller = new AbortController();
   const { signal } = controller;
   const stop = () => controller.abort();
@@ -29,6 +31,15 @@ function restore(position: Position) {
     const loading = Array.from(document.querySelectorAll("[data-page-loader]"))
       .some((loader) => loader.getClientRects().length);
     if (main && !loading) {
+      if (!position) {
+        const target = main.querySelector(fragment);
+        if (target) {
+          target.scrollIntoView({ behavior: "instant", block: "start" });
+          return stop();
+        }
+        requestAnimationFrame(apply);
+        return;
+      }
       if (!ready) {
         main.querySelectorAll("details").forEach((details, index) => {
           if (index < position.disclosures.length) details.open = position.disclosures[index];
@@ -98,7 +109,7 @@ export function ReturnNavigation() {
 
   useLayoutEffect(() => {
     const position: Position | undefined = history.state?.trackerPosition;
-    if (position) return restore(position);
+    return restore(position, location.hash);
   }, [pathname]);
 
   return null;

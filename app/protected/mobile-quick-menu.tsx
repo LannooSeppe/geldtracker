@@ -1,70 +1,79 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, ChartPie, CreditCard,
   Ellipsis, House, List, Plus, ReceiptText, Repeat, Tags, Target, WalletCards } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { quickEntries } from "@/lib/quick-entries";
+import { isCalendarMonth } from "./monthly-calendar";
 
 const icons = { quick: ArrowUpRight, income: ArrowDownLeft, transfer: ArrowLeftRight, receipt: ReceiptText };
 const entries = quickEntries.map((entry) => ({ ...entry, icon: icons[entry.key] }));
-
-const more = [
-  { href: "#spending-chart-heading", label: "Uitgaven per label", icon: ChartPie },
-  { href: "#terugbetalingen", label: "Terugbetalingen", icon: WalletCards },
-  { href: "/protected/recurring-expenses", label: "Vaste kosten", icon: Repeat },
-  { href: "/protected/budgets", label: "Budgetten", icon: Target },
-  { href: "/protected/accounts", label: "Rekeningen", icon: CreditCard },
-  { href: "/protected/categories", label: "Labels", icon: Tags },
-];
-
-const item = "flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-medium hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring lg:flex-row lg:gap-2 lg:px-3 lg:text-sm";
+const item = "tracker-item flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-medium text-muted-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-ring lg:flex-row lg:gap-2 lg:px-3 lg:text-sm lg:hover:bg-accent";
 
 export function TrackerNavigation() {
-  const dashboard = usePathname() === "/protected";
-  function destination(href: string) {
-    return !dashboard && href.startsWith("#") ? "/protected" + href : href;
-  }
+  const path = usePathname();
+  const params = useSearchParams();
+  const month = params.get("month");
+  const compare = params.get("compare");
+  const selection = new URLSearchParams();
+  if (isCalendarMonth(month)) selection.set("month", month);
+  if (isCalendarMonth(compare)) selection.set("compare", compare);
+  const monthHref = "/protected/month" + (selection.size ? "?" + selection : "");
+  const more = [
+    { href: monthHref + "#spending-chart-heading", label: "Uitgaven per label", icon: ChartPie },
+    { href: "/protected#terugbetalingen", label: "Terugbetalingen", icon: WalletCards },
+    { href: "/protected/recurring-expenses", label: "Vaste kosten", icon: Repeat },
+    { href: "/protected/budgets" + (isCalendarMonth(month) ? "?month=" + month : ""), label: "Budgetten", icon: Target },
+    { href: "/protected/accounts", label: "Rekeningen", icon: CreditCard },
+    { href: "/protected/categories", label: "Labels", icon: Tags },
+  ];
+  const transactions = path === "/protected/transactions" || path.startsWith("/protected/transactions/")
+    || path.startsWith("/protected/transfers/");
+  const extra = more.some(({ href }) => !href.includes("#") && href.split("?")[0] === path);
 
   return (
     <nav aria-label="Hoofdnavigatie"
-      className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-card px-1 pb-[calc(.375rem+env(safe-area-inset-bottom))] pt-1.5 lg:static lg:flex lg:items-center lg:gap-1 lg:border-0 lg:p-0">
-      <Link href={destination("#overzicht")} prefetch={false} className={item}>
-        <House size={19} aria-hidden="true" /> Overzicht
+      className="tracker-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 items-center lg:static lg:flex lg:gap-1">
+      <Link href="/protected" prefetch={false} aria-current={path === "/protected" ? "page" : undefined} className={item}>
+        <House size={20} aria-hidden /> Overzicht
       </Link>
-      <Link href={destination("#recente-transacties")} prefetch={false} className={item}>
-        <List size={19} aria-hidden="true" /> Transacties
+      <Link href="/protected/transactions" prefetch={false} aria-current={transactions ? "page" : undefined} className={item}>
+        <List size={20} aria-hidden /> Transacties
       </Link>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button type="button" aria-label="Snel boeken"
-            className="mx-auto flex h-12 w-12 items-center justify-center gap-2 rounded-2xl bg-primary font-semibold text-primary-foreground hover:opacity-90 lg:order-last lg:ml-3 lg:h-11 lg:w-auto lg:rounded-xl lg:px-4 lg:text-sm">
-            <Plus size={21} aria-hidden="true" /><span className="hidden lg:inline">Snel boeken</span>
+          <button type="button" aria-label="Snel boeken" aria-current={path === "/protected/quick" ? "page" : undefined}
+            className="tracker-book mx-auto flex flex-col items-center justify-center gap-2 rounded-2xl font-semibold focus-visible:ring-2 focus-visible:ring-ring lg:order-last lg:ml-3 lg:h-11 lg:flex-row lg:rounded-xl lg:bg-primary lg:px-4 lg:text-sm lg:text-primary-foreground lg:hover:opacity-90">
+            <span className="tracker-plus grid place-items-center rounded-full bg-primary text-primary-foreground">
+              <Plus className="size-7 lg:size-5" strokeWidth={2.5} aria-hidden />
+            </span>
+            <span className="text-[11px] text-primary lg:text-sm lg:text-primary-foreground"><span className="hidden lg:inline">Snel boeken</span><span className="lg:hidden">Boeken</span></span>
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent sideOffset={10} className="min-w-48">
+        <DropdownMenuContent sideOffset={12} className="min-w-52 rounded-2xl p-1.5">
           {entries.map(({ href, label, icon: Icon }) => (
             <DropdownMenuItem key={href} asChild>
-              <Link href={href} prefetch={false} className="min-h-11 gap-2">
-                <Icon aria-hidden="true" size={17} /> {label}
+              <Link href={href} prefetch={false} className="min-h-11 gap-3 rounded-xl px-3">
+                <Icon aria-hidden size={17} className="text-primary" /> {label}
               </Link>
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
-      <Link href={destination("#maandoverzicht")} prefetch={false} className={item}>
-        <CalendarDays size={19} aria-hidden="true" /> Maand
+      <Link href={monthHref} prefetch={false} aria-current={path === "/protected/month" ? "page" : undefined} className={item}>
+        <CalendarDays size={20} aria-hidden /> Maand
       </Link>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button type="button" className={item}><Ellipsis size={19} aria-hidden="true" /> Meer</button>
+          <button type="button" className={item} aria-current={extra ? "page" : undefined}><Ellipsis size={20} aria-hidden /> Meer</button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" sideOffset={10} className="min-w-52">
+        <DropdownMenuContent align="end" sideOffset={10} className="min-w-52 rounded-2xl p-1.5">
           {more.map(({ href, label, icon: Icon }) => (
             <DropdownMenuItem key={href} asChild>
-              <Link href={destination(href)} prefetch={false} className="min-h-11 gap-2">
-                <Icon aria-hidden="true" size={17} /> {label}
+              <Link href={href} prefetch={false} className="min-h-11 gap-3 rounded-xl px-3">
+                <Icon aria-hidden size={17} className="text-primary" /> {label}
               </Link>
             </DropdownMenuItem>
           ))}

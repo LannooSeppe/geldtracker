@@ -17,7 +17,7 @@ const dateFormat = new Intl.DateTimeFormat("nl-BE", { dateStyle: "long", timeZon
 export default function DeleteTransactionPage(props: ConfirmDeleteProps) {
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 p-5">
-      <PageHeading title="Transactie verwijderen" backHref="/protected#recente-transacties" backLabel="Terug naar transacties" />
+      <PageHeading title="Transactie verwijderen" backHref="/protected/transactions" backLabel="Terug naar transacties" />
       <Suspense fallback={<PageLoader label="Transactie laden" />}>
         <ConfirmDelete {...props} />
       </Suspense>

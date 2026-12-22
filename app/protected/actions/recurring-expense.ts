@@ -64,7 +64,7 @@ export async function saveRecurringExpense(formData: FormData) {
     if (error) redirect(path + "?status=failed", RedirectType.replace);
   }
 
-  revalidatePath("/protected");
+  revalidatePath("/protected", "layout");
   revalidatePath(path);
   redirect(path + "?status=saved", RedirectType.replace);
 }
@@ -95,7 +95,7 @@ export async function setRecurringExpenseActive(id: string, active: boolean) {
 
   if (error || !data) redirect(path + "?status=failed", RedirectType.replace);
 
-  revalidatePath("/protected");
+  revalidatePath("/protected", "layout");
   revalidatePath(path);
   redirect(path + "?status=" + (active ? "recurring-resumed" : "recurring-paused"), RedirectType.replace);
 }
@@ -147,7 +147,7 @@ export async function bookRecurringExpense(id: string, month: string, formData: 
   if (error?.code === "23505") redirect(path + "?status=already-booked", RedirectType.replace);
   if (error) redirect(path + "?status=booking-failed", RedirectType.replace);
 
-  revalidatePath("/protected");
+  revalidatePath("/protected", "layout");
   revalidatePath(path);
   redirect(path + "?status=booked", RedirectType.replace);
 }

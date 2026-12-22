@@ -60,7 +60,7 @@
 
 @layer base {
   html:has(#geldtracker-shell) {
-    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(7rem + env(safe-area-inset-bottom));
   }
 
   @screen lg {
@@ -80,6 +80,68 @@
     input:not([type="hidden"]), select, textarea {
       font-size: 1rem;
     }
+  }
+}
+
+.tracker-item[aria-current="page"],
+.tracker-item[data-state="open"] {
+  color: hsl(var(--primary));
+  font-weight: 650;
+}
+
+@media (min-width: 1024px) {
+  .tracker-item[aria-current="page"] {
+    background: hsl(var(--accent));
+  }
+}
+
+@media (max-width: 1023.98px) {
+  .tracker-nav {
+    isolation: isolate;
+    padding: 0.25rem max(0.125rem, env(safe-area-inset-right)) calc(0.5rem + env(safe-area-inset-bottom)) max(0.125rem, env(safe-area-inset-left));
+  }
+
+  /* Only the surface curves. The controls keep full rectangular touch targets. */
+  .tracker-nav::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -0.75rem 0 0;
+    border-radius: 50% 50% 0 0 / 1.25rem 1.25rem 0 0;
+    border-top: 1px solid hsl(var(--border));
+    background: hsl(var(--card));
+    box-shadow: 0 -6px 24px hsl(var(--foreground) / 0.07);
+  }
+
+  .tracker-item {
+    height: 3.25rem;
+    font-size: clamp(0.6rem, 2.85vw, 0.75rem);
+  }
+
+  .tracker-item[aria-current="page"] svg {
+    stroke-width: 2.5;
+  }
+
+  .tracker-book {
+    /* Include the raised circle in the menu's anchor and focus rectangle. */
+    height: 5.125rem;
+    margin-top: -1.875rem;
+    width: 100%;
+    justify-content: flex-end;
+    gap: 0.2rem;
+    padding-bottom: 0.2rem;
+  }
+
+  .tracker-plus {
+    width: clamp(3.25rem, 14vw, 3.625rem);
+    aspect-ratio: 1;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 5px hsl(var(--card)), 0 5px 16px hsl(var(--primary) / 0.28);
+    transition: transform 160ms ease;
+  }
+
+  .tracker-book[data-state="open"] .tracker-plus {
+    transform: rotate(45deg);
   }
 }
 

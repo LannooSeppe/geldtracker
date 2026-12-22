@@ -30,7 +30,7 @@ async function ProtectedShell({ children }: Props) {
   const { profile } = await getCurrentProfile();
 
   return (
-    <div id="geldtracker-shell" className="flex min-h-screen flex-col bg-background pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0">
+    <div id="geldtracker-shell" className="flex min-h-screen flex-col bg-background pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-0">
       <ProfileThemeStyle hue={profile.accentHue} />
       <header className="border-b bg-card lg:sticky lg:top-0 lg:z-40">
         <div className="mx-auto flex max-w-[92rem] items-center justify-between gap-2 px-3 py-3 sm:gap-3 sm:px-6">

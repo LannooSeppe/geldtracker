@@ -1,6 +1,8 @@
+import Form from "next/form";
+import { PageHeading } from "./page-heading";
 import { LabelBadge } from "./label-badge";
 import { labelIcons, type SavedLabel } from "./label-style";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, List, Pencil, ReceiptText, Search, SlidersHorizontal, Trash2 } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, Pencil, ReceiptText, Search, SlidersHorizontal, Trash2 } from "lucide-react";
 import Link from "next/link";
 import type { TransactionFilters } from "./transaction-history";
 import { TransactionListMenu } from "./transaction-list-menu";
@@ -30,6 +32,7 @@ type RecentTransactionsProps = {
   recentTransactions: RecentTransaction[] | null;
   accountNames: Map<string, string>;
   historyError: boolean;
+  labelsError: boolean;
   filters: TransactionFilters;
   dateRangeError: boolean;
   page: number;
@@ -61,6 +64,7 @@ export function RecentTransactions({
   recentTransactions,
   accountNames,
   historyError,
+  labelsError,
   filters,
   dateRangeError,
   page,
@@ -117,18 +121,15 @@ export function RecentTransactions({
     if (targetPage > 1) params.set("page", String(targetPage));
 
     const query = params.toString();
-    return query
-      ? "/protected?" + query + "#recente-transacties"
-      : "/protected#recente-transacties";
+    return query ? "/protected/transactions?" + query : "/protected/transactions";
   }
 
+  const backHref = summaryMonth ? "/protected/month?month=" + summaryMonth +
+    (summaryComparison ? "&compare=" + summaryComparison : "") : "/protected";
   return (
-    <section id="recente-transacties" className="min-w-0 scroll-mt-4 space-y-4 rounded-3xl border bg-card p-4 shadow-sm sm:p-5">
+    <section id="transacties" className="min-w-0 space-y-4 rounded-3xl border bg-card p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex min-w-0 items-center gap-2 text-lg font-bold tracking-tight sm:text-xl">
-          <List aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" />
-          Recente transacties
-        </h2>
+        <PageHeading title="Transacties" backHref={backHref} backLabel="Terug" />
         <TransactionListMenu
           exportHref={!dateRangeError && !historyError && matchingCount !== 0
             ? "/api/transactions/export?" + filterParams().toString()
@@ -136,7 +137,8 @@ export function RecentTransactions({
         />
       </div>
 
-      <form key={pageHref(1)} action="/protected#recente-transacties" method="get" className="space-y-2.5">
+      {labelsError && <p role="alert">Niet alle rekeningen of labels konden worden geladen.</p>}
+      <Form key={pageHref(1)} action="/protected/transactions" prefetch={false} className="space-y-2.5">
         {summaryMonth && <input type="hidden" name="month" value={summaryMonth} />}
         {summaryComparison && <input type="hidden" name="compare" value={summaryComparison} />}
         <div className="flex items-center gap-2">
@@ -244,7 +246,7 @@ export function RecentTransactions({
             Wissen
           </Link>
         )}
-      </form>
+      </Form>
 
       {status === "transaction-deleted-photo-remains" && (
         <p role="alert">Transactie verwijderd. De bonfoto kon niet worden verwijderd uit de opslag.</p>

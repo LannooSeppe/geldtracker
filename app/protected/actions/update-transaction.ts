@@ -66,8 +66,8 @@ export async function updateTransaction(id: string, formData: FormData) {
     .maybeSingle();
 
   if (error) redirect(editPath + "?status=failed");
-  if (!data) redirect("/protected?status=transaction-unavailable#recente-transacties");
+  if (!data) redirect("/protected/transactions?status=transaction-unavailable");
 
-  revalidatePath("/protected");
-  redirect("/protected?status=transaction-updated#recente-transacties");
+  revalidatePath("/protected", "layout");
+  redirect("/protected/transactions?status=transaction-updated");
 }

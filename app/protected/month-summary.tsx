@@ -1,6 +1,7 @@
+import Form from "next/form";
 import { TransactionCalendar } from "./transaction-calendar";
 import type { CalendarDay } from "./calendar-data";
-import { ArrowDownLeft, ArrowUpRight, CalendarDays, ChevronDown, CirclePlus, Repeat, Wallet, ChevronLeft, ChevronRight, Target } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, ChevronDown, CirclePlus, Repeat, Wallet, ChevronLeft, ChevronRight, Target } from "lucide-react";
 import Link from "next/link";
 import { MonthComparison, type PreviousMonth } from "./month-comparison";
 import { monthDate, shiftMonth } from "./monthly-calendar";
@@ -18,7 +19,6 @@ type MonthSummaryProps = {
   previous: PreviousMonth | null;
   month: string;
   currentMonth: string;
-  historyParams: URLSearchParams;
   savings: number;
   savingsGoal: number;
   savingsPaused: boolean;
@@ -45,7 +45,6 @@ export function MonthSummary({
   previous,
   month,
   currentMonth,
-  historyParams,
   savings,
   savingsGoal,
   savingsPaused,
@@ -55,17 +54,11 @@ export function MonthSummary({
   hasError,
 }: MonthSummaryProps) {
   function monthHref(target: string) {
-    const params = new URLSearchParams(historyParams);
-    if (target !== currentMonth) params.set("month", target);
-    const query = params.toString();
-    return "/protected" + (query ? "?" + query : "") + "#maandoverzicht";
+    return target === currentMonth ? "/protected/month" : "/protected/month?month=" + target;
   }
 
   return (
-    <section id="maandoverzicht" className="min-w-0 scroll-mt-4 space-y-4 rounded-3xl border bg-card p-4 shadow-sm sm:p-5">
-      <h2 className="flex items-center gap-2 text-xl font-bold tracking-tight">
-        <CalendarDays aria-hidden size={20} className="text-primary" /> Maandoverzicht
-      </h2>
+    <section aria-label="Maanddetails" className="min-w-0 space-y-4 rounded-3xl border bg-card p-4 shadow-sm sm:p-5">
       <nav aria-label="Maanden" className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-1">
         {month > "0001-01" ? (
           <Link href={monthHref(shiftMonth(month, -1))} prefetch={false} className={monthArrowClass} aria-label="Vorige maand">
@@ -73,19 +66,16 @@ export function MonthSummary({
           </Link>
         ) : <span className="w-11" />}
         <details key={month} className="group min-w-0">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-1 rounded-xl text-sm font-semibold hover:bg-accent [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-1 rounded-xl text-base font-semibold hover:bg-accent [&::-webkit-details-marker]:hidden">
             {monthDate(month).toLocaleDateString("nl-BE", { month: "long", year: "numeric", timeZone: "UTC" })}
             <ChevronDown aria-hidden size={15} className="group-open:rotate-180" />
           </summary>
-          <form method="get" action="/protected#maandoverzicht" className="-mx-12 mt-2 flex flex-wrap items-end gap-2">
-            {Array.from(historyParams, ([name, value]) => (
-              <input key={name} type="hidden" name={name} value={value} />
-            ))}
+          <Form action="/protected/month" prefetch={false} className="-mx-12 mt-2 flex flex-wrap items-end gap-2">
             <label className="min-w-0 grow basis-44 text-sm">Kies maand
               <CalendarField type="month" name="month" defaultValue={month} min="0001-01" max={currentMonth} required />
             </label>
             <button type="submit" className="h-11 grow rounded-xl bg-primary px-3 text-sm font-medium text-primary-foreground">Tonen</button>
-          </form>
+          </Form>
         </details>
         {month < currentMonth ? (
           <Link href={monthHref(shiftMonth(month, 1))} prefetch={false} className={monthArrowClass} aria-label="Volgende maand">

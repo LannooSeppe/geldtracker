@@ -16,7 +16,7 @@ type EditTransactionPageProps = {
 export default function EditTransactionPage(props: EditTransactionPageProps) {
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 p-5">
-      <PageHeading title="Transactie bewerken" backHref="/protected#recente-transacties" backLabel="Terug naar transacties" />
+      <PageHeading title="Transactie bewerken" backHref="/protected/transactions" backLabel="Terug naar transacties" />
       <Suspense fallback={<PageLoader label="Transactie laden" />}>
         <EditTransactionForm {...props} />
       </Suspense>
@@ -78,7 +78,7 @@ async function EditTransactionForm({ params, searchParams }: EditTransactionPage
         <button type="submit" className="rounded bg-primary px-4 py-2 text-primary-foreground">
           Wijzigingen opslaan
         </button>
-        <Link href="/protected#recente-transacties" className="underline">Annuleren</Link>
+        <Link href="/protected/transactions" className="underline">Annuleren</Link>
         <Link
           href={"/protected/transactions/" + encodeURIComponent(transaction.id) + "/delete"}
           prefetch={false}

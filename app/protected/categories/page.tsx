@@ -21,7 +21,7 @@ type CategoriesPageProps = {
 export default function CategoriesPage(props: CategoriesPageProps) {
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 p-5">
-      <PageHeading title="Labels beheren" backHref="/protected#recente-transacties" backLabel="Terug naar transacties" />
+      <PageHeading title="Labels beheren" backHref="/protected/transactions" backLabel="Terug naar transacties" />
       <Suspense fallback={<PageLoader label="Labels laden" />}>
         <CategoryForm {...props} />
       </Suspense>

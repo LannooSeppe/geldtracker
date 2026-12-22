@@ -2,273 +2,258 @@ import { accountLine, buildCalendar, recordTransfer, type CalendarBooking, type 
 import { accountCaption } from "./account-caption";
 import { requireUser } from "./actions/require-user";
 import { getMonthlyTargets, getSummaryPeriod } from "./monthly-targets";
-import { brusselsDate, isCalendarMonth, shiftMonth } from "./monthly-calendar";
+import { brusselsDate, isCalendarMonth, lastDayOfMonth, shiftMonth } from "./monthly-calendar";
 import { getUnbookedExpenses, syncRecurringExpenses } from "./recurring-expenses";
 import { getRepayments, repaymentReservations } from "./repayments";
 import { getSavedLabels } from "./saved-labels";
 import type { PreviousMonth } from "./month-comparison";
-import { allocateExpenseCategories, type ExpenseCategoryTotals } from "./expense-breakdown";
-import {
-  defaultTransactionHistoryOptions,
-  type TransactionHistoryOptions,
-} from "./transaction-history-options";
+import { allocateExpenseCategories } from "./expense-breakdown";
+import { defaultTransactionHistoryOptions, type TransactionHistoryOptions } from "./transaction-history-options";
+import { hasInvalidDateRange, transactionHistoryQuery, type TransactionFilters } from "./transaction-history";
 
-import {
-  hasInvalidDateRange,
-  transactionHistoryQuery,
-  type TransactionFilters,
-} from "./transaction-history";
+const batchSize = 100;
+const previewLength = 5;
 
-export async function getDashboardData(
-  filters: TransactionFilters = {},
-  requestedPage = 1,
-  options: TransactionHistoryOptions = defaultTransactionHistoryOptions,
-  requestedMonth?: string,
-  comparisonMonth?: string,
-) {
-  const { pageSize: transactionsPerPage, sort } = options;
+async function tracker() {
   const { supabase, user } = await requireUser();
-    const recurringSyncOk = await syncRecurringExpenses(supabase);
-    const savedLabels = getSavedLabels(supabase, user.id);
-    const { data: allAccounts, error } = await supabase
-      .from("accounts")
+  const today = brusselsDate();
+  const [{ data: allAccounts, error }, savedLabels, recurringSyncOk] = await Promise.all([
+    supabase.from("accounts")
       .select("id, name, type, opening_balance_cents, archived_at")
-      .eq("user_id", user.id)
-      .order("created_at");
-    const accounts = allAccounts?.filter((account) => account.archived_at === null) ?? null;
-    const accountId = allAccounts?.find((account) => account.id === filters.accountId)?.id;
-    const transactionFilters = { ...filters, accountId };
-    const dateRangeError = hasInvalidDateRange(transactionFilters);
+      .eq("user_id", user.id).order("created_at"),
+    getSavedLabels(supabase, user.id),
+    syncRecurringExpenses(supabase),
+  ]);
+  const accounts = allAccounts?.filter((account) => account.archived_at === null) ?? null;
+  const accountNames = new Map<string, string>(allAccounts?.map((account) => [
+    account.id, account.archived_at ? account.name + " (gearchiveerd)" : accountCaption(account, accounts ?? []),
+  ]));
+  const savingsIds = new Set(allAccounts?.filter((account) => account.type === "savings").map((account) => account.id));
+  return { supabase, user, accounts, accountNames, savingsIds, error, savedLabels, today, recurringSyncOk };
+}
 
-    const today = brusselsDate();
-    const { currentMonth, month } = getSummaryPeriod(requestedMonth, today);
-    const repaymentsPromise = getRepayments(supabase, user.id);
-    const nextMonth = shiftMonth(currentMonth, 1);
-    const targets = getMonthlyTargets(supabase, user.id, month);
-    const currentTargets = month === currentMonth ? targets : getMonthlyTargets(supabase, user.id, currentMonth);
-    const checkingAccounts = accounts?.filter((account) => account.type === "checking") ?? [];
-    const checkingIds = new Set(checkingAccounts.map((account) => account.id));
-    const plannedExpenses = checkingAccounts.length ? getUnbookedExpenses(supabase, user.id, today) : null;
+type Tracker = Awaited<ReturnType<typeof tracker>>;
 
-    const maxPage = Math.floor(2_147_483_647 / transactionsPerPage);
-    const page =
-      Number.isSafeInteger(requestedPage) && requestedPage >= 1 && requestedPage <= maxPage
-        ? requestedPage
-        : 1;
-    const offset = (page - 1) * transactionsPerPage;
-    const historyQuery = transactionHistoryQuery(
-      supabase,
-      "id, account_id, type, amount_cents, description, category, transaction_date, transfer_id, receipt_items, receipt_scanned, receipt_path",
-      transactionFilters,
-      sort,
-      "exact",
-    ).eq("user_id", user.id);
-    // Pick one leg before counting and paging. An account filter already selects one leg.
-    if (!accountId) historyQuery.or("transfer_id.is.null,type.eq.expense");
-    const {
-      data: transactionRows,
-      error: transactionError,
-      count: matchingTransactionCount,
-      status: transactionStatus,
-    } = dateRangeError
-      ? { data: null, error: null, count: null, status: null }
-      : await historyQuery.range(offset, offset + transactionsPerPage);
+// Both lists select a single transfer leg before counting and paging. An account
+// filter already selects one leg, including transfers into the selected account.
+async function historyPage(
+  { supabase, user, accountNames }: Tracker,
+  filters: TransactionFilters,
+  requestedPage: number,
+  options: TransactionHistoryOptions,
+  preview: boolean,
+) {
+  const size = preview ? previewLength : options.pageSize;
+  const page = Number.isSafeInteger(requestedPage) && requestedPage >= 1 && requestedPage <= Math.floor(2_147_483_647 / size)
+    ? requestedPage : 1;
+  const offset = (page - 1) * size;
+  const accountId = filters.accountId && accountNames.has(filters.accountId) ? filters.accountId : undefined;
+  const transactionFilters = { ...filters, accountId };
+  const dateRangeError = hasInvalidDateRange(transactionFilters);
+  const query = transactionHistoryQuery(
+    supabase,
+    "id, account_id, type, amount_cents, description, category, transaction_date, transfer_id, receipt_items, receipt_scanned, receipt_path",
+    transactionFilters, options.sort, preview ? undefined : "exact",
+  ).eq("user_id", user.id);
+  if (!accountId) query.or("transfer_id.is.null,type.eq.expense");
+  const { data, error, count, status } = dateRangeError
+    ? { data: null, error: null, count: null, status: null }
+    : await query.range(offset, offset + size - (preview ? 1 : 0));
+  const historyError = offset > 0 && status === 416 ? null : error;
+  if (historyError) console.error("Transacties laden", { code: historyError.code, status });
+  return {
+    visible: data?.slice(0, size) ?? null,
+    historyError: Boolean(historyError),
+    transactionFilters, dateRangeError, page,
+    matchingCount: count,
+    hasNextPage: count === null ? (data?.length ?? 0) > size : offset + size < count,
+  };
+}
 
-    const visibleTransactions = transactionRows?.slice(0, transactionsPerPage) ?? null;
-    const historyError = offset > 0 && transactionStatus === 416 ? null : transactionError;
-    if (historyError) {
-      console.error("Recente transacties laden", {
-        code: historyError.code,
-        status: transactionStatus,
-      });
+function displayRows(
+  rows: Awaited<ReturnType<typeof historyPage>>["visible"],
+  routes: TransferRoutes,
+  names: Map<string, string>,
+) {
+  return rows?.map(({ receipt_path, ...row }) => ({
+    ...row, accountLine: accountLine(row, routes, names), hasReceiptPhoto: Boolean(receipt_path),
+  })) ?? null;
+}
+
+function sorted(labels: Set<string>) {
+  return [...labels].sort((a, b) => a.localeCompare(b, "nl-BE"));
+}
+
+export async function getTransactionsData(
+  filters: TransactionFilters, requestedPage: number, options: TransactionHistoryOptions,
+) {
+  const context = await tracker();
+  const { supabase, user, accountNames, today, savedLabels } = context;
+  const history = historyPage(context, filters, requestedPage, options, false);
+  const categories = new Set<string>();
+  const receipts = new Set<string>();
+  const routes: TransferRoutes = new Map();
+  let labelsError = Boolean(context.error);
+  for (let offset = 0; ; offset += batchSize) {
+    const { data, error } = await supabase.from("transactions")
+      .select("account_id, type, transfer_id, category, receipt_items")
+      .eq("user_id", user.id).order("id").range(offset, offset + batchSize - 1);
+    if (error || !data) {
+      labelsError = true;
+      break;
     }
-
-    const routes: TransferRoutes = new Map();
-    const monthBookings: CalendarBooking[] = [];
-    const hasNextTransactionPage = matchingTransactionCount === null
-      ? (transactionRows?.length ?? 0) > transactionsPerPage
-      : offset + transactionsPerPage < matchingTransactionCount;
-  
-    const accountNames = new Map(
-      allAccounts?.map((account) => [account.id, account.archived_at ? account.name + " (gearchiveerd)" : accountCaption(account, accounts ?? [])]),
-    );
-  
-    const changes = new Map<string, number>();
-    let checkingBalance = checkingAccounts.reduce((sum, account) => sum + account.opening_balance_cents, 0);
-    let currentSavings = 0;
-    const selectedComparison = isCalendarMonth(comparisonMonth) && comparisonMonth <= currentMonth && comparisonMonth !== month
-      ? comparisonMonth
-      : month > "0001-01" ? shiftMonth(month, -1) : null;
-    const previous: PreviousMonth | null = selectedComparison ? {
-      month: selectedComparison,
-      income: 0,
-      expenses: 0,
-      categoryExpenses: new Map(),
-    } : null;
-  
-    let monthlyIncome = 0;
-    let monthlyExpenses = 0;
-    const monthlyExpenseCategories = new Map<string | null, ExpenseCategoryTotals>();
-    const transactionCategories = new Set<string>();
-    const receiptCategories = new Set<string>();
-    const savingsAccountIds = new Set(
-      allAccounts?.filter((account) => account.type === "savings")
-        .map((account) => account.id),
-    );
-  
-    let monthlySavings = 0;
-    const pageSize = 100;
-    let balanceError = false;
-  
-    if (allAccounts?.length) {
-      for (let offset = 0; ; offset += pageSize) {
-        const { data, error: transactionError } = await supabase
-          .from("transactions")
-          .select("id, account_id, type, amount_cents, transaction_date, transfer_id, category, receipt_items, description, receipt_path")
-          .eq("user_id", user.id)
-          .order("id")
-          .range(offset, offset + pageSize - 1);
-  
-        if (transactionError || !data) {
-          balanceError = true;
-          break;
+    for (const row of data) {
+      recordTransfer(routes, row);
+      if (row.category?.trim()) categories.add(row.category);
+      if (Array.isArray(row.receipt_items)) {
+        for (const item of row.receipt_items) {
+          if (typeof item?.category === "string" && item.category.trim()) receipts.add(item.category);
         }
-  
-        for (const transaction of data) {
-          const category = transaction.category?.trim() ? transaction.category : null;
-          if (category !== null) transactionCategories.add(category);
-          if (Array.isArray(transaction.receipt_items)) {
-            for (const item of transaction.receipt_items) {
-              if (typeof item?.category === "string" && item.category.trim()) {
-                receiptCategories.add(item.category);
-              }
-            }
-          }
-          const transactionMonth = transaction.transaction_date.slice(0, 7);
-          recordTransfer(routes, transaction);
-          if (transactionMonth === month && (!transaction.transfer_id || transaction.type === "expense")) {
-            const allocations = transaction.type === "expense" && !transaction.transfer_id
-              ? allocateExpenseCategories(transaction.amount_cents, category, transaction.receipt_items)
-              : [];
-            monthBookings.push({
-              id: transaction.id,
-              account_id: transaction.account_id,
-              type: transaction.type,
-              transfer_id: transaction.transfer_id,
-              amount_cents: transaction.amount_cents,
-              transaction_date: transaction.transaction_date,
-              description: transaction.description,
-              hasReceipt: Boolean(transaction.receipt_path || transaction.receipt_items?.length),
-              labels: allocations.length
-                ? [...new Set(allocations.map((item) => item.category ?? "Zonder label"))]
-                : [category ?? "Zonder label"],
-            });
-            if (transaction.transfer_id === null && transaction.type === "income") {
-              monthlyIncome += transaction.amount_cents;
-            } else if (transaction.transfer_id === null) {
-              monthlyExpenses += transaction.amount_cents;
-              for (const allocation of allocations) {
-                const totals = monthlyExpenseCategories.get(allocation.category) ?? {
-                  bookedCents: 0,
-                  receiptCents: 0,
-                };
-                totals[allocation.source] += allocation.amountCents;
-                monthlyExpenseCategories.set(allocation.category, totals);
-              }
-            }
-          }
-          if (previous && transaction.transfer_id === null && transactionMonth === previous.month) {
-            if (transaction.type === "income") {
-              previous.income += transaction.amount_cents;
-            } else {
-              previous.expenses += transaction.amount_cents;
-              for (const allocation of allocateExpenseCategories(
-                transaction.amount_cents,
-                category,
-                transaction.receipt_items,
-              )) {
-                const totals = previous.categoryExpenses.get(allocation.category) ?? { bookedCents: 0, receiptCents: 0 };
-                totals[allocation.source] += allocation.amountCents;
-                previous.categoryExpenses.set(allocation.category, totals);
-              }
-            }
-          }
-          const change =
-            transaction.type === "income"
-              ? transaction.amount_cents
-              : -transaction.amount_cents;
-          if (transaction.transaction_date <= today) {
-            if (checkingIds.has(transaction.account_id)) checkingBalance += change;
-            if (transaction.transfer_id !== null && transactionMonth === currentMonth && savingsAccountIds.has(transaction.account_id)) {
-              currentSavings += change;
-            }
-          }
-          if (
-            transaction.transfer_id !== null &&
-            transaction.transaction_date.slice(0, 7) === month &&
-            savingsAccountIds.has(transaction.account_id)
-          ) {
-            monthlySavings += change;
-          }
-          changes.set(
-            transaction.account_id,
-            (changes.get(transaction.account_id) ?? 0) + change,
-          );
-        }
-  
-        if (data.length < pageSize) break;
       }
     }
-    const recentTransactions = visibleTransactions?.map(({ receipt_path, ...transaction }) => ({
-      ...transaction,
-      accountLine: accountLine(transaction, routes, accountNames),
-      hasReceiptPhoto: Boolean(receipt_path),
-    })) ?? null;
-    const resolvedLabels = await savedLabels;
-    const calendar = buildCalendar(monthBookings, routes, accountNames, resolvedLabels ?? []);
-        const thisMonthTargets = await currentTargets;
-        const repayments = await repaymentsPromise;
-        const reservations = repayments ? repaymentReservations(repayments.to_pay.open, currentMonth, nextMonth) : null;
-        return {
-            accounts,
-            error,
-            recentTransactions,
-            historyError,
-            transactionFilters,
-            dateRangeError,
-            transactionPage: page,
-            hasNextTransactionPage,
-            matchingTransactionCount,
-            accountNames,
-            changes,
-            monthlyIncome,
-            monthlyExpenses,
-            monthlyExpenseCategories,
-            previous,
-            savedLabels: resolvedLabels,
-            calendar,
-            transactionCategories: [...transactionCategories].sort((a, b) => a.localeCompare(b, "nl-BE")),
-            receiptCategories: [...receiptCategories].sort((a, b) => a.localeCompare(b, "nl-BE")),
-            currentMonth,
-            today,
-            month,
-            monthlySavings,
-            ...await targets,
-            savingsAccountIds,
-            balanceError,
-            repayments,
-            reservations,
-            nextMonth,
-            availableBudget: {
-              checking: !error && !balanceError && checkingIds.size ? checkingBalance : null,
-              planned: await plannedExpenses,
-              repaymentReserve: reservations?.thisMonth ?? null,
-              nextRepaymentReserve: reservations?.next ?? 0,
-              nextMonth,
-              recurringSyncOk,
-              savingsRemaining: savingsAccountIds.size === 0 ? 0
-                : thisMonthTargets.targetsError ? null
-                : thisMonthTargets.savingsPaused ? 0 : Math.max(0, thisMonthTargets.savingsGoalCents - currentSavings),
-            },
-        };
+    if (data.length < batchSize) break;
+  }
+  const { visible, transactionFilters, ...page } = await history;
+  return {
+    ...page, labelsError, accountNames, filters: transactionFilters, options,
+    recentTransactions: displayRows(visible, routes, accountNames),
+    categories: sorted(categories), receiptCategories: sorted(receipts),
+    currentMonth: today.slice(0, 7), savedLabels: savedLabels ?? [],
+  };
+}
+
+export async function getDashboardData() {
+  const context = await tracker();
+  const { supabase, user, accounts, accountNames, savingsIds, savedLabels, today, error, recurringSyncOk } = context;
+  const month = today.slice(0, 7);
+  const nextMonth = shiftMonth(month, 1);
+  const checking = accounts?.filter((account) => account.type === "checking") ?? [];
+  const checkingIds = new Set(checking.map((account) => account.id));
+  const pending = Promise.all([
+    historyPage(context, {}, 1, defaultTransactionHistoryOptions, true),
+    getMonthlyTargets(supabase, user.id, month),
+    getRepayments(supabase, user.id),
+    checking.length ? getUnbookedExpenses(supabase, user.id, today) : null,
+  ]);
+
+  const routes: TransferRoutes = new Map();
+  const changes = new Map<string, number>();
+  const categories = new Set<string>();
+  let checkingBalance = checking.reduce((sum, account) => sum + account.opening_balance_cents, 0);
+  let savings = 0;
+  let income = 0;
+  let expenses = 0;
+  let balanceError = false;
+  // Only the overview needs lifetime balances. Keep receipts and descriptions out of this scan.
+  for (let offset = 0; accountNames.size; offset += batchSize) {
+    const { data, error } = await supabase.from("transactions")
+      .select("account_id, type, amount_cents, transaction_date, transfer_id, category")
+      .eq("user_id", user.id).order("id").range(offset, offset + batchSize - 1);
+    if (error || !data) {
+      balanceError = true;
+      break;
     }
+    for (const row of data) {
+      recordTransfer(routes, row);
+      if (row.category?.trim()) categories.add(row.category);
+      const change = row.type === "income" ? row.amount_cents : -row.amount_cents;
+      changes.set(row.account_id, (changes.get(row.account_id) ?? 0) + change);
+      const thisMonth = row.transaction_date.startsWith(month + "-");
+      if (row.transaction_date <= today) {
+        if (checkingIds.has(row.account_id)) checkingBalance += change;
+        if (thisMonth && row.transfer_id && savingsIds.has(row.account_id)) savings += change;
+      }
+      if (thisMonth && !row.transfer_id) {
+        if (row.type === "income") income += row.amount_cents;
+        else expenses += row.amount_cents;
+      }
+    }
+    if (data.length < batchSize) break;
+  }
+  const [history, targets, repayments, planned] = await pending;
+  const reservations = repayments ? repaymentReservations(repayments.to_pay.open, month, nextMonth) : null;
+  return {
+    accounts, error, balanceError, changes, income, expenses, savedLabels, month, today, nextMonth,
+    repayments, reservations, transactionCategories: sorted(categories),
+    recentTransactions: displayRows(history.visible, routes, accountNames),
+    historyError: history.historyError,
+    availableBudget: {
+      checking: !error && !balanceError && checkingIds.size ? checkingBalance : null,
+      planned, repaymentReserve: reservations?.thisMonth ?? null,
+      nextRepaymentReserve: reservations?.next ?? 0, nextMonth, recurringSyncOk,
+      savingsRemaining: !savingsIds.size ? 0 : targets.targetsError ? null
+        : targets.savingsPaused ? 0 : Math.max(0, targets.savingsGoalCents - savings),
+    },
+  };
+}
+
+async function readMonth({ supabase, user, savingsIds }: Tracker, month: string, detailed: boolean) {
+  const totals: PreviousMonth = { month, income: 0, expenses: 0, categoryExpenses: new Map() };
+  const bookings: CalendarBooking[] = [];
+  const routes: TransferRoutes = new Map();
+  const fixed: { id: string; date: string; description: string; amount_cents: number }[] = [];
+  let savings = 0;
+  for (let offset = 0; ; offset += batchSize) {
+    const { data, error } = await supabase.from("transactions")
+      .select("id, account_id, type, amount_cents, transaction_date, transfer_id, category, receipt_items, description, receipt_path, recurring_expense_id")
+      .eq("user_id", user.id).gte("transaction_date", month + "-01").lte("transaction_date", lastDayOfMonth(month))
+      .order("transaction_date").order("id").range(offset, offset + batchSize - 1);
+    if (error || !data) return null;
+    for (const row of data) {
+      const category = row.category?.trim() ? row.category : null;
+      const allocations = row.type === "expense" && !row.transfer_id
+        ? allocateExpenseCategories(row.amount_cents, category, row.receipt_items) : [];
+      if (row.transfer_id) {
+        if (!detailed) continue;
+        recordTransfer(routes, row);
+        if (savingsIds.has(row.account_id)) savings += row.type === "income" ? row.amount_cents : -row.amount_cents;
+        if (row.type === "income") continue;
+      } else if (row.type === "income") {
+        totals.income += row.amount_cents;
+      } else {
+        totals.expenses += row.amount_cents;
+        for (const part of allocations) {
+          const amounts = totals.categoryExpenses.get(part.category) ?? { bookedCents: 0, receiptCents: 0 };
+          amounts[part.source] += part.amountCents;
+          totals.categoryExpenses.set(part.category, amounts);
+        }
+        if (detailed && row.recurring_expense_id) {
+          fixed.push({ id: row.recurring_expense_id, date: row.transaction_date, description: row.description, amount_cents: row.amount_cents });
+        }
+      }
+      if (detailed) bookings.push({
+        id: row.id, account_id: row.account_id, type: row.type, amount_cents: row.amount_cents,
+        transaction_date: row.transaction_date, transfer_id: row.transfer_id, description: row.description,
+        hasReceipt: Boolean(row.receipt_path || row.receipt_items?.length),
+        labels: allocations.length ? [...new Set(allocations.map((item) => item.category ?? "Zonder label"))] : [category ?? "Zonder label"],
+      });
+    }
+    if (data.length < batchSize) break;
+  }
+  return { totals, bookings, routes, savings, fixed };
+}
+
+export async function getMonthData(requestedMonth?: string, compare?: string) {
+  const context = await tracker();
+  const { today, supabase, user, accountNames, savedLabels, recurringSyncOk } = context;
+  const { month, currentMonth } = getSummaryPeriod(requestedMonth, today);
+  const comparison = isCalendarMonth(compare) && compare <= currentMonth && compare !== month
+    ? compare : month > "0001-01" ? shiftMonth(month, -1) : null;
+  const [selected, previous, targets, planned] = await Promise.all([
+    readMonth(context, month, true),
+    comparison ? readMonth(context, comparison, false) : null,
+    getMonthlyTargets(supabase, user.id, month),
+    month === currentMonth ? getUnbookedExpenses(supabase, user.id, today) : [],
+  ]);
+  return {
+    today, month, currentMonth, ...targets, recurringSyncOk,
+    calendar: selected ? buildCalendar(selected.bookings, selected.routes, accountNames, savedLabels ?? []) : {},
+    hasError: Boolean(context.error) || !selected,
+    comparisonError: Boolean(comparison && !previous),
+    previous: previous?.totals ?? null,
+    income: selected?.totals.income ?? 0, expenses: selected?.totals.expenses ?? 0,
+    expenseCategories: selected?.totals.categoryExpenses ?? new Map(),
+    savings: selected?.savings ?? 0, hasSavingsAccount: context.savingsIds.size > 0,
+    fixed: selected?.fixed ?? [], planned, savedLabels: savedLabels ?? [],
+  };
+}

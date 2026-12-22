@@ -26,7 +26,7 @@ export async function renameCategory(formData: FormData) {
   if (error || count === null) redirect("/protected/categories?status=failed", RedirectType.replace);
   if (count === 0) redirect("/protected/categories?status=unchanged", RedirectType.replace);
 
-  revalidatePath("/protected");
+  revalidatePath("/protected", "layout");
   revalidatePath("/protected/categories");
   redirect("/protected/categories?status=updated&count=" + count, RedirectType.replace);
 }
