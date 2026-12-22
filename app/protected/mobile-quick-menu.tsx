@@ -9,7 +9,8 @@ import { quickEntries } from "@/lib/quick-entries";
 import { isCalendarMonth } from "./monthly-calendar";
 
 const icons = { quick: ArrowUpRight, income: ArrowDownLeft, transfer: ArrowLeftRight, receipt: ReceiptText };
-const entries = quickEntries.map((entry) => ({ ...entry, icon: icons[entry.key] }));
+const entries = [...quickEntries.map((entry) => ({ ...entry, icon: icons[entry.key] })),
+  { href: "/protected/bank-import", label: "Banktransacties importeren", icon: CreditCard }];
 const item = "tracker-item flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-medium text-muted-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-ring lg:flex-row lg:gap-2 lg:px-3 lg:text-sm lg:hover:bg-accent";
 
 export function TrackerNavigation() {
@@ -44,7 +45,7 @@ export function TrackerNavigation() {
       </Link>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button type="button" aria-label="Snel boeken" aria-current={path === "/protected/quick" ? "page" : undefined}
+          <button type="button" aria-label="Snel boeken" aria-current={(path === "/protected/quick" || path === "/protected/bank-import") ? "page" : undefined}
             className="tracker-book mx-auto flex flex-col items-center justify-center gap-2 rounded-2xl font-semibold focus-visible:ring-2 focus-visible:ring-ring lg:order-last lg:ml-3 lg:h-11 lg:flex-row lg:rounded-xl lg:bg-primary lg:px-4 lg:text-sm lg:text-primary-foreground lg:hover:opacity-90">
             <span className="tracker-plus grid place-items-center rounded-full bg-primary text-primary-foreground">
               <Plus className="size-7 lg:size-5" strokeWidth={2.5} aria-hidden />
