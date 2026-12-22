@@ -14,7 +14,7 @@ export type TransactionHistoryOptions = {
 
 export const defaultTransactionHistoryOptions: TransactionHistoryOptions = {
   sort: "newest",
-  pageSize: 25,
+  pageSize: 10,
 };
 
 export function parseTransactionHistoryOptions(

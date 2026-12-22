@@ -40,6 +40,16 @@ export function LabelField({ labels, name, value, defaultValue = "", onChange }:
     return () => select.removeEventListener(receiptLabelSuggestion, applySuggestion);
   }, [labels, name]);
 
+  useEffect(() => {
+    const form = selectRef.current?.form;
+    function reset() {
+      lastSuggested.current = "";
+      setPicked(defaultValue);
+    }
+    form?.addEventListener("reset", reset);
+    return () => form?.removeEventListener("reset", reset);
+  }, [defaultValue]);
+
   const fieldColor = appearance?.className ?? (selected ? "bg-background" : "border-primary/30 bg-accent text-primary");
 
   return (

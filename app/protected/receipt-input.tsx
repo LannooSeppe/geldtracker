@@ -192,8 +192,8 @@ export function ReceiptInput({ disabled, onPhotoChange }: ReceiptInputProps) {
   }
 
   return (
-    <fieldset className="space-y-3">
-      <legend className="font-medium">Bonnetje toevoegen (optioneel)</legend>
+    <fieldset className="min-w-0 space-y-3">
+      <legend className="sr-only">Bonfoto</legend>
 
       <input
         ref={cameraFileRef}

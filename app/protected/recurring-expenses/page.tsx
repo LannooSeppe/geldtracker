@@ -1,3 +1,5 @@
+import { accountCaption } from "../account-caption";
+import { AccountPicker } from "../account-picker";
 import { CalendarDays, Check, ChevronDown, Pause, Pencil, Play } from "lucide-react";
 import { PageHeading } from "../page-heading";
 import { Suspense } from "react";
@@ -80,7 +82,7 @@ async function RecurringExpenses({ searchParams }: RecurringExpensesPageProps) {
       .select("id, description, category, amount_cents, due_day, starts_on, active, auto_booked_through")
       .eq("user_id", user.id)
       .order("description"),
-    supabase.from("accounts").select("id, name, type").eq("user_id", user.id).is("archived_at", null).order("name"),
+    supabase.from("accounts").select("id, name, type").eq("user_id", user.id).is("archived_at", null).order("created_at").order("id"),
     supabase.from("transactions").select("recurring_expense_id")
       .eq("user_id", user.id)
       .eq("recurring_expense_month", monthStart),
@@ -89,6 +91,7 @@ async function RecurringExpenses({ searchParams }: RecurringExpensesPageProps) {
 
   if (error || !data) return <p role="alert">Je vaste kosten konden niet worden geladen.</p>;
 
+  const automaticAccount = accounts?.find((account) => account.type === "checking");
   const availableLabels = labels ?? [];
   const expenseLabels = availableLabels.some((label) => label.name === defaultRecurringExpenseCategory)
     ? availableLabels
@@ -126,7 +129,13 @@ async function RecurringExpenses({ searchParams }: RecurringExpensesPageProps) {
         <div className="shrink-0 space-y-2">
           <h2 id="vaste-kosten-overzicht" className="text-xl font-semibold">Geplande betalingen</h2>
           <p className="text-sm">Deze maand gepland: <strong>{euro.format(monthlyTotal / 100)}</strong></p>
-          <p className="text-sm text-muted-foreground">Vanaf de betaaldatum wordt de uitgave bij je volgende bezoek op je eerste actieve zichtrekening geboekt.</p>
+          {accounts && (
+            <p className="break-words text-sm text-muted-foreground">
+              {automaticAccount
+                ? <>Automatische boekingen gaan vanaf de betaaldatum naar <strong>{accountCaption(automaticAccount, accounts)}</strong>.</>
+                : "Voeg een zichtrekening toe voor automatische boekingen."}
+            </p>
+          )}
           {!syncOk && <p role="alert" className="text-sm">Automatisch boeken is tijdelijk niet gelukt.</p>}
           {(!accounts || !bookings) && <p role="alert">Boeken is momenteel niet beschikbaar.</p>}
           {accounts?.length === 0 && <p className="text-sm">Voeg eerst een rekening toe om te boeken.</p>}
@@ -183,12 +192,7 @@ async function RecurringExpenses({ searchParams }: RecurringExpensesPageProps) {
                       <ChevronDown aria-hidden="true" size={16} className="shrink-0 group-open:rotate-180 motion-safe:transition-transform" />
                     </summary>
                     <form action={bookRecurringExpense.bind(null, expense.id, currentMonth)} className="mt-3 space-y-3">
-                      <label className="block min-w-0 text-sm">
-                        Rekening
-                        <select name="account_id" className={fieldClass} defaultValue={accounts.find((account) => account.type === "checking")?.id} required>
-                          {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
-                        </select>
-                      </label>
+                      <AccountPicker accounts={accounts} />
                       <LabelField name="category" labels={expenseLabels} defaultValue={expense.category} />
                       <label className="block min-w-0 text-sm">
                         Betaaldatum

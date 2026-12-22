@@ -8,30 +8,53 @@ import { parseAmountCents } from "./parse-amount-cents";
 import { requireUser } from "./require-user";
 
 export async function addAccount(formData: FormData) {
-  const { supabase } = await requireUser();
-
-  const name = String(formData.get("name") ?? "").trim();
+  const { supabase, user } = await requireUser();
+  const path = formData.get("source") === "accounts" ? "/protected/accounts" : "/protected";
+  const name = z.string().trim().min(1).max(80).safeParse(formData.get("name"));
   const type = formData.get("type");
   const openingBalanceCents = parseAmountCents(formData.get("balance"));
 
   if (
-    !name ||
+    !name.success ||
     (type !== "checking" && type !== "savings") ||
     openingBalanceCents === null
   ) {
-    redirect("/protected?status=invalid");
+    redirect(path + "?status=invalid");
+  }
+
+  const { data: active, error: loadError } = await supabase.from("accounts")
+    .select("name").eq("user_id", user.id).is("archived_at", null);
+  if (loadError || !active) redirect(path + "?status=failed");
+  if (active.some((account) => account.name.trim().toLowerCase() === name.data.toLowerCase())) {
+    redirect(path + "?status=account-duplicate");
   }
 
   const { error } = await supabase.from("accounts").insert({
-    name,
+    user_id: user.id,
+    name: name.data,
     type,
     opening_balance_cents: openingBalanceCents,
   });
 
-  if (error) redirect("/protected?status=failed");
+  if (error) redirect(path + "?status=failed");
 
-  revalidatePath("/protected");
-  redirect("/protected?status=added");
+  revalidatePath("/protected", "layout");
+  redirect(path + "?status=added");
+}
+
+export async function renameAccount(formData: FormData) {
+  const { supabase } = await requireUser();
+  const path = "/protected/accounts?status=";
+  const id = z.guid().safeParse(formData.get("id"));
+  const name = z.string().trim().min(1).max(80).safeParse(formData.get("name"));
+  if (!id.success || !name.success) redirect(path + "account-name-invalid");
+
+  const { data, error } = await supabase.rpc("rename_tracker_account", {
+    p_id: id.data, p_name: name.data,
+  });
+  if (error || typeof data !== "string") redirect(path + "account-change-failed");
+  if (data === "account-renamed") revalidatePath("/protected", "layout");
+  redirect(path + encodeURIComponent(data));
 }
 
 export async function manageAccount(formData: FormData) {

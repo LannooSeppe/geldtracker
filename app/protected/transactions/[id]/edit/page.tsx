@@ -43,7 +43,7 @@ async function EditTransactionForm({ params, searchParams }: EditTransactionPage
       .eq("user_id", user.id)
       .is("transfer_id", null)
       .maybeSingle(),
-    supabase.from("accounts").select("id, name, archived_at").order("created_at"),
+    supabase.from("accounts").select("id, name, type, archived_at").eq("user_id", user.id).order("created_at"),
     getSavedLabels(supabase, user.id),
   ]);
 

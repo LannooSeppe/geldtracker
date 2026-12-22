@@ -1,3 +1,4 @@
+import { quickEntries } from "../quick-entries";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { hasEnvVars } from "../utils";
@@ -59,7 +60,7 @@ export async function updateSession(request: NextRequest) {
     if (request.nextUrl.pathname === "/protected/quick") {
       const entry = request.nextUrl.searchParams.get("entry");
       url.search = "";
-      url.searchParams.set("next", entry === "receipt" ? "/protected/quick?entry=receipt" : "/protected/quick");
+      url.searchParams.set("next", quickEntries.find(({ key }) => key === entry)?.href ?? "/protected/quick");
     }
     return NextResponse.redirect(url);
   }

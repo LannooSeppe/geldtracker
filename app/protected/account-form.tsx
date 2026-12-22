@@ -1,16 +1,18 @@
 import { addAccount } from "./actions/account";
 import { AccountSubmitButton } from "./account-submit-button";
 
-export function AccountForm({ status }: { status?: string }) {
-  const fieldClass = "mt-1 block w-full rounded border bg-background p-2";
+export function AccountForm({ status, management = false }: { status?: string; management?: boolean }) {
+  const fieldClass = "mt-1 block h-11 w-full min-w-0 rounded-lg border bg-background px-3";
 
   return (
     <form action={addAccount} className="min-w-0 space-y-4 p-4">
+      {management && <input type="hidden" name="source" value="accounts" />}
       <label className="block">
         Naam
         <input
           name="name"
-          placeholder="Bijv. Mijn zichtrekening"
+          maxLength={80}
+          placeholder="Bijv. Dagelijks of Gezamenlijk"
           required
           className={fieldClass}
         />
@@ -35,6 +37,7 @@ export function AccountForm({ status }: { status?: string }) {
         />
       </label>
 
+      {status === "account-duplicate" && <p role="alert">Je hebt al een rekening met die naam. Kies een andere naam.</p>}
       {status === "invalid" && (
         <p role="alert">Vul een naam en een bedrag in, bijvoorbeeld 125,50.</p>
       )}

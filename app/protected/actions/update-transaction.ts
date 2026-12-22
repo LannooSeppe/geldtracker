@@ -41,6 +41,7 @@ export async function updateTransaction(id: string, formData: FormData) {
     .from("accounts")
     .select("id")
     .eq("id", accountId)
+    .eq("user_id", user.id)
     .maybeSingle();
 
   if (accountError) redirect(editPath + "?status=failed");

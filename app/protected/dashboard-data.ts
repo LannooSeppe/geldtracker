@@ -1,5 +1,5 @@
-import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
+import { accountCaption } from "./account-caption";
+import { requireUser } from "./actions/require-user";
 import { getMonthlyTargets, getSummaryPeriod } from "./monthly-targets";
 import { brusselsDate, isCalendarMonth, shiftMonth } from "./monthly-calendar";
 import { getUnbookedExpenses, syncRecurringExpenses } from "./recurring-expenses";
@@ -26,20 +26,28 @@ export async function getDashboardData(
   comparisonMonth?: string,
 ) {
   const { pageSize: transactionsPerPage, sort } = options;
-  const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
-  
-    if (!user) redirect("/auth/login");
+  const { supabase, user } = await requireUser();
     const recurringSyncOk = await syncRecurringExpenses(supabase);
     const savedLabels = getSavedLabels(supabase, user.id);
-      const { data: allAccounts, error } = await supabase
+    const { data: allAccounts, error } = await supabase
       .from("accounts")
       .select("id, name, type, opening_balance_cents, archived_at")
+      .eq("user_id", user.id)
       .order("created_at");
     const accounts = allAccounts?.filter((account) => account.archived_at === null) ?? null;
     const accountId = allAccounts?.find((account) => account.id === filters.accountId)?.id;
     const transactionFilters = { ...filters, accountId };
     const dateRangeError = hasInvalidDateRange(transactionFilters);
+
+    const today = brusselsDate();
+    const { currentMonth, month } = getSummaryPeriod(requestedMonth, today);
+    const repaymentsPromise = getRepayments(supabase, user.id);
+    const nextMonth = shiftMonth(currentMonth, 1);
+    const targets = getMonthlyTargets(supabase, user.id, month);
+    const currentTargets = month === currentMonth ? targets : getMonthlyTargets(supabase, user.id, currentMonth);
+    const checkingAccounts = accounts?.filter((account) => account.type === "checking") ?? [];
+    const checkingIds = new Set(checkingAccounts.map((account) => account.id));
+    const plannedExpenses = checkingAccounts.length ? getUnbookedExpenses(supabase, user.id, today) : null;
 
     const maxPage = Math.floor(2_147_483_647 / transactionsPerPage);
     const page =
@@ -56,11 +64,11 @@ export async function getDashboardData(
       ? { data: null, error: null, count: null, status: null }
       : await transactionHistoryQuery(
           supabase,
-          "id, account_id, type, amount_cents, description, category, transaction_date, transfer_id, receipt_items, receipt_scanned",
+          "id, account_id, type, amount_cents, description, category, transaction_date, transfer_id, receipt_items, receipt_scanned, receipt_path",
           transactionFilters,
           sort,
           "exact",
-        ).range(offset, offset + transactionsPerPage);
+        ).eq("user_id", user.id).range(offset, offset + transactionsPerPage);
 
     const visibleTransactions = transactionRows?.slice(0, transactionsPerPage) ?? null;
     const historyError = offset > 0 && transactionStatus === 416 ? null : transactionError;
@@ -71,42 +79,19 @@ export async function getDashboardData(
       });
     }
 
-    const photoTransactionIds = new Set<string>();
-    if (visibleTransactions?.length) {
-      const { data: transactionsWithPhotos } = await supabase
-        .from("transactions")
-        .select("id")
-        .eq("user_id", user.id)
-        .in("id", visibleTransactions.map((transaction) => transaction.id))
-        .not("receipt_path", "is", null);
-
-      for (const transaction of transactionsWithPhotos ?? []) {
-        photoTransactionIds.add(transaction.id);
-      }
-    }
-
-    const recentTransactions = visibleTransactions?.map((transaction) => ({
+    const recentTransactions = visibleTransactions?.map(({ receipt_path, ...transaction }) => ({
       ...transaction,
-      hasReceiptPhoto: photoTransactionIds.has(transaction.id),
+      hasReceiptPhoto: Boolean(receipt_path),
     })) ?? null;
     const hasNextTransactionPage = matchingTransactionCount === null
       ? (transactionRows?.length ?? 0) > transactionsPerPage
       : offset + transactionsPerPage < matchingTransactionCount;
   
     const accountNames = new Map(
-      allAccounts?.map((account) => [account.id, account.archived_at ? account.name + " (gearchiveerd)" : account.name]),
+      allAccounts?.map((account) => [account.id, account.archived_at ? account.name + " (gearchiveerd)" : accountCaption(account, accounts ?? [])]),
     );
   
     const changes = new Map<string, number>();
-    const today = brusselsDate();
-    const { currentMonth, month } = getSummaryPeriod(requestedMonth, today);
-    const repaymentsPromise = getRepayments(supabase, user.id);
-    const nextMonth = shiftMonth(currentMonth, 1);
-    const targets = getMonthlyTargets(supabase, user.id, month);
-    const currentTargets = month === currentMonth ? targets : getMonthlyTargets(supabase, user.id, currentMonth);
-    const checkingAccounts = accounts?.filter((account) => account.type === "checking") ?? [];
-    const checkingIds = new Set(checkingAccounts.map((account) => account.id));
-    const plannedExpenses = checkingAccounts.length ? getUnbookedExpenses(supabase, user.id, today) : null;
     let checkingBalance = checkingAccounts.reduce((sum, account) => sum + account.opening_balance_cents, 0);
     let currentSavings = 0;
     const selectedComparison = isCalendarMonth(comparisonMonth) && comparisonMonth <= currentMonth && comparisonMonth !== month
@@ -138,6 +123,7 @@ export async function getDashboardData(
         const { data, error: transactionError } = await supabase
           .from("transactions")
           .select("account_id, type, amount_cents, transaction_date, transfer_id, category, receipt_items")
+          .eq("user_id", user.id)
           .order("id")
           .range(offset, offset + pageSize - 1);
   

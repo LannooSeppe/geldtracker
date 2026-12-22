@@ -59,6 +59,16 @@
 }
 
 @layer base {
+  html:has(#geldtracker-shell) {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+
+  @screen lg {
+    html:has(#geldtracker-shell) {
+      scroll-padding-block: 4.75rem 1rem;
+    }
+  }
+
   * {
     @apply border-border;
   }

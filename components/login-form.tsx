@@ -1,5 +1,6 @@
 "use client";
 
+import { quickEntries } from "@/lib/quick-entries";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -40,11 +41,7 @@ export function LoginForm({
       });
       if (error) throw error;
       const next = new URLSearchParams(window.location.search).get("next");
-      router.push(
-        next === "/protected/quick" || next === "/protected/quick?entry=receipt"
-          ? next
-          : "/protected",
-      );
+      router.push(quickEntries.find(({ href }) => href === next)?.href ?? "/protected");
     } catch (error: unknown) {
       const code = isAuthError(error) ? error.code : undefined;
       if (code === "invalid_credentials") {

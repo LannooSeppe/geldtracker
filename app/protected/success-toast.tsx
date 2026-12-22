@@ -23,6 +23,8 @@ const messages: Record<string, Record<string, string>> = {
     "transfer-added": "Overschrijving opgeslagen",
   },
   "/protected/accounts": {
+    added: "Rekening toegevoegd",
+    "account-renamed": "Rekeningnaam aangepast",
     "account-balance-saved": "Saldo aangepast",
     "account-archived": "Rekening gearchiveerd",
     "account-restored": "Rekening teruggezet",
