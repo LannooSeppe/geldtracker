@@ -126,7 +126,7 @@ export function RecentTransactions({
     <section id="recente-transacties" className="min-w-0 scroll-mt-4 space-y-4 rounded-3xl border bg-card p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex min-w-0 items-center gap-2 text-lg font-bold tracking-tight sm:text-xl">
-          <List aria-hidden="true" className="h-5 w-5 shrink-0 text-rose-700 dark:text-rose-300" />
+          <List aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" />
           Recente transacties
         </h2>
         <TransactionListMenu
@@ -136,7 +136,7 @@ export function RecentTransactions({
         />
       </div>
 
-      <form action="/protected#recente-transacties" method="get" className="space-y-2.5">
+      <form key={pageHref(1)} action="/protected#recente-transacties" method="get" className="space-y-2.5">
         {summaryMonth && <input type="hidden" name="month" value={summaryMonth} />}
         {summaryComparison && <input type="hidden" name="compare" value={summaryComparison} />}
         <div className="flex items-center gap-2">
@@ -181,9 +181,9 @@ export function RecentTransactions({
               </select>
             </label>
             <label className="min-w-0 text-sm">
-              Categorie
+              Label
               <select name="category" defaultValue={filters.category ?? ""} className={fieldClass}>
-                <option value="">Alle categorieën</option>
+                <option value="">Alle labels</option>
                 {filters.category && !categories.includes(filters.category) && (
                   <option value={filters.category}>{filters.category}</option>
                 )}
@@ -257,6 +257,7 @@ export function RecentTransactions({
         <p className="text-sm text-muted-foreground">
           {numberFormatter.format(matchingCount)}{" "}
           {matchingCount === 1 ? "transactie" : "transacties"}
+          {filters.accountId && <span className="break-words"> · {accountNames.get(filters.accountId)}</span>}
         </p>
       )}
 
@@ -292,8 +293,8 @@ export function RecentTransactions({
                 key={transaction.id}
                 className={"space-y-3 p-3 first:rounded-t-2xl last:rounded-b-2xl sm:p-4" + (receiptBadge ? " bg-primary/5" : "")}
               >
-                <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 sm:gap-3">
-                  <span className={"grid h-8 w-8 place-items-center rounded-xl " + tone}>
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 min-[400px]:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-3">
+                  <span className={"hidden h-8 w-8 place-items-center rounded-xl min-[400px]:grid " + tone}>
                     <Icon aria-hidden="true" className="h-4 w-4" />
                   </span>
                   <div className="min-w-0">

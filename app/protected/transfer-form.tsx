@@ -1,8 +1,9 @@
+import { AccountPicker } from "./account-picker";
 import { addQuickTransfer, addTransfer } from "./actions/transfer";
 import { CalendarField } from "./calendar-field";
 
 type TransferFormProps = {
-  accounts: { id: string; name: string }[];
+  accounts: { id: string; name: string; type: string }[];
   status?: string;
   quick?: boolean;
   defaultDate?: string;
@@ -17,17 +18,7 @@ export function TransferForm({ accounts, status, quick, defaultDate }: TransferF
         { name: "from_account", label: "Van rekening" },
         { name: "to_account", label: "Naar rekening" },
       ].map(({ name, label }) => (
-        <label key={name} className="block">
-          {label}
-          <select name={name} defaultValue="" required className={fieldClass}>
-            <option value="" disabled>Kies een rekening</option>
-            {accounts.map((account) => (
-              <option key={account.id} value={account.id}>
-                {account.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <AccountPicker key={name} name={name} label={label} accounts={accounts} />
       ))}
 
       <label className="block">
@@ -55,7 +46,7 @@ export function TransferForm({ accounts, status, quick, defaultDate }: TransferF
         <p role="alert">De overschrijving kon niet worden opgeslagen.</p>
       )}
 
-      <button className="rounded-xl bg-rose-700 px-4 py-2 font-medium text-white hover:bg-rose-800 dark:bg-rose-300 dark:text-rose-950 dark:hover:bg-rose-200">
+      <button className="min-h-11 rounded-xl bg-primary px-4 py-2 font-medium text-primary-foreground hover:opacity-90">
         Overschrijving opslaan
       </button>
     </form>

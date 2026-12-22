@@ -1,11 +1,12 @@
 import type { SavedLabel } from "./label-style";
 import { addQuickIncome, addQuickReceiptTransaction, addQuickTransaction, addTransaction } from "./actions/transaction";
+import { BookingButton } from "./booking-button";
 import { ReceiptText } from "lucide-react";
 import { ReceiptScan } from "./receipt-scan";
 import { TransactionFields } from "./transaction-fields";
 
 type TransactionFormProps = {
-  accounts: { id: string; name: string }[];
+  accounts: { id: string; name: string; type: string }[];
   categories: SavedLabel[];
   status?: string;
   mode?: "dashboard" | "quick" | "income" | "receipt";
@@ -59,6 +60,9 @@ export function TransactionForm({
       )}
 
 
+      {status === "transaction-account" && (
+        <p role="alert">Kies een actieve rekening voor deze transactie.</p>
+      )}
       {status === "transaction-invalid" && (
         <p role="alert">Kies een rekening, label en datum en gebruik een positief bedrag, zoals 6,50.</p>
       )}
@@ -66,9 +70,7 @@ export function TransactionForm({
         <p role="alert">De transactie kon niet worden opgeslagen.</p>
       )}
 
-      <button className="min-h-11 w-full px-4 py-2 sm:w-auto rounded-xl bg-rose-700 font-medium text-white hover:bg-rose-800 dark:bg-rose-300 dark:text-rose-950 dark:hover:bg-rose-200">
-        Transactie opslaan
-      </button>
+      <BookingButton />
     </form>
   );
 }

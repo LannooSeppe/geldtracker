@@ -1,5 +1,6 @@
 "use server";
 
+import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { parsePurchaseItems } from "../receipt-items";
@@ -34,11 +35,12 @@ async function saveTransaction(formData: FormData, statusPath: string) {
     allowNegative: false,
   });
 
+  if (!z.guid().safeParse(accountId).success) redirect(statusPath + "transaction-account");
+
   if (
-    !accountId ||
     (type !== "expense" && type !== "income") ||
     !category ||
-    !date ||
+    !z.iso.date().safeParse(date).success || date.startsWith("0000") ||
     cents === null ||
     cents <= 0
   ) {
@@ -59,6 +61,11 @@ async function saveTransaction(formData: FormData, statusPath: string) {
   if (merchant.length > 200 || receiptItems === null) {
     redirect(statusPath + "receipt-items-invalid");
   }
+
+  const { data: account, error: accountError } = await supabase.from("accounts")
+    .select("id").eq("id", accountId).eq("user_id", user.id).is("archived_at", null).maybeSingle();
+  if (accountError) redirect(statusPath + "transaction-failed");
+  if (!account) redirect(statusPath + "transaction-account");
 
   const receipt = formData.get("keep_receipt") === "yes" ? receipts[0] : undefined;
   let receiptPath: string | null = null;

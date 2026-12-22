@@ -1,3 +1,4 @@
+import { ChevronDown } from "lucide-react";
 import { monthDate } from "./monthly-calendar";
 import type { ExpenseCategoryTotals } from "./expense-breakdown";
 
@@ -46,8 +47,8 @@ export function MonthComparison({
     .sort((a, b) => Math.abs(b.difference) - Math.abs(a.difference));
 
   return (
-    <details className="animated-disclosure space-y-3 border-t pt-3">
-      <summary className="min-h-11 cursor-pointer py-2 font-semibold">Bekijk verschillen per maand</summary>
+    <details className="animated-disclosure group space-y-3 border-t">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 pt-2 text-sm font-semibold hover:text-primary [&::-webkit-details-marker]:hidden">Vergelijk met {monthLabel.format(monthDate(previous.month))}<ChevronDown aria-hidden size={17} className="group-open:rotate-180" /></summary>
       {(month === currentMonth || previous.month === currentMonth) && (
         <p className="text-sm text-muted-foreground">De lopende maand telt mee tot vandaag.</p>
       )}

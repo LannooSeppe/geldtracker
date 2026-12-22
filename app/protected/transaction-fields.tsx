@@ -1,3 +1,4 @@
+import { AccountPicker } from "./account-picker";
 import type { SavedLabel } from "./label-style";
 import { Plus } from "lucide-react";
 import Link from "next/link";
@@ -5,7 +6,7 @@ import { LabelField } from "./label-field";
 import { CalendarField } from "./calendar-field";
 
 type TransactionFieldsProps = {
-  accounts: { id: string; name: string }[];
+  accounts: { id: string; name: string; type: string }[];
   categories?: SavedLabel[];
   defaultDate?: string;
   defaultType?: "income" | "expense";
@@ -35,12 +36,9 @@ export function TransactionFields({
   return (
     <>
       <div className="grid grid-cols-2 gap-3">
-        <label className="col-span-2 min-w-0 text-sm font-medium">
-          Rekening
-          <select name="account_id" defaultValue={transaction?.account_id} className={fieldClass}>
-            {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
-          </select>
-        </label>
+        <div className="col-span-2 min-w-0">
+          <AccountPicker accounts={accounts} defaultValue={transaction?.account_id} />
+        </div>
         <label className="min-w-0 text-sm font-medium">
           Type
           <select name="type" defaultValue={transaction?.type ?? defaultType} className={fieldClass}>
@@ -61,7 +59,7 @@ export function TransactionFields({
 
       <div className="space-y-1">
         <LabelField name="category" labels={categories} defaultValue={transaction?.category} />
-        <Link href="/protected/categories" prefetch={false} className="inline-block text-xs font-medium text-rose-800 underline underline-offset-2 dark:text-rose-200">
+        <Link href="/protected/categories" prefetch={false} className="inline-block text-xs font-medium text-primary underline underline-offset-2">
           Labels beheren
         </Link>
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import type { SavedLabel } from "./label-style";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { receiptLabelSuggestion } from "./label-field";
 import { suggestReceiptCategory } from "./receipt-categories";
 import { formatReceiptCents, ReceiptItemFields, type EditableReceiptItem } from "./receipt-items-editor";
@@ -45,7 +45,7 @@ function fillInput(
 }
 
 export function ReceiptScan({ labels }: { labels: SavedLabel[] }) {
-  const itemsDetailsRef = useRef<HTMLDetailsElement>(null);
+  const fieldset = useRef<HTMLFieldSetElement>(null);
   const scanRequestRef = useRef<AbortController | null>(null);
   const [photo, setPhoto] = useState<File | null>(null);
   const [items, setItems] = useState<EditableReceiptItem[]>([]);
@@ -62,6 +62,24 @@ export function ReceiptScan({ labels }: { labels: SavedLabel[] }) {
     setReceiptScanned(false);
     if (receiptScanned) setItems([]);
   }, [receiptScanned]);
+
+  useEffect(() => {
+    const form = fieldset.current?.form;
+    function reset() {
+      setItems([]);
+      setReceiptScanned(false);
+    }
+    function guardScan(event: Event) {
+      if (scanRequestRef.current) event.preventDefault();
+    }
+    form?.addEventListener("reset", reset);
+    form?.addEventListener("submit", guardScan);
+    return () => {
+      form?.removeEventListener("reset", reset);
+      form?.removeEventListener("submit", guardScan);
+      scanRequestRef.current?.abort();
+    };
+  }, []);
 
   async function scanReceipt(form: HTMLFormElement | null) {
     if (!form || !photo || scanRequestRef.current) return;
@@ -124,13 +142,10 @@ export function ReceiptScan({ labels }: { labels: SavedLabel[] }) {
         })),
       );
       setReceiptScanned(true);
-      if (receipt.items.length > 0 && itemsDetailsRef.current) {
-        itemsDetailsRef.current.open = true;
-      }
 
       setMessage(
         receipt.currency === "EUR"
-          ? "Scan klaar. Kijk het totaal en de aankoopregels na vóór je opslaat."
+          ? "Bon gescand. Controleer het bedrag en kies een rekening."
           : "Scan klaar. De valuta was niet herkenbaar als euro. Vul bedragen zelf in euro in.",
       );
     } catch (problem) {
@@ -144,8 +159,8 @@ export function ReceiptScan({ labels }: { labels: SavedLabel[] }) {
   }
 
   return (
-    <fieldset className="space-y-3">
-      <legend className="font-medium">Bon en aankoopregels</legend>
+    <fieldset ref={fieldset} aria-busy={scanning} className="min-w-0 space-y-3">
+      <legend className="sr-only">Bon en aankoopregels</legend>
       {receiptScanned && <input type="hidden" name="receipt_scanned" value="yes" />}
 
       <ReceiptInput disabled={scanning} onPhotoChange={changePhoto} />
@@ -170,7 +185,7 @@ export function ReceiptScan({ labels }: { labels: SavedLabel[] }) {
         Foto bij de transactie bewaren
       </label>
 
-      <details ref={itemsDetailsRef} className="rounded-xl border bg-card">
+      <details className="rounded-xl border bg-card">
         <summary className={"flex min-h-11 cursor-pointer items-center rounded-xl px-3 py-2 text-sm font-semibold " +
           (items.length > 0 ? "bg-primary/10 text-primary hover:bg-primary/20" : "hover:bg-accent")}>
           {items.length > 0 ? `Bekijk bonartikelen (${items.length})` : "Aankoopregels toevoegen"}

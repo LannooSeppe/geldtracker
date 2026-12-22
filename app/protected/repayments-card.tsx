@@ -1,3 +1,4 @@
+import { AccountPicker } from "./account-picker";
 import { CalendarClock, CircleCheck, Plus, WalletCards } from "lucide-react";
 import Link from "next/link";
 import { bookRepayment, removeRepayment, saveRepayment } from "./actions/repayment";
@@ -30,7 +31,7 @@ export function RepaymentsCard({ repayments, initialDirection, ...props }: Props
   return (
     <section id="terugbetalingen" aria-labelledby="repayments-heading" className="min-w-0 scroll-mt-4 space-y-4 rounded-3xl border bg-card p-4 shadow-sm sm:p-5">
       <h2 id="repayments-heading" className="flex min-w-0 items-center gap-2 text-lg font-bold tracking-tight sm:text-xl">
-        <WalletCards aria-hidden="true" className="h-5 w-5 shrink-0 text-rose-700 dark:text-rose-300" />
+        <WalletCards aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" />
         Terugbetalingen
       </h2>
       <RepaymentViews key={initialDirection} initialDirection={initialDirection}
@@ -55,8 +56,6 @@ function RepaymentPanel({ repayments, reservations, nextMonth, today, accounts, 
     groups.set(month, items);
   }
   const labelsForBooking: SavedLabel[] = labels.length ? labels : [{ name: "Terugbetalingen", icon: "bank", color: "teal" }];
-  const accountDefault = accounts.find((account) => account.type === "checking")?.id;
-
   return (
     <div className="space-y-4">
       {status === statusPrefix + "invalid" && <p role="alert" className="text-sm">Controleer de ingevulde gegevens en de datum.</p>}
@@ -120,11 +119,7 @@ function RepaymentPanel({ repayments, reservations, nextMonth, today, accounts, 
                         <form action={bookRepayment} className="space-y-3 border-t pt-3">
                           <input name="id" type="hidden" value={item.id} />
                           <input name="direction" type="hidden" value={direction} />
-                          <label className="block text-sm">Rekening
-                            <select name="account" required defaultValue={accountDefault} className={input}>
-                              {accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}
-                            </select>
-                          </label>
+                          <AccountPicker name="account" accounts={accounts} />
                           <label className="block text-sm">{incoming ? "Ontvangstdatum" : "Betaaldatum"}
                             <CalendarField type="date" name="paid" defaultValue={today} max={today} required />
                           </label>

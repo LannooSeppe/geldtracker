@@ -1,6 +1,9 @@
+import { accountCaption } from "../account-caption";
+import { Pencil, Plus } from "lucide-react";
+import { AccountForm } from "../account-form";
 import { Suspense } from "react";
 import { PageLoader } from "../page-loader";
-import { deleteArchivedAccount, manageAccount } from "../actions/account";
+import { deleteArchivedAccount, manageAccount, renameAccount } from "../actions/account";
 import { requireUser } from "../actions/require-user";
 import { PageHeading } from "../page-heading";
 
@@ -26,6 +29,15 @@ async function Accounts({ searchParams }: Props) {
   const savingsCount = active.filter((account) => account.type === "savings").length;
   return (
     <>
+      <details className="animated-disclosure rounded-2xl border bg-card"
+        open={!active.some((account) => account.type === "checking") || ["invalid", "failed", "account-duplicate"].includes(status ?? "")}>
+        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-2xl bg-primary px-4 font-medium text-primary-foreground [&::-webkit-details-marker]:hidden">
+          <Plus aria-hidden="true" size={18} /> Rekening toevoegen
+        </summary>
+        <AccountForm management status={status} />
+      </details>
+      {status === "account-name-invalid" && <p role="alert">Kies een rekeningnaam van 1 tot 80 tekens.</p>}
+      {status === "account-name-taken" && <p role="alert">Deze naam is al in gebruik. Kies een andere naam.</p>}
       {status === "account-change-invalid" && <p role="alert">Vul een geldig saldo in of bevestig het archiveren.</p>}
       {status === "account-change-failed" && <p role="alert">De rekening kon niet worden aangepast.</p>}
       {status === "account-delete-unconfirmed" && <p role="alert">Bevestig dat je de rekening definitief wilt verwijderen.</p>}
@@ -34,8 +46,24 @@ async function Accounts({ searchParams }: Props) {
       <ul className="space-y-3">
         {active.map((account) => (
           <li key={account.id} className="min-w-0 space-y-2 rounded-2xl border bg-card p-4">
-            <h2 className="break-words font-semibold">{account.name}</h2>
+            <h2 className="break-words font-semibold">
+              {accountCaption(account, active)}
+            </h2>
             <p className="text-sm text-muted-foreground">{account.type === "savings" ? "Spaarrekening" : "Zichtrekening"}</p>
+            <details className="animated-disclosure">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-primary [&::-webkit-details-marker]:hidden">
+                <Pencil aria-hidden="true" size={16} /> Naam wijzigen
+              </summary>
+              <form action={renameAccount} className="flex flex-wrap items-end gap-2 border-t pt-3">
+                <input type="hidden" name="id" value={account.id} />
+                <label className="min-w-0 flex-auto text-sm">
+                  Rekeningnaam
+                  <input name="name" required maxLength={80} defaultValue={account.name}
+                    className="mt-1 block h-11 w-full min-w-0 rounded-lg border bg-background px-3" />
+                </label>
+                <button className="min-h-11 rounded-lg bg-primary px-4 text-sm text-primary-foreground">Naam opslaan</button>
+              </form>
+            </details>
             <details>
               <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-medium">Saldo corrigeren</summary>
               <form action={manageAccount} className="space-y-3 border-t pt-3">
