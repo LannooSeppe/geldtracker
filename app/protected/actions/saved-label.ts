@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { reorderLabels, type LabelMove } from "../label-order";
 import { isCustomLabelColor, isLabelColor, isLabelIcon, labelGroups } from "../label-style";
 import { getSavedLabels, parseSavedLabel } from "../saved-labels";
@@ -12,19 +12,19 @@ export async function manageSavedLabel(formData: FormData) {
   const name = parseSavedLabel(formData.get("name"));
   const intent = formData.get("intent");
   const path = "/protected/categories?status=";
-  if (!name || (intent !== "save" && intent !== "remove")) redirect(path + "label-invalid");
+  if (!name || (intent !== "save" && intent !== "remove")) redirect(path + "label-invalid", RedirectType.replace);
 
   const color = formData.get("color");
   const icon = formData.get("icon");
-  if (intent === "save" && ((!isLabelColor(color) && !isCustomLabelColor(color)) || !isLabelIcon(icon))) redirect(path + "label-invalid");
+  if (intent === "save" && ((!isLabelColor(color) && !isCustomLabelColor(color)) || !isLabelIcon(icon))) redirect(path + "label-invalid", RedirectType.replace);
   const requestedParent = formData.get("parent");
   let parentName: string | null = null;
   if (intent === "save" && requestedParent) {
     const labels = await getSavedLabels(supabase, user.id);
-    if (!labels) redirect(path + "label-failed");
+    if (!labels) redirect(path + "label-failed", RedirectType.replace);
     const parent = labels.find((label) => label.name === requestedParent && !label.parentName);
     if (!parent || parent.name.toLocaleLowerCase("nl-BE") === name.toLocaleLowerCase("nl-BE") ||
-      labels.some((label) => label.parentName === name)) redirect(path + "label-parent-invalid");
+      labels.some((label) => label.parentName === name)) redirect(path + "label-parent-invalid", RedirectType.replace);
     parentName = parent.name;
   }
 
@@ -35,9 +35,9 @@ export async function manageSavedLabel(formData: FormData) {
     ...(intent === "save" ? { color, icon, parent_name: parentName, parent_is_custom: true } : {}),
   });
 
-  if (error) redirect(path + "label-failed");
+  if (error) redirect(path + "label-failed", RedirectType.replace);
   revalidatePath("/protected", "layout");
-  redirect(path + (intent === "save" ? "label-saved" : "label-removed"));
+  redirect(path + (intent === "save" ? "label-saved" : "label-removed"), RedirectType.replace);
 }
 
 export async function saveLabelColor(color: string) {
@@ -54,7 +54,7 @@ export async function setLabelFavorite(formData: FormData) {
   const favorite = formData.get("favorite");
   const labels = await getSavedLabels(supabase, user.id);
   if ((favorite !== "yes" && favorite !== "no") || !labels?.some((label) => label.name === name)) {
-    redirect("/protected/categories?status=label-favorite-failed");
+    redirect("/protected/categories?status=label-favorite-failed", RedirectType.replace);
   }
 
   const { error } = await supabase.from("saved_label_preferences").upsert({
@@ -62,7 +62,7 @@ export async function setLabelFavorite(formData: FormData) {
     label_name: name,
     favorite: favorite === "yes",
   });
-  if (error) redirect("/protected/categories?status=label-favorite-failed");
+  if (error) redirect("/protected/categories?status=label-favorite-failed", RedirectType.replace);
   revalidatePath("/protected", "layout");
 }
 

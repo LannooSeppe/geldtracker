@@ -14,7 +14,7 @@ import {
 
 type RecentTransaction = {
   id: string;
-  account_id: string;
+  accountLine: string;
   type: string;
   amount_cents: number;
   description: string;
@@ -268,22 +268,22 @@ export function RecentTransactions({
       ) : recentTransactions?.length ? (
         <ul className="divide-y rounded-2xl border">
           {recentTransactions.map((transaction) => {
+            if (transaction.transfer_id !== null) {
+              return <TransferRow key={transaction.transfer_id} transaction={transaction} transferId={transaction.transfer_id} />;
+            }
             const isExpense = transaction.type === "expense";
             const label = styles.get(transaction.category);
             const amount = (isExpense ? -1 : 1) * transaction.amount_cents;
-            const isTransfer = transaction.transfer_id !== null;
             const receiptCount = Array.isArray(transaction.receipt_items) ? transaction.receipt_items.length : 0;
-            const hasReceiptDetails = !isTransfer && (receiptCount > 0 || transaction.hasReceiptPhoto);
-            const receiptBadge = !isTransfer && transaction.receipt_scanned === true
+            const hasReceiptDetails = (receiptCount > 0 || transaction.hasReceiptPhoto);
+            const receiptBadge = transaction.receipt_scanned === true
               ? "Gescande bon"
               : transaction.receipt_scanned === null && hasReceiptDetails
                 ? "Bongegevens"
                 : null;
-            const Icon = receiptBadge ? ReceiptText : isTransfer ? ArrowLeftRight : isExpense ? ArrowUpRight : ArrowDownLeft;
+            const Icon = receiptBadge ? ReceiptText : isExpense ? ArrowUpRight : ArrowDownLeft;
             const tone = receiptBadge
               ? "bg-primary/10 text-primary"
-              : isTransfer
-              ? "bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200"
               : isExpense
                 ? "bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-200"
                 : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200";
@@ -305,7 +305,7 @@ export function RecentTransactions({
                       <p className="text-xs font-semibold text-primary">{receiptBadge}</p>
                     )}
                     <p className="break-words text-sm text-muted-foreground">
-                      {accountNames.get(transaction.account_id) ?? "Rekening"}
+                      {transaction.accountLine}
                       {!label && transaction.category && <>{" · "}{transaction.category}</>}
                     </p>
                     {label && <p className="my-1"><LabelBadge label={label} /></p>}
@@ -321,27 +321,15 @@ export function RecentTransactions({
                       {isExpense ? "" : "+"}
                       {euro.format(amount / 100)}
                     </p>
-                    {transaction.transfer_id === null ? (
-                      <Link
-                        href={"/protected/transactions/" + encodeURIComponent(transaction.id) + "/edit"}
-                        prefetch={false}
-                        aria-label={"Bewerken " + transaction.description}
-                        title="Bewerken"
-                        className="grid h-11 w-11 place-items-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground"
-                      >
-                        <Pencil aria-hidden="true" className="h-4 w-4" />
-                      </Link>
-                    ) : (
-                      <Link
-                        href={"/protected/transfers/" + encodeURIComponent(transaction.transfer_id) + "/delete"}
-                        prefetch={false}
-                        aria-label={"Overschrijving verwijderen " + transaction.description}
-                        title="Overschrijving verwijderen"
-                        className="grid h-11 w-11 place-items-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground"
-                      >
-                        <Trash2 aria-hidden="true" className="h-4 w-4" />
-                      </Link>
-                    )}
+                    <Link
+                      href={"/protected/transactions/" + encodeURIComponent(transaction.id) + "/edit"}
+                      prefetch={false}
+                      aria-label={"Bewerken " + transaction.description}
+                      title="Bewerken"
+                      className="grid h-11 w-11 place-items-center rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground"
+                    >
+                      <Pencil aria-hidden="true" className="h-4 w-4" />
+                    </Link>
                   </div>
                 </div>
                 {hasReceiptDetails && (
@@ -385,5 +373,31 @@ export function RecentTransactions({
         </nav>
       )}
     </section>
+  );
+}
+
+function TransferRow({ transaction, transferId }: { transaction: RecentTransaction; transferId: string }) {
+  return (
+    <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 bg-indigo-50 p-3 first:rounded-t-2xl last:rounded-b-2xl dark:bg-indigo-950/60 sm:gap-x-3 sm:p-4">
+      <span className="grid size-8 place-items-center rounded-xl bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200 sm:row-span-3 sm:self-start">
+        <ArrowLeftRight aria-hidden size={16} />
+      </span>
+      <p className="col-span-2 break-words font-medium sm:col-span-1">{transaction.description}</p>
+      <p className="col-span-3 break-words text-sm font-medium text-indigo-800 dark:text-indigo-200 sm:col-span-1 sm:col-start-2 sm:row-start-2">
+        {transaction.accountLine}
+      </p>
+      <time dateTime={transaction.transaction_date}
+        className="col-span-2 break-words text-sm text-muted-foreground sm:col-span-1 sm:col-start-2 sm:row-start-3">
+        {dateFormatter.format(new Date(transaction.transaction_date))}
+      </time>
+      <p className="col-span-2 col-start-1 row-start-4 break-words font-semibold tabular-nums sm:col-span-1 sm:col-start-3 sm:row-start-1 sm:max-w-44 sm:text-right">
+        {euro.format(transaction.amount_cents / 100)}
+      </p>
+      <Link href={"/protected/transfers/" + encodeURIComponent(transferId) + "/delete"} prefetch={false}
+        aria-label={"Overschrijving verwijderen " + transaction.accountLine} title="Overschrijving verwijderen"
+        className="col-start-3 row-span-2 row-start-3 grid size-11 place-items-center justify-self-end rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground sm:row-start-2">
+        <Trash2 aria-hidden size={16} />
+      </Link>
+    </li>
   );
 }

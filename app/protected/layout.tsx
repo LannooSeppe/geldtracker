@@ -8,6 +8,7 @@ import { TrackerNavigation } from "./mobile-quick-menu";
 import { SuccessToast } from "./success-toast";
 import { getCurrentProfile } from "./profile/profile-data";
 import { ProfileThemeStyle } from "./profile/profile-theme-style";
+import { ReturnNavigation } from "./return-navigation";
 
 type Props = { children: React.ReactNode };
 
@@ -19,6 +20,7 @@ export default function ProtectedLayout({ children }: Props) {
         <span className="sr-only">Geldtracker laden</span>
       </div>
     }>
+      <Suspense fallback={null}><ReturnNavigation /></Suspense>
       <ProtectedShell>{children}</ProtectedShell>
     </Suspense>
   );

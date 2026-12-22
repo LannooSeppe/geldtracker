@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { isManagedCategory } from "../category-management";
 import { requireUser } from "./require-user";
 
@@ -13,7 +13,7 @@ export async function renameCategory(formData: FormData) {
 
   if (!isManagedCategory(from) || !isManagedCategory(to) || from === to ||
       formData.get("confirm") !== "yes") {
-    redirect("/protected/categories?status=invalid");
+    redirect("/protected/categories?status=invalid", RedirectType.replace);
   }
 
   const { count, error } = await supabase
@@ -23,10 +23,10 @@ export async function renameCategory(formData: FormData) {
     .eq("category", from)
     .is("transfer_id", null);
 
-  if (error || count === null) redirect("/protected/categories?status=failed");
-  if (count === 0) redirect("/protected/categories?status=unchanged");
+  if (error || count === null) redirect("/protected/categories?status=failed", RedirectType.replace);
+  if (count === 0) redirect("/protected/categories?status=unchanged", RedirectType.replace);
 
   revalidatePath("/protected");
   revalidatePath("/protected/categories");
-  redirect("/protected/categories?status=updated&count=" + count);
+  redirect("/protected/categories?status=updated&count=" + count, RedirectType.replace);
 }

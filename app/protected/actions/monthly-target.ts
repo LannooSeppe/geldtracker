@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { defaultSavingsGoalCents, getSummaryPeriod } from "../monthly-targets";
 import { parseAmountCents } from "./parse-amount-cents";
 import { requireUser } from "./require-user";
@@ -23,7 +23,7 @@ export async function saveMonthlyTarget(formData: FormData) {
     category.includes("\0") ||
     (changingPause ? target !== "savings" || month !== currentMonth : intent !== "save" && intent !== "remove")
   ) {
-    redirect(path + "&status=invalid");
+    redirect(path + "&status=invalid", RedirectType.replace);
   }
 
   const key = {
@@ -36,7 +36,7 @@ export async function saveMonthlyTarget(formData: FormData) {
     const { error } = await supabase.from("monthly_finance_targets")
       .upsert({ ...key, savings_paused: intent === "pause" }, { onConflict: "user_id,month,category" });
 
-    if (error) redirect(path + "&status=failed");
+    if (error) redirect(path + "&status=failed", RedirectType.replace);
   } else if (intent === "remove" && target === "category") {
     const { error } = await supabase
       .from("monthly_finance_targets")
@@ -45,21 +45,21 @@ export async function saveMonthlyTarget(formData: FormData) {
       .eq("month", key.month)
       .eq("category", key.category);
 
-    if (error) redirect(path + "&status=failed");
+    if (error) redirect(path + "&status=failed", RedirectType.replace);
   } else {
     const amount = intent === "remove" ? defaultSavingsGoalCents
       : parseAmountCents(formData.get("amount"), { allowNegative: false });
-    if (amount === null || amount <= 0) redirect(path + "&status=invalid");
+    if (amount === null || amount <= 0) redirect(path + "&status=invalid", RedirectType.replace);
 
     const { error } = await supabase
       .from("monthly_finance_targets")
       .upsert({ ...key, amount_cents: amount }, { onConflict: "user_id,month,category" });
 
-    if (error) redirect(path + "&status=failed");
+    if (error) redirect(path + "&status=failed", RedirectType.replace);
   }
 
   revalidatePath("/protected");
   revalidatePath("/protected/budgets");
   const status = intent === "pause" ? "savings-paused" : intent === "resume" ? "savings-resumed" : "saved";
-  redirect(path + "&status=" + status);
+  redirect(path + "&status=" + status, RedirectType.replace);
 }

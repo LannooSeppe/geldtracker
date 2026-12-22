@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { z } from "zod";
 import { receiptItemRevision } from "../receipt-item-revision";
 import { parsePurchaseItems, storedReceiptItemsSchema } from "../receipt-items";
@@ -9,16 +9,16 @@ import { requireUser } from "./require-user";
 
 export async function updateReceiptItems(id: string, revision: string, formData: FormData) {
   const { supabase, user } = await requireUser();
-  if (!z.guid().safeParse(id).success) redirect("/protected#recente-transacties");
+  if (!z.guid().safeParse(id).success) redirect("/protected#recente-transacties", RedirectType.replace);
   const path = "/protected/transactions/" + encodeURIComponent(id) + "/receipt";
   const items = formData.has("receipt_items") ? parsePurchaseItems(formData.get("receipt_items")) : null;
-  if (!items) redirect(path + "?status=invalid");
+  if (!items) redirect(path + "?status=invalid", RedirectType.replace);
 
   const { data: current, error: readError } = await supabase.from("transactions")
     .select("receipt_items").eq("id", id).eq("user_id", user.id).is("transfer_id", null).maybeSingle();
-  if (readError || !current) redirect(path + "?status=failed");
+  if (readError || !current) redirect(path + "?status=failed", RedirectType.replace);
   if (!storedReceiptItemsSchema.safeParse(current.receipt_items ?? []).success ||
-    receiptItemRevision(current.receipt_items) !== revision) redirect(path + "?status=stale");
+    receiptItemRevision(current.receipt_items) !== revision) redirect(path + "?status=stale", RedirectType.replace);
 
   const update = supabase.from("transactions").update({ receipt_items: items })
     .eq("id", id).eq("user_id", user.id).is("transfer_id", null);
@@ -26,10 +26,10 @@ export async function updateReceiptItems(id: string, revision: string, formData:
     ? update.is("receipt_items", null)
     : update.eq("receipt_items", JSON.stringify(current.receipt_items));
   const { data, error } = await guarded.select("id").maybeSingle();
-  if (error) redirect(path + "?status=failed");
-  if (!data) redirect(path + "?status=stale");
+  if (error) redirect(path + "?status=failed", RedirectType.replace);
+  if (!data) redirect(path + "?status=stale", RedirectType.replace);
 
   revalidatePath("/protected");
   revalidatePath(path);
-  redirect(path + "?status=saved");
+  redirect(path + "?status=saved", RedirectType.replace);
 }

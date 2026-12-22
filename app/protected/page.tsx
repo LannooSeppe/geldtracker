@@ -63,6 +63,7 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
     matchingTransactionCount,
     accountNames,
     changes,
+    calendar,
     monthlyIncome,
     monthlyExpenses,
     monthlyExpenseCategories,
@@ -153,6 +154,8 @@ async function AccountsDashboard({ searchParams }: ProtectedPageProps) {
           today={today} accounts={accounts ?? []} labels={savedLabels ?? []} status={status}
           initialDirection={repaymentView === "receive" ? "to_receive" : "to_pay"} />
         <MonthSummary
+          calendar={calendar}
+          today={today}
           income={monthlyIncome}
           expenses={monthlyExpenses}
           expenseCategories={monthlyExpenseCategories}

@@ -1,3 +1,4 @@
+import { accountLine, buildCalendar, recordTransfer, type CalendarBooking, type TransferRoutes } from "./calendar-data";
 import { accountCaption } from "./account-caption";
 import { requireUser } from "./actions/require-user";
 import { getMonthlyTargets, getSummaryPeriod } from "./monthly-targets";
@@ -55,6 +56,15 @@ export async function getDashboardData(
         ? requestedPage
         : 1;
     const offset = (page - 1) * transactionsPerPage;
+    const historyQuery = transactionHistoryQuery(
+      supabase,
+      "id, account_id, type, amount_cents, description, category, transaction_date, transfer_id, receipt_items, receipt_scanned, receipt_path",
+      transactionFilters,
+      sort,
+      "exact",
+    ).eq("user_id", user.id);
+    // Pick one leg before counting and paging. An account filter already selects one leg.
+    if (!accountId) historyQuery.or("transfer_id.is.null,type.eq.expense");
     const {
       data: transactionRows,
       error: transactionError,
@@ -62,13 +72,7 @@ export async function getDashboardData(
       status: transactionStatus,
     } = dateRangeError
       ? { data: null, error: null, count: null, status: null }
-      : await transactionHistoryQuery(
-          supabase,
-          "id, account_id, type, amount_cents, description, category, transaction_date, transfer_id, receipt_items, receipt_scanned, receipt_path",
-          transactionFilters,
-          sort,
-          "exact",
-        ).eq("user_id", user.id).range(offset, offset + transactionsPerPage);
+      : await historyQuery.range(offset, offset + transactionsPerPage);
 
     const visibleTransactions = transactionRows?.slice(0, transactionsPerPage) ?? null;
     const historyError = offset > 0 && transactionStatus === 416 ? null : transactionError;
@@ -79,10 +83,8 @@ export async function getDashboardData(
       });
     }
 
-    const recentTransactions = visibleTransactions?.map(({ receipt_path, ...transaction }) => ({
-      ...transaction,
-      hasReceiptPhoto: Boolean(receipt_path),
-    })) ?? null;
+    const routes: TransferRoutes = new Map();
+    const monthBookings: CalendarBooking[] = [];
     const hasNextTransactionPage = matchingTransactionCount === null
       ? (transactionRows?.length ?? 0) > transactionsPerPage
       : offset + transactionsPerPage < matchingTransactionCount;
@@ -122,7 +124,7 @@ export async function getDashboardData(
       for (let offset = 0; ; offset += pageSize) {
         const { data, error: transactionError } = await supabase
           .from("transactions")
-          .select("account_id, type, amount_cents, transaction_date, transfer_id, category, receipt_items")
+          .select("id, account_id, type, amount_cents, transaction_date, transfer_id, category, receipt_items, description, receipt_path")
           .eq("user_id", user.id)
           .order("id")
           .range(offset, offset + pageSize - 1);
@@ -143,16 +145,29 @@ export async function getDashboardData(
             }
           }
           const transactionMonth = transaction.transaction_date.slice(0, 7);
-          if (transaction.transfer_id === null && transactionMonth === month) {
-            if (transaction.type === "income") {
+          recordTransfer(routes, transaction);
+          if (transactionMonth === month && (!transaction.transfer_id || transaction.type === "expense")) {
+            const allocations = transaction.type === "expense" && !transaction.transfer_id
+              ? allocateExpenseCategories(transaction.amount_cents, category, transaction.receipt_items)
+              : [];
+            monthBookings.push({
+              id: transaction.id,
+              account_id: transaction.account_id,
+              type: transaction.type,
+              transfer_id: transaction.transfer_id,
+              amount_cents: transaction.amount_cents,
+              transaction_date: transaction.transaction_date,
+              description: transaction.description,
+              hasReceipt: Boolean(transaction.receipt_path || transaction.receipt_items?.length),
+              labels: allocations.length
+                ? [...new Set(allocations.map((item) => item.category ?? "Zonder label"))]
+                : [category ?? "Zonder label"],
+            });
+            if (transaction.transfer_id === null && transaction.type === "income") {
               monthlyIncome += transaction.amount_cents;
-            } else {
+            } else if (transaction.transfer_id === null) {
               monthlyExpenses += transaction.amount_cents;
-              for (const allocation of allocateExpenseCategories(
-                transaction.amount_cents,
-                category,
-                transaction.receipt_items,
-              )) {
+              for (const allocation of allocations) {
                 const totals = monthlyExpenseCategories.get(allocation.category) ?? {
                   bookedCents: 0,
                   receiptCents: 0,
@@ -204,6 +219,13 @@ export async function getDashboardData(
         if (data.length < pageSize) break;
       }
     }
+    const recentTransactions = visibleTransactions?.map(({ receipt_path, ...transaction }) => ({
+      ...transaction,
+      accountLine: accountLine(transaction, routes, accountNames),
+      hasReceiptPhoto: Boolean(receipt_path),
+    })) ?? null;
+    const resolvedLabels = await savedLabels;
+    const calendar = buildCalendar(monthBookings, routes, accountNames, resolvedLabels ?? []);
         const thisMonthTargets = await currentTargets;
         const repayments = await repaymentsPromise;
         const reservations = repayments ? repaymentReservations(repayments.to_pay.open, currentMonth, nextMonth) : null;
@@ -223,7 +245,8 @@ export async function getDashboardData(
             monthlyExpenses,
             monthlyExpenseCategories,
             previous,
-            savedLabels: await savedLabels,
+            savedLabels: resolvedLabels,
+            calendar,
             transactionCategories: [...transactionCategories].sort((a, b) => a.localeCompare(b, "nl-BE")),
             receiptCategories: [...receiptCategories].sort((a, b) => a.localeCompare(b, "nl-BE")),
             currentMonth,
