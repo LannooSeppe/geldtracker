@@ -36,6 +36,6 @@ export async function deleteTransaction(id: string) {
     if (storageError || !data?.length) status = "transaction-deleted-photo-remains";
   }
 
-  revalidatePath("/protected");
-  redirect("/protected?status=" + status + "#recente-transacties");
+  revalidatePath("/protected", "layout");
+  redirect("/protected/transactions?status=" + status);
 }

@@ -23,7 +23,7 @@ const date = new Intl.DateTimeFormat("nl-BE", { dateStyle: "long", timeZone: "UT
 export default function ReceiptPage(props: Props) {
   return (
     <main className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-5">
-      <PageHeading title="Bonartikelen" backHref="/protected#recente-transacties" backLabel="Terug naar transacties" />
+      <PageHeading title="Bonartikelen" backHref="/protected/transactions" backLabel="Terug naar transacties" />
       <Suspense fallback={<PageLoader label="Bonartikelen laden" />}>
         <Receipt {...props} />
       </Suspense>

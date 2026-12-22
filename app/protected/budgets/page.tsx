@@ -33,7 +33,7 @@ export default function BudgetsPage(props: BudgetsPageProps) {
     <main className="mx-auto w-full max-w-5xl space-y-4 p-5">
       <Suspense fallback={
         <>
-          <PageHeading title="Budgetten en spaardoel" backHref="/protected#maandoverzicht" backLabel="Terug naar maandoverzicht" />
+          <PageHeading title="Budgetten en spaardoel" backHref="/protected/month" backLabel="Terug naar maandoverzicht" />
           <PageLoader label="Budgetten en spaardoel laden" />
         </>
       }>
@@ -55,7 +55,7 @@ async function BudgetForms({ searchParams }: BudgetsPageProps) {
 
   return (
     <>
-      <PageHeading title="Budgetten en spaardoel" backHref={"/protected?month=" + month + "#maandoverzicht"} backLabel="Terug naar maandoverzicht" />
+      <PageHeading title="Budgetten en spaardoel" backHref={"/protected/month?month=" + month} backLabel="Terug naar maandoverzicht" />
       <h2 className="text-xl font-semibold">{monthLabel.format(new Date(month + "-01T00:00:00Z"))}</h2>
 
       {status === "invalid" && <p role="alert">Vul een categorie en een positief bedrag in, zoals 100,00.</p>}

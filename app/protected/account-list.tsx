@@ -49,11 +49,11 @@ export function AccountList({
             className="dashboard-reveal min-w-0"
             style={{ animationDelay: `${85 + Math.min(index, 5) * 55}ms` }}
           >
-            <Link href={"/protected?account=" + encodeURIComponent(account.id) + "#recente-transacties"}
+            <Link href={"/protected/transactions?account=" + encodeURIComponent(account.id)}
               prefetch={false} className="relative flex h-full flex-wrap items-center justify-between gap-2 rounded-2xl border bg-card py-2.5 pl-3 pr-8 shadow-sm sm:block transition-colors hover:border-primary focus-visible:ring-2 focus-visible:ring-ring sm:p-4">
               <span className="sr-only">Transacties van </span>
               <ArrowUpRight aria-hidden="true" size={16} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground sm:right-3 sm:top-3 sm:translate-y-0" />
-              <div className="flex min-w-[7rem] flex-1 items-center gap-2 sm:items-start sm:gap-2.5 sm:pr-4">
+              <div className="flex min-w-[8.25rem] flex-1 items-center gap-2 sm:items-start sm:gap-2.5 sm:pr-4">
                 <span className="grid h-8 w-8 shrink-0 sm:h-9 sm:w-9 place-items-center rounded-xl bg-primary/10 text-primary">
                   <Icon aria-hidden="true" className="h-4 w-4" />
                 </span>

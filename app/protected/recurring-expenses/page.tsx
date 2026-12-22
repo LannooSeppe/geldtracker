@@ -26,7 +26,7 @@ const cardActionClass = "flex size-11 shrink-0 cursor-pointer items-center justi
 export default function RecurringExpensesPage(props: RecurringExpensesPageProps) {
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 p-5 lg:max-w-6xl lg:space-y-6 lg:px-8">
-      <PageHeading title="Vaste kosten" backHref="/protected#maandoverzicht" backLabel="Terug naar maandoverzicht" />
+      <PageHeading title="Vaste kosten" backHref="/protected/month" backLabel="Terug naar maandoverzicht" />
       <Suspense fallback={<PageLoader label="Vaste kosten laden" />}>
         <RecurringExpenses {...props} />
       </Suspense>

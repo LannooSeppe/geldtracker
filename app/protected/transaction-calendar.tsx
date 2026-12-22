@@ -2,7 +2,7 @@
 
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ReceiptText, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { CalendarDay } from "./calendar-data";
 import { lastDayOfMonth, monthDate } from "./monthly-calendar";
 
@@ -63,12 +63,18 @@ export function TransactionCalendar({ month, today, days }: {
 
 function DayDetails({ date, day, close }: { date: string; day?: CalendarDay; close: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    dialog.current?.showModal();
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    // A cached page can be hidden while its native dialog still blocks input.
+    return () => element?.close();
   }, []);
 
   return (
-    <dialog ref={dialog} onClose={close} aria-labelledby="day-heading"
+    <dialog ref={dialog} aria-labelledby="day-heading"
+      onClose={(event) => {
+        if (!event.currentTarget.open && event.currentTarget.parentElement?.getClientRects().length) close();
+      }}
       onClick={(event) => {
         if (event.target === event.currentTarget) dialog.current?.close();
       }}

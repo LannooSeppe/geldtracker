@@ -43,6 +43,6 @@ async function saveTransfer(formData: FormData, statusPath: string) {
 
   if (error) redirect(statusPath + "transfer-failed");
 
-  revalidatePath("/protected");
+  revalidatePath("/protected", "layout");
   redirect(statusPath + "transfer-added");
 }

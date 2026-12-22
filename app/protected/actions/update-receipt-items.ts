@@ -9,7 +9,7 @@ import { requireUser } from "./require-user";
 
 export async function updateReceiptItems(id: string, revision: string, formData: FormData) {
   const { supabase, user } = await requireUser();
-  if (!z.guid().safeParse(id).success) redirect("/protected#recente-transacties", RedirectType.replace);
+  if (!z.guid().safeParse(id).success) redirect("/protected/transactions", RedirectType.replace);
   const path = "/protected/transactions/" + encodeURIComponent(id) + "/receipt";
   const items = formData.has("receipt_items") ? parsePurchaseItems(formData.get("receipt_items")) : null;
   if (!items) redirect(path + "?status=invalid", RedirectType.replace);
@@ -29,7 +29,7 @@ export async function updateReceiptItems(id: string, revision: string, formData:
   if (error) redirect(path + "?status=failed", RedirectType.replace);
   if (!data) redirect(path + "?status=stale", RedirectType.replace);
 
-  revalidatePath("/protected");
+  revalidatePath("/protected", "layout");
   revalidatePath(path);
   redirect(path + "?status=saved", RedirectType.replace);
 }

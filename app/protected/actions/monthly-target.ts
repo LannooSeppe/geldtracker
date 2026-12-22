@@ -58,7 +58,7 @@ export async function saveMonthlyTarget(formData: FormData) {
     if (error) redirect(path + "&status=failed", RedirectType.replace);
   }
 
-  revalidatePath("/protected");
+  revalidatePath("/protected", "layout");
   revalidatePath("/protected/budgets");
   const status = intent === "pause" ? "savings-paused" : intent === "resume" ? "savings-resumed" : "saved";
   redirect(path + "&status=" + status, RedirectType.replace);

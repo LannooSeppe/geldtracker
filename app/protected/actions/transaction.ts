@@ -114,6 +114,6 @@ async function saveTransaction(formData: FormData, statusPath: string) {
     redirect(statusPath + "transaction-failed");
   }
 
-  revalidatePath("/protected");
+  revalidatePath("/protected", "layout");
   redirect(statusPath + "transaction-added");
 }

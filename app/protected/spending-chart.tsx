@@ -1,3 +1,5 @@
+import Form from "next/form";
+import { isCustomLabelColor, labelSwatches, type SavedLabel } from "./label-style";
 import type { ExpenseCategoryTotals } from "./expense-breakdown";
 import { monthDate } from "./monthly-calendar";
 import type { PreviousMonth } from "./month-comparison";
@@ -16,10 +18,11 @@ function totalExpense(totals?: ExpenseCategoryTotals) {
   return (totals?.bookedCents ?? 0) + (totals?.receiptCents ?? 0);
 }
 
-export function SpendingChart({ month, categories, comparison, unavailable = false }: {
+export function SpendingChart({ month, categories, comparison, savedLabels, unavailable = false }: {
   month: string;
   categories: Map<string | null, ExpenseCategoryTotals>;
   comparison: PreviousMonth | null;
+  savedLabels: SavedLabel[];
   unavailable?: boolean;
 }) {
   const labels = new Set([...categories.keys(), ...(comparison?.categoryExpenses.keys() ?? [])]);
@@ -36,7 +39,12 @@ export function SpendingChart({ month, categories, comparison, unavailable = fal
     ...part, current: Math.max(0, part.current), comparison: Math.max(0, part.comparison),
   })).filter(({ current, comparison }) => current || comparison)
     .sort((a, b) => Math.max(b.current, b.comparison) - Math.max(a.current, a.comparison) || a.label.localeCompare(b.label, "nl-BE"));
-  const slices: Slice[] = positive.slice(0, 6).map((part, index) => ({ ...part, color: colors[index], members: [part.category] }));
+  const byName = new Map(savedLabels.map(({ name, color }) => [
+    name.toLocaleLowerCase("nl-BE"), isCustomLabelColor(color) ? color : labelSwatches[color],
+  ]));
+  const slices: Slice[] = positive.slice(0, 6).map((part, index) => ({
+    ...part, color: byName.get(part.label.toLocaleLowerCase("nl-BE")) ?? colors[index], members: [part.category],
+  }));
   if (positive.length > 6) {
     const remaining = positive.slice(6);
     slices.push({
@@ -115,12 +123,12 @@ export function SpendingChart({ month, categories, comparison, unavailable = fal
   );
 }
 
-export function SpendingChartCard({ month, currentMonth, categories, comparison, historyParams, hasError }: {
+export function SpendingChartCard({ month, currentMonth, categories, comparison, savedLabels, hasError }: {
   month: string;
   currentMonth: string;
   categories: Map<string | null, ExpenseCategoryTotals>;
   comparison: PreviousMonth | null;
-  historyParams: URLSearchParams;
+  savedLabels: SavedLabel[];
   hasError: boolean;
 }) {
   return (
@@ -129,6 +137,7 @@ export function SpendingChartCard({ month, currentMonth, categories, comparison,
         Uitgaven per label
       </h2>
       <SpendingChart
+        savedLabels={savedLabels}
         month={month}
         categories={hasError ? new Map() : categories}
         comparison={hasError && comparison ? { ...comparison, categoryExpenses: new Map() } : comparison}
@@ -137,10 +146,7 @@ export function SpendingChartCard({ month, currentMonth, categories, comparison,
       {hasError ? (
         <p role="alert" className="text-sm text-muted-foreground">De uitgaven voor deze grafiek konden niet worden geladen.</p>
       ) : (
-        <form method="get" action="/protected#spending-chart-heading" className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-2 border-t pt-3">
-          {Array.from(historyParams, ([name, value]) => (
-            <input key={name} type="hidden" name={name} value={value} />
-          ))}
+        <Form action="/protected/month#spending-chart-heading" prefetch={false} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-end gap-2 border-t pt-3">
           <input type="hidden" name="month" value={month} />
           <label className="min-w-0 text-sm">
             Vergelijk met
@@ -148,7 +154,7 @@ export function SpendingChartCard({ month, currentMonth, categories, comparison,
               min="0001-01" max={currentMonth} required />
           </label>
           <button type="submit" className="h-11 rounded-lg border px-3 text-sm font-medium hover:bg-accent">Vergelijken</button>
-        </form>
+        </Form>
       )}
     </aside>
   );

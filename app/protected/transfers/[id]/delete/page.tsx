@@ -12,14 +12,14 @@ type DeleteTransferProps = {
   searchParams: Promise<{ status?: string }>;
 };
 
-const transactionsPath = "/protected#recente-transacties";
+const transactionsPath = "/protected/transactions";
 const euro = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
 const dateFormat = new Intl.DateTimeFormat("nl-BE", { dateStyle: "long", timeZone: "UTC" });
 
 export default function DeleteTransferPage(props: DeleteTransferProps) {
   return (
     <main className="mx-auto w-full max-w-xl space-y-4 p-5">
-      <PageHeading title="Overschrijving verwijderen" backHref="/protected#recente-transacties" backLabel="Terug naar transacties" />
+      <PageHeading title="Overschrijving verwijderen" backHref="/protected/transactions" backLabel="Terug naar transacties" />
       <Suspense fallback={<PageLoader label="Overschrijving laden" />}>
         <ConfirmDelete {...props} />
       </Suspense>

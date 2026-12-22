@@ -13,7 +13,7 @@ const uuid = z.guid();
 const calendarDate = z.iso.date().refine((date) => !date.startsWith("0000"));
 
 function finish(status: string, direction: RepaymentDirection): never {
-  revalidatePath("/protected");
+  revalidatePath("/protected", "layout");
   const params = new URLSearchParams({
     status: direction === "to_receive" ? status.replace(/^repayment-/, "receivable-") : status,
   });

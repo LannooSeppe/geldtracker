@@ -17,6 +17,6 @@ export async function deleteTransfer(id: string) {
     redirect("/protected/transfers/" + id + "/delete?status=delete-failed");
   }
 
-  revalidatePath("/protected");
-  redirect("/protected#recente-transacties");
+  revalidatePath("/protected", "layout");
+  redirect("/protected/transactions?status=transfer-deleted");
 }

@@ -8,8 +8,6 @@ const messages: Record<string, Record<string, string>> = {
   "/protected": {
     added: "Rekening toegevoegd",
     "transaction-added": "Transactie opgeslagen",
-    "transaction-updated": "Wijzigingen opgeslagen",
-    "transaction-deleted": "Transactie verwijderd",
     "transfer-added": "Overschrijving opgeslagen",
     "repayment-saved": "Terugbetaling opgeslagen",
     "repayment-removed": "Terugbetaling verwijderd",
@@ -17,6 +15,11 @@ const messages: Record<string, Record<string, string>> = {
     "receivable-saved": "Te ontvangen bedrag opgeslagen",
     "receivable-removed": "Te ontvangen bedrag verwijderd",
     "receivable-booked": "Ontvangst geboekt als inkomst",
+  },
+  "/protected/transactions": {
+    "transaction-updated": "Wijzigingen opgeslagen",
+    "transaction-deleted": "Transactie verwijderd",
+    "transfer-deleted": "Overschrijving verwijderd",
   },
   "/protected/quick": {
     "transaction-added": "Transactie opgeslagen",
