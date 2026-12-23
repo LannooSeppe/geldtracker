@@ -150,8 +150,7 @@ export function Bulk({ items, labels }: { items: Item[]; labels: string[] }) {
           </div>
           {mode === "trash" ? (
             <p>
-              Bij overschrijvingen worden beide kanten verplaatst. Herstel via
-              Inzichten.
+              Bij overschrijvingen worden beide kanten verplaatst. Herstel via Profiel → Prullenbak en imports.
             </p>
           ) : (
             <label className="block">

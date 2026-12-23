@@ -52,9 +52,10 @@ export function SuccessToast() {
   const params = useSearchParams();
   const status = params.get("status");
   const receiptSaved = status === "saved" && /^\/protected\/transactions\/[^/]+\/receipt$/.test(pathname);
+  const route = pathname === "/protected/planning/repayments" ? "/protected" : pathname;
   const message = receiptSaved ? "Bonartikelen opgeslagen"
-    : status && Object.hasOwn(messages, pathname) && Object.hasOwn(messages[pathname], status)
-      ? messages[pathname][status] : null;
+    : status && Object.hasOwn(messages, route) && Object.hasOwn(messages[route], status)
+      ? messages[route][status] : null;
 
   useEffect(() => {
     if (!message) return;

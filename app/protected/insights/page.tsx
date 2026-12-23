@@ -1,13 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import {
-  ChartNoAxesCombined,
-  PiggyBank,
-  Tags,
-  ShoppingBasket,
-  History,
-  Users,
-} from "lucide-react";
+import { AnalysisNav } from "../sections";
 import { PageHeading } from "../page-heading";
 import { PageLoader } from "../page-loader";
 import { requireUser } from "../actions/require-user";
@@ -20,12 +13,9 @@ import { manage } from "./actions";
 import { Lab, Prices, type Price } from "./lab";
 import { period, distance, dateLabel, money, offset } from "./maths";
 const tabs = [
-  ["budget", "Budget", ChartNoAxesCombined],
-  ["potjes", "Spaarpotjes", PiggyBank],
-  ["regels", "Labelregels", Tags],
-  ["prijzen", "Prijzen", ShoppingBasket],
-  ["delen", "Delen", Users],
-  ["herstel", "Herstel", History],
+ ["budget","Vooruitblik",""],["prijzen","Prijzen",""],
+ ["potjes","Spaarpotjes","planning"],["delen","Gedeelde kosten","planning"],
+ ["regels","Automatische labels bij bankimport","profile"],["herstel","Prullenbak en imports","profile"]
 ] as const;
 const card = "min-w-0 space-y-4 rounded-3xl border bg-card p-4 sm:p-5";
 const field =
@@ -39,8 +29,8 @@ type Props = {
 };
 export default function Insights(props: Props) {
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-5 px-3 py-5 sm:p-6">
-      <PageHeading title="Inzichten" backHref="/protected" backLabel="Terug" />
+    <main className="mx-auto w-full max-w-6xl space-y-4 px-3 py-4 sm:space-y-6 sm:p-6">
+
       <Suspense fallback={<PageLoader label="Inzichten laden" />}>
         <Content {...props} />
       </Suspense>
@@ -61,26 +51,10 @@ const messages = new Map([
 ]);
 async function Content({ searchParams }: Props) {
   const { tab, result, page } = await searchParams;
-  const key = tabs.find(([v]) => v === tab)?.[0] || "budget";
+  const [key,title,parent]=tabs.find(([v])=>v===tab)??tabs[0];
   return (
     <>
-      <nav
-        aria-label="Inzichten"
-        className="grid grid-cols-3 gap-1.5 rounded-2xl border bg-card p-2 sm:grid-cols-6"
-      >
-        {tabs.map(([value, name, Icon]) => (
-          <Link
-            key={value}
-            href={"/protected/insights?tab=" + value}
-            prefetch={false}
-            aria-current={key === value ? "page" : undefined}
-            className="flex min-w-0 flex-col items-center gap-1 rounded-xl py-3 text-xs font-medium text-muted-foreground hover:bg-muted aria-[current]:bg-accent aria-[current]:text-primary sm:text-sm"
-          >
-            <Icon size={19} />
-            {name}
-          </Link>
-        ))}
-      </nav>
+      {parent?<PageHeading title={title} backHref={"/protected/"+parent} backLabel="Terug"/>:<><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Inzichten</h1><AnalysisNav active={key}/></>}
       {result && messages.has(result) && (
         <p className="rounded-xl border bg-card p-3" role="status">
           {messages.get(result)}
@@ -170,7 +144,7 @@ async function Panel({ tab, page }: { tab: string; page: number }) {
     if (!data) return failed;
     return (
       <section className={card}>
-        <h2 className={heading}>Prullenbak en bankimports</h2>
+
         <p className={note}>
           Alleen acties sinds deze update. Elke bevestigde reeks is een aparte
           import. Bij terugdraaien blijven bestaande boekingen behouden en
@@ -250,7 +224,7 @@ async function Panel({ tab, page }: { tab: string; page: number }) {
     if (!data) return failed;
     return (
       <section className={card}>
-        <h2 className={heading}>Automatische labels bij bankimport</h2>
+
         <p className={note}>
           Als de omschrijving deze tekst bevat, krijgt de regel dit label. De
           langste overeenkomst gaat voor. Je kunt het voorstel aanpassen. Sla
@@ -411,7 +385,7 @@ async function Panel({ tab, page }: { tab: string; page: number }) {
     if (!data) return failed;
     return (
       <section className={card}>
-        <h2 className={heading}>Gedeelde uitgaven</h2>
+
         <p className={note}>
           Kies bij Transacties ‘Selecteren of kosten delen’ en daarna ‘Uitgave
           delen’. De hele betaling blijft op je rekening. Je eigen aandeel zie
@@ -422,7 +396,7 @@ async function Panel({ tab, page }: { tab: string; page: number }) {
             Uitgave kiezen
           </Link>
           <Link
-            href="/protected?repaymentView=receive#terugbetalingen"
+            href="/protected/planning/repayments?repaymentView=receive#terugbetalingen"
             className="py-2 underline"
           >
             Te ontvangen

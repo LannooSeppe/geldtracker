@@ -1,6 +1,6 @@
 import { brusselsDate, lastDayOfMonth } from "./monthly-calendar";
 import { distance, perDay } from "./insights/maths";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown,Info } from "lucide-react";
 import Link from "next/link";
 import { monthDate } from "./monthly-calendar";
 
@@ -26,21 +26,20 @@ export function AvailableBudget({ checking, planned, savingsRemaining, repayment
     : checking - plannedTotal - savingsRemaining - repaymentReserve;
 
   return (
-    <section aria-labelledby="available-budget-heading" className="mb-3 space-y-2">
+    <section aria-labelledby="available-budget-heading" className="gt-available relative min-w-0">
       <div>
-        <h2 id="available-budget-heading" className="font-semibold">Nog vrij deze maand</h2>
+        <h2 id="available-budget-heading" className="pr-10 text-sm font-semibold">Nog vrij deze maand</h2>
         {available === null ? (
           <p className="mt-1 text-sm text-muted-foreground">Het vrije maandbudget kon niet worden berekend.</p>
         ) : (
-          <p className="mt-1 break-words text-3xl font-bold tabular-nums tracking-tight text-primary sm:text-4xl">{euro.format(available / 100)}</p>
+          <p className="mt-1 break-words text-4xl font-bold tabular-nums tracking-tight text-primary sm:text-5xl">{euro.format(available / 100)}</p>
         )}
       </div>
-      {available !== null && recurringSyncOk && <Link href="/protected/insights" prefetch={false} className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-xl bg-card px-3 py-2 text-sm"><span><strong>{euro.format(perDay(available,days) / 100)}</strong> per dag · {days} d.</span><span className="font-semibold text-primary">Inzichten →</span></Link>}
+      {available !== null && recurringSyncOk && <Link href="/protected/insights?tab=budget" prefetch={false} className="inline-flex min-h-11 flex-wrap items-center gap-x-1 text-sm hover:underline"><strong>{euro.format(perDay(available,days) / 100)}</strong> per dag <span className="text-muted-foreground">· nog {days} {days===1?"dag":"dagen"}</span><span className="ml-1 text-primary">→</span></Link>}
       {available !== null && checking !== null && plannedTotal !== undefined && savingsRemaining !== null && repaymentReserve !== null && (
-        <details className="animated-disclosure group">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 border-t text-sm font-medium text-primary [&::-webkit-details-marker]:hidden">
-            Hoe is dit berekend?
-            <ChevronDown size={16} aria-hidden="true" className="group-open:rotate-180 motion-safe:transition-transform" />
+        <details className="gt-calculation">
+          <summary aria-label="Berekening bekijken" title="Berekening bekijken" className="absolute -right-2 -top-3 grid size-11 cursor-pointer list-none place-items-center rounded-full text-primary hover:bg-primary/10 [&::-webkit-details-marker]:hidden">
+            <Info size={19} aria-hidden />
           </summary>
           <dl className="grid gap-2 text-sm sm:grid-cols-2">
             {([
@@ -60,11 +59,8 @@ export function AvailableBudget({ checking, planned, savingsRemaining, repayment
               Terugbetalingen in {monthFormat.format(monthDate(nextMonth))} · {euro.format(nextRepaymentReserve / 100)}
             </p>
           )}
-        </details>
-      )}
-      {!recurringSyncOk && <p role="status" className="text-sm text-muted-foreground">Automatisch boeken is tijdelijk niet gelukt.</p>}
       {planned && planned.length > 0 && (
-        <details className="animated-disclosure group border-t">
+        <details className="animated-disclosure group border-t mt-3">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 text-sm font-medium text-primary [&::-webkit-details-marker]:hidden">
             Geplande betalingen ({planned.length})
             <ChevronDown size={16} aria-hidden="true" className="group-open:rotate-180 motion-safe:transition-transform" />
@@ -86,6 +82,9 @@ export function AvailableBudget({ checking, planned, savingsRemaining, repayment
           </Link>
         </details>
       )}
+        </details>
+      )}
+      {!recurringSyncOk && <p role="status" className="text-sm text-muted-foreground">Automatisch boeken is tijdelijk niet gelukt.</p>}
     </section>
   );
 }
