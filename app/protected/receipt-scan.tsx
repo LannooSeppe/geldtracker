@@ -1,13 +1,15 @@
 "use client";
 
 import type { SavedLabel } from "./label-style";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { TrayContext } from "./receipt-tray";
+import { useContext, useCallback, useEffect, useRef, useState } from "react";
 import { receiptLabelSuggestion } from "./label-field";
 import { suggestReceiptCategory } from "./receipt-categories";
 import { formatReceiptCents, ReceiptItemFields, type EditableReceiptItem } from "./receipt-items-editor";
 import { ReceiptInput } from "./receipt-input";
 
 type ScannedReceipt = {
+  possibleDuplicate?:boolean;previousLabel?:string;
   merchant: string | null;
   date: string | null;
   currency: string | null;
@@ -45,6 +47,7 @@ function fillInput(
 }
 
 export function ReceiptScan({ labels }: { labels: SavedLabel[] }) {
+  const tray=useContext(TrayContext);
   const fieldset = useRef<HTMLFieldSetElement>(null);
   const scanRequestRef = useRef<AbortController | null>(null);
   const [photo, setPhoto] = useState<File | null>(null);
@@ -95,6 +98,8 @@ export function ReceiptScan({ labels }: { labels: SavedLabel[] }) {
     setScanning(true);
 
     try {
+      const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",await photo.arrayBuffer()))).join(".");
+      if(tray?.seen.has(fingerprint)&&!confirm("Deze foto is al gescand in deze sessie. Nogmaals AI gebruiken?"))return;
       const response = await fetch("/api/receipts/scan", {
         method: "POST",
         body,
@@ -111,6 +116,7 @@ export function ReceiptScan({ labels }: { labels: SavedLabel[] }) {
       const receipt: ScannedReceipt = await response.json();
       if (request.signal.aborted) return;
 
+      tray?.seen.add(fingerprint);
       if (receipt.merchant) {
         fillInput(form, "merchant", receipt.merchant);
         fillInput(form, "description", `Aankoop bij ${receipt.merchant}`, true);
@@ -125,7 +131,7 @@ export function ReceiptScan({ labels }: { labels: SavedLabel[] }) {
       const labelSelect = form.elements.namedItem("category");
       if (labelSelect instanceof HTMLSelectElement) {
         labelSelect.dispatchEvent(new CustomEvent(receiptLabelSuggestion, {
-          detail: suggestReceiptCategory(receipt.items),
+          detail: suggestReceiptCategory(receipt.items)==="Gemengd"?"Gemengd":receipt.previousLabel||suggestReceiptCategory(receipt.items),
         }));
       }
 
@@ -144,7 +150,7 @@ export function ReceiptScan({ labels }: { labels: SavedLabel[] }) {
       setReceiptScanned(true);
 
       setMessage(
-        receipt.currency === "EUR"
+        receipt.possibleDuplicate?"Mogelijk al geboekt. Er staat al een uitgave met dezelfde datum en hetzelfde bedrag. Controleer je transacties.":receipt.currency === "EUR"
           ? "Bon gescand. Controleer het bedrag en kies een rekening."
           : "Scan klaar. De valuta was niet herkenbaar als euro. Vul bedragen zelf in euro in.",
       );
@@ -168,11 +174,11 @@ export function ReceiptScan({ labels }: { labels: SavedLabel[] }) {
       {photo && (
         <button
           type="button"
-          disabled={scanning}
+          disabled={scanning||receiptScanned}
           onClick={(event) => void scanReceipt(event.currentTarget.form)}
           className="min-h-11 rounded-lg bg-primary px-4 py-2 font-medium text-primary-foreground disabled:opacity-60"
         >
-          {scanning ? "Bon wordt gescand…" : "Bon scannen"}
+          {scanning ? "Bon wordt gescand…" : receiptScanned?"Bon gescand":"Bon scannen"}
         </button>
       )}
 

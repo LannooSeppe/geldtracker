@@ -293,3 +293,47 @@
     to { opacity: 1; transform: translateY(0); }
   }
 }
+
+.gt-private [data-money], .gt-private input[inputmode=decimal], .gt-private input[name=amount] {
+ filter: blur(7px);
+ user-select: none;
+}
+@media (prefers-reduced-motion:no-preference) {
+ #geldtracker-shell main:not(:has([data-page-loader])) { animation: gt-page-in 180ms ease-out; }
+ @keyframes gt-page-in {from{opacity:.6;translate:0 4px}to{opacity:1;translate:0 0}}
+ #geldtracker-shell button:active {scale:.98}
+}
+@media(max-width: 380px){#geldtracker-shell header>div {gap:3px;padding-inline:5px}
+ #geldtracker-shell header>div>a:first-child {font-size:0;gap:0}}
+@media (max-width: 700px) {
+  body [data-radix-popper-content-wrapper]:has(.gt-sheet) {
+    inset: auto 0 0 !important;
+    transform: none !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+  body .gt-sheet {
+    border-radius: 1.6rem 1.6rem 0 0;
+    max-height: 78dvh;
+    padding: .6rem 1rem calc(1rem + env(safe-area-inset-bottom));
+    box-shadow: 0 0 0 100vmax #0006;
+    animation: none;
+  }
+  .gt-sheet::before {
+    content: "";
+    display: block;
+    margin: .25rem auto .65rem;
+    width: 2.4rem;
+    border-radius: 1rem;
+    border-top: 4px solid hsl(var(--muted-foreground) / .45);
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    body .gt-sheet[data-state=open] {animation: gt-up .2s ease-out}
+    @keyframes gt-up {from{translate:0 40px;opacity:.5}}
+  }
+  body:has(.tracker-nav) {overscroll-behavior-y: contain}
+}
+@media (prefers-reduced-motion:no-preference) {
+  #accounts-heading ~ * .tabular-nums, #geldtracker-shell main .tabular-nums {animation:gt-amount .28s ease-out}
+  @keyframes gt-amount {from {opacity:.25;translate:0 3px}}
+}

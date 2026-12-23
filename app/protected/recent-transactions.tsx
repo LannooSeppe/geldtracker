@@ -295,6 +295,7 @@ export function RecentTransactions({
             return (
               <li
                 key={transaction.id}
+                data-swipe=""
                 className={"space-y-3 p-3 first:rounded-t-2xl last:rounded-b-2xl sm:p-4" + (receiptBadge ? " bg-primary/5" : "")}
               >
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2 min-[400px]:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-3">

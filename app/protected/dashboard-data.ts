@@ -14,6 +14,14 @@ import { hasInvalidDateRange, transactionHistoryQuery, type TransactionFilters }
 const batchSize = 100;
 const previewLength = 5;
 
+type Total = {account_id:string; type:string; amount_cents:number; transaction_date:string; internal:boolean};
+type Rollup = {totals:Total[]; labels:string[]; items:string[]};
+async function summary({supabase,today}:Tracker, filters:boolean):Promise<Rollup|null> {
+  const {data,error}=await supabase.rpc("tracker_rollup",{p_day:today,p_filters:filters});
+  if(error || !data || !Array.isArray(data.totals) || !Array.isArray(data.labels) || !Array.isArray(data.items)) return null;
+  return data;
+}
+
 async function tracker() {
   const { supabase, user } = await requireUser();
   const today = brusselsDate();
@@ -61,9 +69,19 @@ async function historyPage(
     : await query.range(offset, offset + size - (preview ? 1 : 0));
   const historyError = offset > 0 && status === 416 ? null : error;
   if (historyError) console.error("Transacties laden", { code: historyError.code, status });
+  const visible = data?.slice(0,size) ?? null;
+  const routes: TransferRoutes = new Map();
+  const ids = [...new Set(visible?.flatMap(row => row.transfer_id ? [row.transfer_id] : []) ?? [])];
+  let routeError = false;
+  if (ids.length) {
+    const legs = await supabase.from("transactions").select("account_id,type,transfer_id")
+      .eq("user_id",user.id).in("transfer_id",ids);
+    if (!legs.data || legs.error) routeError=true;
+    for(const row of legs.data ?? []) recordTransfer(routes,row);
+  }
   return {
-    visible: data?.slice(0, size) ?? null,
-    historyError: Boolean(historyError),
+    visible, routes,
+    historyError: Boolean(historyError || routeError),
     transactionFilters, dateRangeError, page,
     matchingCount: count,
     hasNextPage: count === null ? (data?.length ?? 0) > size : offset + size < count,
@@ -93,8 +111,11 @@ export async function getTransactionsData(
   const categories = new Set<string>();
   const receipts = new Set<string>();
   const routes: TransferRoutes = new Map();
+  const compact = await summary(context,true);
+  for(const name of compact?.labels ?? []) categories.add(name);
+  for(const name of compact?.items ?? []) receipts.add(name);
   let labelsError = Boolean(context.error);
-  for (let offset = 0; ; offset += batchSize) {
+  for (let offset = 0; !compact; offset += batchSize) {
     const { data, error } = await supabase.from("transactions")
       .select("account_id, type, transfer_id, category, receipt_items")
       .eq("user_id", user.id).order("id").range(offset, offset + batchSize - 1);
@@ -113,10 +134,10 @@ export async function getTransactionsData(
     }
     if (data.length < batchSize) break;
   }
-  const { visible, transactionFilters, ...page } = await history;
+  const { visible, routes: visibleRoutes, transactionFilters, ...page } = await history;
   return {
     ...page, labelsError, accountNames, filters: transactionFilters, options,
-    recentTransactions: displayRows(visible, routes, accountNames),
+    recentTransactions: displayRows(visible, compact ? visibleRoutes : routes, accountNames),
     categories: sorted(categories), receiptCategories: sorted(receipts),
     currentMonth: today.slice(0, 7), savedLabels: savedLabels ?? [],
   };
@@ -144,17 +165,21 @@ export async function getDashboardData() {
   let income = 0;
   let expenses = 0;
   let balanceError = false;
-  // Only the overview needs lifetime balances. Keep receipts and descriptions out of this scan.
+  // Older databases still work until the migration is applied.
+  const compact = await summary(context,false);
+  for (const label of compact?.labels ?? []) categories.add(label);
   for (let offset = 0; accountNames.size; offset += batchSize) {
-    const { data, error } = await supabase.from("transactions")
-      .select("account_id, type, amount_cents, transaction_date, transfer_id, category")
-      .eq("user_id", user.id).order("id").range(offset, offset + batchSize - 1);
+    const { data, error } = compact
+      ? {data:compact.totals.map(({internal,...total})=>({...total,transfer_id:internal ? "internal" : null,category:""})),error:null}
+      : await supabase.from("transactions")
+        .select("account_id, type, amount_cents, transaction_date, transfer_id, category")
+        .eq("user_id", user.id).order("id").range(offset, offset + batchSize - 1);
     if (error || !data) {
       balanceError = true;
       break;
     }
     for (const row of data) {
-      recordTransfer(routes, row);
+      if (!compact) recordTransfer(routes, row);
       if (row.category?.trim()) categories.add(row.category);
       const change = row.type === "income" ? row.amount_cents : -row.amount_cents;
       changes.set(row.account_id, (changes.get(row.account_id) ?? 0) + change);
@@ -168,14 +193,14 @@ export async function getDashboardData() {
         else expenses += row.amount_cents;
       }
     }
-    if (data.length < batchSize) break;
+    if (compact || data.length < batchSize) break;
   }
   const [history, targets, repayments, planned] = await pending;
   const reservations = repayments ? repaymentReservations(repayments.to_pay.open, month, nextMonth) : null;
   return {
     accounts, error, balanceError, changes, income, expenses, savedLabels, month, today, nextMonth,
     repayments, reservations, transactionCategories: sorted(categories),
-    recentTransactions: displayRows(history.visible, routes, accountNames),
+    recentTransactions: displayRows(history.visible, compact ? history.routes : routes, accountNames),
     historyError: history.historyError,
     availableBudget: {
       checking: !error && !balanceError && checkingIds.size ? checkingBalance : null,
