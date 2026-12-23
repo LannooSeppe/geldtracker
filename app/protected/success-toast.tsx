@@ -58,6 +58,7 @@ export function SuccessToast() {
 
   useEffect(() => {
     if (!message) return;
+    if(!window.matchMedia("(prefers-reduced-motion: reduce)").matches) navigator.vibrate?.(16);
     const timer = window.setTimeout(() => {
       const current = new URL(window.location.href);
       if (current.pathname !== pathname || current.searchParams.get("status") !== status) return;

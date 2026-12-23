@@ -94,7 +94,13 @@ export async function POST(request: Request) {
       );
     }
 
-    return Response.json(receipt, {
+    const expenses=()=>supabase.from("transactions").select("category").eq("user_id",user.id).eq("type","expense").is("transfer_id",null);
+    const [existing,previous]=await Promise.all([
+      receipt.currency==="EUR" && receipt.totalCents && receipt.date && z.iso.date().safeParse(receipt.date).success
+      ? expenses().eq("transaction_date",receipt.date).eq("amount_cents",receipt.totalCents).limit(1):null,
+      receipt.merchant?expenses().eq("merchant",receipt.merchant).neq("category","Gemengd").order("transaction_date",{ascending:false}).limit(1):null,
+    ]);
+    return Response.json({...receipt,possibleDuplicate:!!existing?.data?.length,previousLabel:previous?.data?.[0]?.category}, {
       headers: { "Cache-Control": "private, no-store" },
     });
     } catch (error) {

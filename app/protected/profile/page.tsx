@@ -1,3 +1,4 @@
+import { Preferences } from "../device";
 import { KeyRound } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -95,6 +96,7 @@ async function ProfileEditor({ searchParams }: Props) {
         </div>
       </section>
 
+      <Preferences id={user.id} />
       <section aria-labelledby="profile-security" className={card}>
         <h2 id="profile-security" className="text-lg font-semibold">Account</h2>
         <details className="rounded-xl border px-3">

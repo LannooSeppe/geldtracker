@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CalendarDays, ChartPie, CreditCard,
   Ellipsis, House, List, Plus, ReceiptText, Repeat, Tags, Target, WalletCards } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -14,6 +14,10 @@ const entries = [...quickEntries.map((entry) => ({ ...entry, icon: icons[entry.k
 const item = "tracker-item flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-medium text-muted-foreground hover:text-primary focus-visible:ring-2 focus-visible:ring-ring lg:flex-row lg:gap-2 lg:px-3 lg:text-sm lg:hover:bg-accent";
 
 export function TrackerNavigation() {
+  const router=useRouter();
+  function warm(href:string){
+    return {prefetch:false,onPointerEnter:()=>router.prefetch(href),onFocus:()=>router.prefetch(href)};
+  }
   const path = usePathname();
   const params = useSearchParams();
   const month = params.get("month");
@@ -42,7 +46,7 @@ export function TrackerNavigation() {
       <Link href="/protected" prefetch={false} aria-current={path === "/protected" ? "page" : undefined} className={item}>
         <House size={20} aria-hidden /> Overzicht
       </Link>
-      <Link href="/protected/transactions" prefetch={false} aria-current={transactions ? "page" : undefined} className={item}>
+      <Link href="/protected/transactions" {...warm("/protected/transactions")} aria-current={transactions ? "page" : undefined} className={item}>
         <List size={20} aria-hidden /> Transacties
       </Link>
       <DropdownMenu>
@@ -55,7 +59,7 @@ export function TrackerNavigation() {
             <span className="text-[11px] text-primary lg:text-sm lg:text-primary-foreground"><span className="hidden lg:inline">Snel boeken</span><span className="lg:hidden">Boeken</span></span>
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent sideOffset={12} className="max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto min-w-52 rounded-2xl p-1.5">
+        <DropdownMenuContent sideOffset={12} className="gt-sheet max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto min-w-52 rounded-2xl p-1.5">
           {entries.map(({ href, label, icon: Icon }) => (
             <DropdownMenuItem key={href} asChild>
               <Link href={href} prefetch={false} className="min-h-11 gap-3 rounded-xl px-3">
@@ -65,14 +69,15 @@ export function TrackerNavigation() {
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
-      <Link href={monthHref} prefetch={false} aria-current={path === "/protected/month" ? "page" : undefined} className={item}>
+      <Link href={monthHref} {...warm(monthHref)} aria-current={path === "/protected/month" ? "page" : undefined} className={item}>
         <CalendarDays size={20} aria-hidden /> Maand
       </Link>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button type="button" className={item} aria-current={extra ? "page" : undefined}><Ellipsis size={20} aria-hidden /> Meer</button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" sideOffset={10} className="max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto min-w-52 rounded-2xl p-1.5">
+        <DropdownMenuContent align="end" sideOffset={10} className="gt-sheet max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto min-w-52 rounded-2xl p-1.5">
+          <DropdownMenuItem asChild><a href="/offline.html" className="min-h-11 gap-3 rounded-xl px-3"><ReceiptText size={17} className="text-primary"/>Offline boeken</a></DropdownMenuItem>
           {more.map(({ href, label, icon: Icon }) => (
             <DropdownMenuItem key={href} asChild>
               <Link href={href} prefetch={false} className="min-h-11 gap-3 rounded-xl px-3">

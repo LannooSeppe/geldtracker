@@ -1,3 +1,5 @@
+import { ReceiptTray } from "./receipt-tray";
+import { Device } from "./device";
 import { LogoutButton } from "@/components/logout-button";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { BrandLink } from "@/components/brand-link";
@@ -27,7 +29,7 @@ export default function ProtectedLayout({ children }: Props) {
 }
 
 async function ProtectedShell({ children }: Props) {
-  const { profile } = await getCurrentProfile();
+  const { profile, user } = await getCurrentProfile();
 
   return (
     <div id="geldtracker-shell" className="flex min-h-screen flex-col bg-background pb-[calc(7rem+env(safe-area-inset-bottom))] lg:pb-0">
@@ -37,6 +39,7 @@ async function ProtectedShell({ children }: Props) {
           <BrandLink href="/protected" />
           <Suspense fallback={null}><TrackerNavigation /></Suspense>
           <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+            <Device id={user.id} />
             <ThemeSwitcher />
             <Link href="/protected/profile" aria-label="Mijn profiel" title="Mijn profiel"
               className="grid size-11 shrink-0 place-items-center rounded-xl border hover:bg-accent">
@@ -47,7 +50,7 @@ async function ProtectedShell({ children }: Props) {
         </div>
       </header>
 
-      {children}
+      <ReceiptTray key={user.id}>{children}</ReceiptTray>
       <Suspense fallback={null}><SuccessToast /></Suspense>
     </div>
   );

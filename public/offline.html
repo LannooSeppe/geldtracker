@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#201316" />
+    <meta name="robots" content="noindex" />
+    <title>Offline boeken · Geldtracker</title>
+    <link rel="stylesheet" href="/offline.css" />
+    <script defer src="/offline.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a href="/protected">← Geldtracker</a><span id="network"></span>
+      </header>
+      <h1>Offline boeken</h1>
+      <p id="status" role="status">Even laden…</p>
+      <form id="unlock" hidden>
+        <label
+          >Lokale wachtzin<input
+            type="password"
+            id="pass"
+            autocomplete="off"
+            minlength="12"
+            required
+            maxlength="160"
+            placeholder="Minstens 12 tekens"
+        /></label>
+        <label id="repeat"
+          >Herhaal de wachtzin<input
+            type="password"
+            id="again"
+            autocomplete="off"
+        /></label>
+        <button id="openVault">Openen</button
+        ><small
+          >Deze wachtzin versleutelt alleen de wachtrij in deze browser. Er is
+          geen herstel. Bij het wissen van browsergegevens verlies je
+          niet-verzonden boekingen.</small
+        >
+      </form>
+      <div id="active" hidden>
+        <div class="row">
+          <strong id="count"></strong
+          ><button class="link" id="lock">Vergrendel</button>
+        </div>
+        <form id="expense">
+          <label
+            >Bedrag in euro<input
+              id="amount"
+              inputmode="decimal"
+              required
+              placeholder="0,00"
+              pattern="[0-9]{1,12}([,.][0-9]{1,2})?"
+          /></label>
+          <label>Rekening<select id="account" required></select></label>
+          <label>Datum<input id="day" type="date" required /></label>
+          <label
+            >Label<input
+              id="category"
+              maxlength="100"
+              required
+              placeholder="Boodschappen"
+          /></label>
+          <label
+            >Omschrijving<input
+              id="description"
+              maxlength="200"
+              placeholder="Optioneel"
+          /></label>
+          <label
+            >Bon bewaren zonder AI-scan<input
+              id="photo"
+              type="file"
+              accept="image/jpeg,image/webp,image/png"
+          /></label>
+          <button>Uitgave bewaren</button>
+          <small
+            >Wanneer je online bent, verstuurt dit scherm de wachtrij
+            automatisch zolang het open en ontgrendeld is. Na sluiten open je
+            Offline boeken opnieuw.</small
+          >
+        </form>
+        <h2>Wachtrij</h2>
+        <section id="items"></section>
+        <button id="retry">Opnieuw synchroniseren</button>
+        <button id="forget" class="link">Offline boeken uitschakelen</button>
+      </div>
+    </main>
+  </body>
+</html>

@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { TrayContext } from "./receipt-tray";
+import { compress } from "./photo-tools";
+import { useContext, useEffect, useRef, useState } from "react";
 
 type CameraSide = "environment" | "user";
 
@@ -13,6 +15,12 @@ const photoTypes = ["image/jpeg", "image/png", "image/webp"];
 const maxPhotoSize = 3 * 1024 * 1024;
 
 export function ReceiptInput({ disabled, onPhotoChange }: ReceiptInputProps) {
+  const tray=useContext(TrayContext);
+  const [processing,busy]=useState(false);
+  const [original,restore]=useState<File|null>(null);
+  const [note,announce]=useState("");
+  const loading=useRef(false);
+  disabled=disabled||processing;
   const videoRef = useRef<HTMLVideoElement>(null);
   const cameraFileRef = useRef<HTMLInputElement>(null);
   const pickerRef = useRef<HTMLInputElement>(null);
@@ -44,16 +52,18 @@ export function ReceiptInput({ disabled, onPhotoChange }: ReceiptInputProps) {
 
   useEffect(() => {
     const form = cameraFileRef.current?.form;
+    function prevent(e:Event){if(loading.current)e.preventDefault()}
+    form?.addEventListener("submit",prevent);
     function resetPhoto(event: Event) {
       queueMicrotask(() => {
         if (!event.defaultPrevented) {
-          setPreviewUrl("");
+          restore(null);announce("");setPreviewUrl("");
           onPhotoChange(null);
         }
       });
     }
     form?.addEventListener("reset", resetPhoto);
-    return () => form?.removeEventListener("reset", resetPhoto);
+    return () => {form?.removeEventListener("reset", resetPhoto);form?.removeEventListener("submit",prevent)};
   }, [onPhotoChange]);
 
   function showPhoto(photo: File) {
@@ -64,6 +74,7 @@ export function ReceiptInput({ disabled, onPhotoChange }: ReceiptInputProps) {
   }
 
   function removePhoto() {
+    restore(null);announce("");
     if (cameraFileRef.current) cameraFileRef.current.value = "";
     if (pickerRef.current) pickerRef.current.value = "";
     setPreviewUrl("");
@@ -71,22 +82,32 @@ export function ReceiptInput({ disabled, onPhotoChange }: ReceiptInputProps) {
     setError("");
   }
 
-  function choosePhoto(input: HTMLInputElement, otherInput: HTMLInputElement | null) {
-    const photo = input.files?.[0];
-    if (!photo) return;
-
-    if (!photoTypes.includes(photo.type) || photo.size === 0 || photo.size > maxPhotoSize) {
-      input.value = "";
-      if (!otherInput?.files?.length) {
-        setPreviewUrl("");
-        onPhotoChange(null);
-      }
-      setError("Kies een JPG-, PNG- of WebP-foto van maximaal 3 MB.");
-      return;
+  async function prepare(file:File,trim=true) {
+    if(loading.current)return;
+    loading.current=true;busy(true);
+    removePhoto();
+    try {
+      if(!photoTypes.includes(file.type)||!file.size||file.size>20*1024*1024)throw Error();
+      const result=await compress(file,trim);
+      const data=new DataTransfer();data.items.add(result.file);
+      const input=pickerRef.current;if(!input)return;
+      input.files=data.files;
+      if(input.files.length!==1)throw Error();
+      showPhoto(result.file);
+      if(result.cropped)restore(file);
+      announce((result.cropped?"Witte randen bijgesneden · ":"")+"Foto klaar · "+Math.ceil(result.file.size/1024)+" kB");
+      return true;
+    } catch {setError("Kies een leesbare JPG-, PNG- of WebP-foto tot 20 MB.");return false}
+    finally{loading.current=false;busy(false)}
+  }
+  async function choosePhoto(input:HTMLInputElement){
+    const files=Array.from(input.files??[]);
+    if(!files.length)return;
+    if(files.length+(tray?.files.length??0)>10||files.some(f=>f.size>20*1024*1024)){
+      input.value="";removePhoto();setError("Kies maximaal tien foto's, elk tot 20 MB.");return;
     }
-
-    if (otherInput) otherInput.value = "";
-    showPhoto(photo);
+    if(files.length>1)tray?.setFiles([...tray.files,...files.slice(1)]);
+    await prepare(files[0]);
   }
 
   function closeCamera() {
@@ -184,7 +205,7 @@ export function ReceiptInput({ disabled, onPhotoChange }: ReceiptInputProps) {
         }
 
         if (pickerRef.current) pickerRef.current.value = "";
-        showPhoto(photo);
+        announce("");restore(null);showPhoto(photo);
       },
       "image/jpeg",
       0.85,
@@ -201,7 +222,7 @@ export function ReceiptInput({ disabled, onPhotoChange }: ReceiptInputProps) {
         name="receipt"
         accept={photoTypes.join(",")}
         capture="environment"
-        onChange={(event) => choosePhoto(event.currentTarget, pickerRef.current)}
+        onChange={(event) => choosePhoto(event.currentTarget)}
         hidden
       />
 
@@ -253,6 +274,15 @@ export function ReceiptInput({ disabled, onPhotoChange }: ReceiptInputProps) {
         </div>
       )}
 
+      {processing&&<p role="status">Foto verkleinen…</p>}
+      {note&&<p className="text-sm text-muted-foreground">{note}</p>}
+      {original&&<button type="button" disabled={disabled} className="min-h-11 underline" onClick={()=>prepare(original,false)}>Volledige foto gebruiken</button>}
+      {tray&&tray.files.length>0&&<div className="space-y-2 rounded-xl border p-3 text-sm">
+      <strong>Nog {tray.files.length} {tray.files.length===1?'foto':'foto’s'} in deze sessie</strong>
+      <p>Boek elke bon apart. Bij het herladen verdwijnt de lijst.</p>
+      <div className="flex flex-wrap gap-3">
+      <button type="button" disabled={disabled||!!previewUrl} className="min-h-11 text-primary underline disabled:opacity-50" onClick={async()=>{if(await prepare(tray.files[0]))tray.setFiles(tray.files.slice(1))}}>Volgende foto</button>
+      <button type="button" disabled={disabled} className="min-h-11 underline" onClick={()=>tray.setFiles([])}>Lijst leegmaken</button></div></div>}
       {previewUrl && (
         <div className="space-y-2">
           {/* eslint-disable-next-line @next/next/no-img-element -- Local photo preview. */}
@@ -281,11 +311,11 @@ export function ReceiptInput({ disabled, onPhotoChange }: ReceiptInputProps) {
       )}
 
       <input
-        ref={pickerRef}
+        ref={pickerRef} multiple
         type="file"
         name="receipt"
         accept={photoTypes.join(",")}
-        onChange={(event) => choosePhoto(event.currentTarget, cameraFileRef.current)}
+        onChange={(event) => choosePhoto(event.currentTarget)}
         hidden
       />
       <button
@@ -294,7 +324,7 @@ export function ReceiptInput({ disabled, onPhotoChange }: ReceiptInputProps) {
         disabled={disabled}
         className="block rounded border px-3 py-2"
       >
-        Bestaande foto kiezen
+        Foto’s kiezen (max. 10)
       </button>
     </fieldset>
   );
