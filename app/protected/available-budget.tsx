@@ -1,3 +1,5 @@
+import { brusselsDate, lastDayOfMonth } from "./monthly-calendar";
+import { distance, perDay } from "./insights/maths";
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { monthDate } from "./monthly-calendar";
@@ -16,6 +18,8 @@ export function AvailableBudget({ checking, planned, savingsRemaining, repayment
   nextMonth: string;
   recurringSyncOk: boolean;
 }) {
+  const today = brusselsDate();
+  const days = distance(today, lastDayOfMonth(today.slice(0,7))) + 1;
   const plannedTotal = planned?.reduce((sum, expense) => sum + expense.amount_cents, 0);
   const available = checking === null || plannedTotal === undefined || savingsRemaining === null || repaymentReserve === null
     ? null
@@ -31,6 +35,7 @@ export function AvailableBudget({ checking, planned, savingsRemaining, repayment
           <p className="mt-1 break-words text-3xl font-bold tabular-nums tracking-tight text-primary sm:text-4xl">{euro.format(available / 100)}</p>
         )}
       </div>
+      {available !== null && recurringSyncOk && <Link href="/protected/insights" prefetch={false} className="flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-xl bg-card px-3 py-2 text-sm"><span><strong>{euro.format(perDay(available,days) / 100)}</strong> per dag · {days} d.</span><span className="font-semibold text-primary">Inzichten →</span></Link>}
       {available !== null && checking !== null && plannedTotal !== undefined && savingsRemaining !== null && repaymentReserve !== null && (
         <details className="animated-disclosure group">
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 border-t text-sm font-medium text-primary [&::-webkit-details-marker]:hidden">

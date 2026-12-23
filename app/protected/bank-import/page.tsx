@@ -20,7 +20,7 @@ export default function Page() {
 }
 async function Content() {
   const { supabase, user } = await requireUser();
-  const [accounts, labels, costs, synced] = await Promise.all([
+  const [accounts, labels, costs, synced, rules] = await Promise.all([
     supabase
       .from("accounts")
       .select("id,name,type")
@@ -34,8 +34,9 @@ async function Content() {
       .eq("user_id", user.id)
       .eq("active", true),
     syncRecurringExpenses(supabase),
+    supabase.from("tracker_rules").select("pattern,category").eq("user_id",user.id),
   ]);
-  if (!accounts.data || !labels || !costs.data || !synced)
+  if (!accounts.data || !labels || !costs.data || !synced || !rules.data)
     return (
       <p role="alert">
         Rekeningen, labels of vaste kosten niet beschikbaar. Probeer opnieuw.
@@ -44,6 +45,7 @@ async function Content() {
   if (!accounts.data.length) return <p>Voeg eerst een rekening toe.</p>;
   return (
     <Importer
+      rules={rules.data}
       accounts={accounts.data.map((a) => ({
         ...a,
         name: accountCaption(a, accounts.data),

@@ -28,6 +28,7 @@ export type Row = Scan & {
   other: string;
 };
 export type Context = {
+  rules?: {pattern:string;category:string}[];
   history: Booking[];
   labels: string[];
   fixed: { description: string; amount_cents: number; category: string }[];
@@ -157,7 +158,8 @@ export function prepare(
             key(name).length >= 5 && key(row.description).startsWith(key(name)),
         ),
       );
-    row.category =
+    const rule=ctx.rules?.filter(v=>row.description.toLowerCase().includes(v.pattern.toLowerCase())).sort((a,b)=>b.pattern.length-a.pattern.length)[0];
+    row.category = rule?.category ||
       previous?.category ||
       (info.fixed && key(row.description).includes(key(info.fixed.description))
         ? info.fixed.category

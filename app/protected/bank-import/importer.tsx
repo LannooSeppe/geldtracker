@@ -27,7 +27,7 @@ const card =
   "min-w-0 space-y-4 rounded-3xl border bg-card p-4 shadow-sm sm:p-6";
 const primary =
   "block w-full rounded-xl bg-primary p-3 text-center font-semibold text-primary-foreground disabled:opacity-50";
-type Props = Omit<Context, "history"> & { today: string };
+type Props = Omit<Context, "history"> & { today: string; rules: {pattern:string;category:string}[] };
 
 type Field =
   "date" | "description" | "amount" | "choice" | "category" | "other";
@@ -77,7 +77,7 @@ function rowErrors(
   return errors;
 }
 
-export function Importer({ accounts, labels, fixed, today }: Props) {
+export function Importer({ accounts, labels, fixed, today, rules }: Props) {
   const [account, setAccount] = useState("");
   const [state, setState] = useState<Snapshot | null>(null);
   const [rows, setRows] = useState<Draft[]>([]);
@@ -325,7 +325,7 @@ export function Importer({ accounts, labels, fixed, today }: Props) {
           <>
             <Pictures
               onReady={(input, values) => {
-                setRows(prepare(input, ctx));
+                setRows(prepare(input, {...ctx,rules}));
                 setBalances(values);
                 const first = values.find((v) => v !== null);
                 setBank(decimal(first ?? null));
