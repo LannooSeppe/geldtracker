@@ -18,7 +18,7 @@ function finish(status: string, direction: RepaymentDirection): never {
     status: direction === "to_receive" ? status.replace(/^repayment-/, "receivable-") : status,
   });
   if (direction === "to_receive") params.set("repaymentView", "receive");
-  redirect("/protected?" + params.toString() + "#terugbetalingen");
+  redirect("/protected/planning/repayments?" + params.toString() + "#terugbetalingen");
 }
 
 function getDirection(formData: FormData): RepaymentDirection {

@@ -337,3 +337,57 @@
   #accounts-heading ~ * .tabular-nums, #geldtracker-shell main .tabular-nums {animation:gt-amount .28s ease-out}
   @keyframes gt-amount {from {opacity:.25;translate:0 3px}}
 }
+
+/* Overview */
+.gt-top > div {padding-block:.65rem}
+.gt-summary {
+ position:relative; isolation:isolate; overflow:hidden; display:grid;
+ padding:1.15rem;gap:.8rem;border-radius:1.5rem;
+ background:linear-gradient(115deg,hsl(var(--primary)/.12),hsl(var(--primary)/.025)),hsl(var(--card));
+}
+.gt-summary:before {
+ content:"";position:absolute;z-index:-1;pointer-events:none;
+ width:30rem;height:30rem;left:48%;top:-19rem;
+ background:repeating-radial-gradient(ellipse at center, transparent 0 11px,hsl(var(--primary)/.09) 12px,transparent 13px);
+ mask-image:linear-gradient(115deg,transparent 20%,black 72%);
+ transform:rotate(-25deg) scaleX(.85);
+}
+.gt-month {border-top:1px solid hsl(var(--foreground)/.1);padding-top:.8rem}
+.gt-accounts>ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+.gt-accounts li>a {display:block;padding:.85rem;box-shadow:none}
+.gt-accounts li>a>svg {top:1rem;right:.7rem;transform:none}
+.gt-accounts li>a>div{min-width:0;align-items:flex-start;flex-direction:column;padding:0;gap:.45rem}
+.gt-accounts li>a>div p:nth-child(2){display:none}
+.gt-accounts li>a>p{margin-top:.25rem;font-size:1.1rem}
+.gt-accounts li:only-child{grid-column:1/-1}
+@media(min-width:700px){
+ .gt-summary:has(.gt-available){grid-template-columns:1.13fr 1fr}
+ .gt-summary{padding:1.7rem 2rem;gap:2rem;align-items:start}
+ .gt-month{border:0;padding:0}
+ .gt-available+.gt-month{padding-left:2rem;border-left:1px solid hsl(var(--foreground)/.1)}
+ .gt-summary:before{left:18%;top:-18rem}
+}
+@media(min-width:1024px){
+ .gt-accounts>ul{grid-template-columns:1fr}
+ .gt-accounts li>a{padding:1.15rem}
+ .gt-accounts li>a>div{align-items:center;flex-direction:row;padding-right:1rem}
+ .gt-accounts li>a>p{margin-top:.7rem;font-size:1.4rem}
+ .gt-top>div{padding-block:1.15rem .25rem}
+ .gt-summary:before{left:17%;top:-17rem}
+}
+.gt-calculation[open]>summary {background:hsl(var(--primary)/.12)}
+@media(max-width:639px) {
+  .gt-summary{padding:1rem 1.15rem .85rem;gap:.25rem}
+  .gt-summary:before{left:15%;top:-23rem}
+  .gt-month{padding-top:.75rem}
+  .gt-month>dl{margin-top:0}
+  .gt-month>div:last-child{margin-top:.55rem}
+  .gt-accounts>ul{grid-template-columns:1fr;gap:0;border-top:1px solid hsl(var(--border))}
+  .gt-accounts li+li{border-top:1px solid hsl(var(--border))}
+  .gt-accounts li>a{display:flex;flex-wrap:nowrap;gap:.4rem;padding:.62rem 1.25rem .62rem 0;border:none;border-radius:0;background:transparent}
+  .gt-accounts li>a>div{flex-direction:row;align-items:center}
+  .gt-accounts li>a>svg{top:50%;right:0;transform:translateY(-50%)}
+  .gt-accounts li>a>p{margin-top:0;font-size:.94rem;max-width:48%;text-align:right}
+  #overzicht>div:last-child{gap:.7rem}
+  #recente-transacties li>a{padding-block:.7rem}
+}

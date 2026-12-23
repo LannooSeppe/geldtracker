@@ -1,7 +1,7 @@
+import { AnalysisNav } from "../sections";
 import { Suspense } from "react";
 import { getMonthData } from "../dashboard-data";
 import { MonthSummary } from "../month-summary";
-import { PageHeading } from "../page-heading";
 import { PageLoader } from "../page-loader";
 import { SpendingChartCard } from "../spending-chart";
 import { FixedCosts } from "./fixed-costs";
@@ -11,7 +11,7 @@ type Props = { searchParams: Promise<{ month?: string; compare?: string }> };
 export default function MonthPage(props: Props) {
   return (
     <main id="maandoverzicht" className="mx-auto w-full max-w-6xl space-y-4 px-3 py-4 sm:space-y-6 sm:p-6">
-      <PageHeading title="Maandoverzicht" backHref="/protected" backLabel="Terug naar overzicht" />
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Inzichten</h1><AnalysisNav active="month"/>
       <Suspense fallback={<PageLoader label="Maand laden" />}>
         <MonthContent {...props} />
       </Suspense>

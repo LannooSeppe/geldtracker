@@ -56,6 +56,7 @@ async function QuickEntry({ searchParams }: QuickEntryProps) {
           </Link>
         ))}
       </nav>
+      {mode==="quick"&&<a href="/offline.html" className="inline-flex min-h-10 items-center text-sm font-medium text-primary hover:underline">Offline boeken →</a>}
       {mode === "transfer" ? (
         accounts.length >= 2 ? (
           <div className="rounded-2xl border bg-card shadow-sm">

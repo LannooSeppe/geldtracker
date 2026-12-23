@@ -1,9 +1,10 @@
 import { Preferences } from "../device";
-import { KeyRound } from "lucide-react";
+import {Directory} from "../sections";
+import {CreditCard,Tags,WandSparkles,History,ChevronDown,KeyRound} from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ThemeSwitcher } from "@/components/theme-switcher";
-import { PageHeading } from "../page-heading";
+
 import { PageLoader } from "../page-loader";
 import { requestEmailChange, saveProfile } from "./actions";
 import { AvatarEditor } from "./avatar-editor";
@@ -15,7 +16,6 @@ type Props = { searchParams: Promise<{ status?: string }> };
 
 const field = "mt-1 block min-h-11 w-full rounded-xl border bg-background px-3 py-2 text-base";
 const button = "inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90";
-const card = "space-y-4 rounded-3xl border bg-card p-4 shadow-sm sm:p-6";
 
 const successMessages: Record<string, string> = {
   "profile-saved": "Profiel opgeslagen.",
@@ -36,7 +36,7 @@ const errorMessages: Record<string, string> = {
 export default function ProfilePage(props: Props) {
   return (
     <main className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:space-y-6 sm:p-6">
-      <PageHeading title="Mijn profiel" backHref="/protected" backLabel="Terug naar overzicht" />
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Profiel</h1>
       <Suspense fallback={<PageLoader label="Profiel laden" />}>
         <ProfileEditor {...props} />
       </Suspense>
@@ -58,21 +58,29 @@ async function ProfileEditor({ searchParams }: Props) {
       {success && <p role="status" className="rounded-xl border bg-card p-3 text-sm">{success}</p>}
       {error && <p role="alert" className="rounded-xl border bg-card p-3 text-sm text-destructive">{error}</p>}
       <section aria-labelledby="profile-identity" className="overflow-hidden rounded-3xl border bg-card shadow-sm">
-        <div aria-hidden="true" className="h-24 sm:h-32"
+        <div aria-hidden="true" className="h-12 sm:h-20"
           style={{ background: coverBackground(profile.cover, profile.accentHue) }} />
-        <div className="px-4 pb-5 sm:px-6 sm:pb-6">
+        <div className="px-4 pb-3 sm:px-6 sm:pb-5">
           <div className="relative -mt-7">
             <AvatarEditor key={avatar?.signedUrl ?? status} avatarUrl={avatar?.signedUrl} initials={initials} />
           </div>
-          <h2 id="profile-identity" className="mt-3 break-words text-xl font-bold tracking-tight">
+          <h2 id="profile-identity" className="mt-1 break-words text-xl font-bold tracking-tight">
             {names.join(" ") || "Mijn account"}
           </h2>
           {user.email && <p className="break-all text-sm text-muted-foreground">{user.email}</p>}
         </div>
       </section>
 
-      <section aria-labelledby="profile-details" className={card}>
-        <h2 id="profile-details" className="text-lg font-semibold">Profiel bewerken</h2>
+      <Directory label="Beheer" rows={[
+      ["Rekeningen beheren","/protected/accounts",CreditCard],
+      ["Labels beheren","/protected/categories",Tags],
+      ["Automatische labels","/protected/insights?tab=regels",WandSparkles],
+      ["Prullenbak en imports","/protected/insights?tab=herstel",History]
+      ]}/>
+      <div className="divide-y rounded-3xl border bg-card px-4">
+      <details className="group" open={!!error||profileUnavailable}>
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between font-semibold">Profiel en thema<ChevronDown size={17} className="group-open:rotate-180"/></summary>
+      <section className="space-y-4 pb-4">
         {profileUnavailable ? (
           <p role="alert" className="text-sm text-destructive">Je profielgegevens konden niet worden geladen.</p>
         ) : (
@@ -96,9 +104,10 @@ async function ProfileEditor({ searchParams }: Props) {
         </div>
       </section>
 
-      <Preferences id={user.id} />
-      <section aria-labelledby="profile-security" className={card}>
-        <h2 id="profile-security" className="text-lg font-semibold">Account</h2>
+      </details>
+      <details><summary className="flex min-h-14 cursor-pointer list-none items-center justify-between font-semibold">Privacy, offline en export<ChevronDown size={17}/></summary>
+      <Preferences id={user.id} /></details>
+      <details className="pb-2"><summary className="flex min-h-14 cursor-pointer list-none items-center justify-between font-semibold">E-mail en wachtwoord<ChevronDown size={17}/></summary>
         <details className="rounded-xl border px-3">
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">E-mailadres wijzigen</summary>
           <form action={requestEmailChange} className="space-y-3 pb-3">
@@ -111,7 +120,7 @@ async function ProfileEditor({ searchParams }: Props) {
         <Link href="/auth/update-password" className="inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 text-sm font-medium hover:bg-accent">
           <KeyRound aria-hidden="true" size={16} /> Wachtwoord wijzigen
         </Link>
-      </section>
+      </details></div>
     </>
   );
 }
