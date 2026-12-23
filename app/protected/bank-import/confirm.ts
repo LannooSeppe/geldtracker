@@ -42,7 +42,7 @@ export async function confirmImport(input: unknown) {
   const parsed = batch.safeParse(input);
   if (!parsed.success) return "Controleer je bedragen, datums en labels.";
   const { account, version, rows } = parsed.data;
-  const { error } = await supabase.rpc("bank_import_confirm", {
+  const { error } = await supabase.rpc("tracker_import", {
     p_account: account,
     p_version: version,
     p_rows: rows,

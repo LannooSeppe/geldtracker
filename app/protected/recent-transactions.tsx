@@ -1,3 +1,4 @@
+import { Bulk } from "./insights/bulk";
 import Form from "next/form";
 import { PageHeading } from "./page-heading";
 import { LabelBadge } from "./label-badge";
@@ -263,6 +264,7 @@ export function RecentTransactions({
         </p>
       )}
 
+      {!!recentTransactions?.length && <Bulk key={recentTransactions.map(t=>t.id).join()} items={recentTransactions.map(({id,description,type,amount_cents,transaction_date,transfer_id})=>({id,description,type,amount_cents,transaction_date,transfer_id}))} labels={Array.from(new Set([...styles.keys(),...categories]))}/>}
       {dateRangeError ? (
         <p role="alert">Kies een einddatum op of na de begindatum.</p>
       ) : historyError ? (

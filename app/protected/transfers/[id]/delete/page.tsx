@@ -75,13 +75,13 @@ async function ConfirmDelete({ params, searchParams }: DeleteTransferProps) {
           {dateFormat.format(new Date(outgoing.transaction_date))}
         </time>
       </div>
-      <p>Beide regels worden definitief verwijderd. De app herberekent de saldi van beide rekeningen.</p>
+      <p>Beide regels gaan naar de prullenbak. De app herberekent de saldi van beide rekeningen.</p>
       {status === "delete-failed" && (
         <p role="alert">De overschrijving kon niet worden verwijderd.</p>
       )}
       <div className="flex flex-wrap items-center gap-4">
         <button type="submit" className="rounded border border-destructive px-4 py-2 font-semibold text-destructive">
-          Definitief verwijderen
+          Naar prullenbak
         </button>
         <Link href={transactionsPath} className="underline">Annuleren</Link>
       </div>

@@ -18,8 +18,8 @@ const messages: Record<string, Record<string, string>> = {
   },
   "/protected/transactions": {
     "transaction-updated": "Wijzigingen opgeslagen",
-    "transaction-deleted": "Transactie verwijderd",
-    "transfer-deleted": "Overschrijving verwijderd",
+    "transaction-deleted": "Transactie naar prullenbak",
+    "transfer-deleted": "Overschrijving naar prullenbak",
   },
   "/protected/quick": {
     "transaction-added": "Transactie opgeslagen",

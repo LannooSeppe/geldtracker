@@ -23,6 +23,8 @@ export function TrackerNavigation() {
   if (isCalendarMonth(compare)) selection.set("compare", compare);
   const monthHref = "/protected/month" + (selection.size ? "?" + selection : "");
   const more = [
+    { href: "/protected/insights", label: "Inzichten", icon: ChartPie },
+    { href: "/protected/insights?tab=herstel", label: "Prullenbak en imports", icon: Repeat },
     { href: monthHref + "#spending-chart-heading", label: "Uitgaven per label", icon: ChartPie },
     { href: "/protected#terugbetalingen", label: "Terugbetalingen", icon: WalletCards },
     { href: "/protected/recurring-expenses", label: "Vaste kosten", icon: Repeat },
@@ -53,7 +55,7 @@ export function TrackerNavigation() {
             <span className="text-[11px] text-primary lg:text-sm lg:text-primary-foreground"><span className="hidden lg:inline">Snel boeken</span><span className="lg:hidden">Boeken</span></span>
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent sideOffset={12} className="min-w-52 rounded-2xl p-1.5">
+        <DropdownMenuContent sideOffset={12} className="max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto min-w-52 rounded-2xl p-1.5">
           {entries.map(({ href, label, icon: Icon }) => (
             <DropdownMenuItem key={href} asChild>
               <Link href={href} prefetch={false} className="min-h-11 gap-3 rounded-xl px-3">
@@ -70,7 +72,7 @@ export function TrackerNavigation() {
         <DropdownMenuTrigger asChild>
           <button type="button" className={item} aria-current={extra ? "page" : undefined}><Ellipsis size={20} aria-hidden /> Meer</button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" sideOffset={10} className="min-w-52 rounded-2xl p-1.5">
+        <DropdownMenuContent align="end" sideOffset={10} className="max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto min-w-52 rounded-2xl p-1.5">
           {more.map(({ href, label, icon: Icon }) => (
             <DropdownMenuItem key={href} asChild>
               <Link href={href} prefetch={false} className="min-h-11 gap-3 rounded-xl px-3">

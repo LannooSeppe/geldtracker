@@ -56,13 +56,13 @@ async function ConfirmDelete({ params, searchParams }: ConfirmDeleteProps) {
           {dateFormat.format(new Date(transaction.transaction_date))}
         </time>
       </div>
-      <p>Deze boeking en haar aankoopregels worden definitief verwijderd.</p>
+      <p>Deze boeking gaat met de bon naar de prullenbak. Gedeelde kosten en geboekte terugbetalingen zijn beschermd.</p>
       {status === "delete-failed" && (
         <p role="alert">De transactie kon niet worden verwijderd.</p>
       )}
       <div className="flex flex-wrap items-center gap-4">
         <button type="submit" className="rounded border border-destructive px-4 py-2 font-semibold text-destructive">
-          Definitief verwijderen
+          Naar prullenbak
         </button>
         <Link
           href={"/protected/transactions/" + encodeURIComponent(transaction.id) + "/edit"}
