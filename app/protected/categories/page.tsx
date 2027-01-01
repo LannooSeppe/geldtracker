@@ -5,6 +5,7 @@ import { PageLoader } from "@/components/page-loader";
 import { renameCategory } from "@/features/labels/rename-category";
 import { manageSavedLabel, setLabelFavorite } from "@/features/labels/actions";
 import { LabelBadge } from "@/features/labels/label-badge";
+import { LabelEditor, ParentField } from "@/features/labels/label-editor";
 import { LabelField } from "@/features/labels/label-field";
 import { labelGroups, type SavedLabel } from "@/features/labels/label-style";
 import { LabelStyleFields } from "@/features/labels/label-style-fields";
@@ -61,6 +62,7 @@ async function CategoryForm({ searchParams }: CategoriesPageProps) {
   const categories = [...labels].sort((a, b) => a.localeCompare(b, "nl-BE"));
   const [saved, colors] = await Promise.all([savedLabels, savedColors]);
   const groups = labelGroups(saved ?? []);
+  const parents = groups.map(({ parent }) => parent).filter((label) => !label.parentName).map(({ name }) => name);
   const favorites = saved?.filter((label) => label.favorite) ?? [];
   const fieldClass = "mt-1 block h-11 w-full min-w-0 rounded-lg border bg-background px-3";
 
@@ -100,7 +102,7 @@ async function CategoryForm({ searchParams }: CategoriesPageProps) {
                   Naam
                   <input name="name" required maxLength={100} className={fieldClass} placeholder="Bijv. Skimateriaal" />
                 </label>
-                <ParentField labels={saved} fieldClass={fieldClass} />
+                <ParentField parents={parents} />
                 <LabelStyleFields />
                 <button name="intent" value="save" className="min-h-11 rounded-lg bg-primary px-4 text-sm text-primary-foreground">Opslaan</button>
               </form>
@@ -117,19 +119,19 @@ async function CategoryForm({ searchParams }: CategoriesPageProps) {
                         <span className="shrink-0 text-xs text-muted-foreground">{children.length} {children.length === 1 ? "sublabel" : "sublabels"}</span>
                       </summary>
                       <div className="-mr-12 ml-1 border-l pl-2">
-                        <EditLabel label={parent} labels={saved} hasChildren fieldClass={fieldClass} parentEditor />
+                        <LabelEditor label={parent} parents={parents} hasChildren parentEditor />
                         <SortableLabelList items={children.map((label) => ({
                           name: label.name,
                           content: (
                             <>
-                              <EditLabel label={label} labels={saved} fieldClass={fieldClass} />
+                              <LabelEditor label={label} parents={parents} />
                               <FavoriteButton label={label} />
                             </>
                           ),
                         }))} />
                       </div>
                     </details>
-                  ) : <EditLabel label={parent} labels={saved} fieldClass={fieldClass} />}
+                  ) : <LabelEditor label={parent} parents={parents} />}
                   <FavoriteButton label={parent} />
                 </>
               ),
@@ -174,20 +176,6 @@ async function CategoryForm({ searchParams }: CategoriesPageProps) {
   );
 }
 
-function ParentField({ labels, fieldClass, label }: { labels: SavedLabel[]; fieldClass: string; label?: SavedLabel }) {
-  const parents = labelGroups(labels).map(({ parent }) => parent)
-    .filter((item) => !item.parentName && item.name !== label?.name);
-  return (
-    <label className="block min-w-0 text-sm">
-      Hoofdcategorie
-      <select name="parent" defaultValue={parents.some((item) => item.name === label?.parentName) ? label?.parentName : ""} className={fieldClass}>
-        <option value="">Zelf een hoofdcategorie</option>
-        {parents.map((item) => <option key={item.name} value={item.name}>{item.name}</option>)}
-      </select>
-    </label>
-  );
-}
-
 function FavoriteButton({ label }: { label: SavedLabel }) {
   const favorite = Boolean(label.favorite);
   return (
@@ -204,28 +192,5 @@ function FavoriteButton({ label }: { label: SavedLabel }) {
         <Star aria-hidden="true" size={18} className={favorite ? "fill-current text-amber-700 dark:text-amber-400" : "text-muted-foreground"} />
       </button>
     </form>
-  );
-}
-
-function EditLabel({ label, labels, hasChildren, fieldClass, parentEditor }: {
-  label: SavedLabel; labels: SavedLabel[]; hasChildren?: boolean; fieldClass: string; parentEditor?: boolean;
-}) {
-  return (
-    <details className="min-w-0 flex-1 rounded-lg">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-lg px-2 hover:bg-accent [&::-webkit-details-marker]:hidden">
-        {parentEditor ? <span className="text-sm font-medium">Hoofdcategorie bewerken</span> : <LabelBadge label={label} />}
-        {!parentEditor && <span className="shrink-0 text-xs text-muted-foreground">Bewerken</span>}
-      </summary>
-      <form action={manageSavedLabel} className="space-y-3 p-2">
-        <input type="hidden" name="name" value={label.name} />
-        {!hasChildren && <ParentField labels={labels} label={label} fieldClass={fieldClass} />}
-        <LabelStyleFields label={label} />
-        <div className="flex flex-wrap items-center gap-2">
-          <button name="intent" value="save" className="min-h-11 rounded-lg bg-primary px-4 text-sm text-primary-foreground">Opslaan</button>
-          <button name="intent" value="remove" formNoValidate aria-label={"Verwijder " + label.name}
-            className="min-h-11 rounded-lg px-2 text-sm text-destructive hover:bg-accent">Verwijderen</button>
-        </div>
-      </form>
-    </details>
   );
 }
