@@ -47,7 +47,7 @@ const messages: Record<string, Record<string, string>> = {
     updated: "Transacties verplaatst",
   },
   "/protected/month": { "period-ok": "Loonperiode opgeslagen" },
-  "/protected/budgets": { saved: "Budgetinstellingen opgeslagen" },
+  "/protected/budgets": { saved: "Budgetinstellingen opgeslagen", "savings-paused": "Spaardoel gepauzeerd voor deze maand", "savings-resumed": "Spaardoel is weer actief" },
 };
 
 export function SuccessToast() {
