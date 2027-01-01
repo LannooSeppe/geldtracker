@@ -12,7 +12,7 @@ export function Steps({ current }: { current: 1 | 2 | 3 | 4 }) {
           <li key={name} aria-current={active ? "step" : undefined}
             className={active || done ? "text-foreground" : "text-muted-foreground"}>
             <span className={"mb-1.5 block h-1.5 rounded-full " + (active || done ? "bg-primary" : "bg-muted")} />
-            {done && <Check aria-label="Klaar" size={13} className="mr-1 inline text-primary" />}
+            {done && <Check aria-label="Klaar" size={13} className="mr-1 hidden text-primary sm:inline" />}
             {name}
           </li>
         );

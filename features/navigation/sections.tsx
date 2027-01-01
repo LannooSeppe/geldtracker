@@ -42,31 +42,3 @@ export function Directory({
     </nav>
   );
 }
-export function AnalysisNav({ active }: { active: string }) {
-  return (
-    <nav
-      aria-label="Inzichten"
-      className="flex items-center gap-5 border-b text-sm sm:gap-8"
-    >
-      {[
-        ["month", "Maand"],
-        ["budget", "Vooruitblik"],
-        ["prijzen", "Prijzen"],
-      ].map(([key, title]) => (
-        <Link
-          key={key}
-          href={
-            key === "month"
-              ? "/protected/month"
-              : "/protected/insights?tab=" + key
-          }
-          prefetch={false}
-          aria-current={active === key ? "page" : undefined}
-          className="-mb-px flex min-h-11 items-center border-b-2 border-transparent font-medium text-muted-foreground hover:text-primary aria-[current]:border-primary aria-[current]:text-primary"
-        >
-          {title}
-        </Link>
-      ))}
-    </nav>
-  );
-}

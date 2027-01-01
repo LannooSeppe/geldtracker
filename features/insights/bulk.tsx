@@ -19,29 +19,13 @@ export function Bulk({ items, labels }: { items: Item[]; labels: string[] }) {
     [value, enter] = useState(""),
     [busy, wait] = useState(false),
     [message, notify] = useState("");
-  const selected = items.filter((t) => ids.includes(t.id)),
-    one = selected[0];
-  const names = value
-    .split(",")
-    .map((n) => n.trim())
-    .filter(Boolean);
-  const part = Math.floor((one?.amount_cents || 0) / (names.length + 1));
+  const selected = items.filter((t) => ids.includes(t.id));
   const invalid =
-    mode === "split"
-      ? selected.length !== 1 ||
-        one.type !== "expense" ||
-        one.transfer_id ||
-        !part ||
-        !names.length ||
-        names.length > 30 ||
-        new Set(names.map((n) => n.toLowerCase())).size !== names.length
-      : mode === "label" &&
-        (!value.trim() || selected.some((t) => t.transfer_id));
+    mode === "label" && (!value.trim() || selected.some((t) => t.transfer_id));
   return (
     <details className="rounded-2xl border bg-background p-3">
       <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold">
-        <ListChecks size={19} className="text-primary" /> Selecteren of kosten
-        delen
+        <ListChecks size={19} className="text-primary" /> Meerdere bewerken
       </summary>
       <form
         className="space-y-3 text-sm"
@@ -54,18 +38,16 @@ export function Bulk({ items, labels }: { items: Item[]; labels: string[] }) {
             const error = await batch(
               selected.map((t) => t.id),
               mode,
-              mode === "split" ? names.join(",") : value.trim(),
+              value.trim(),
             );
             if (error) notify(error);
             else {
               pick([]);
               enter("");
               notify(
-                mode === "split"
-                  ? "Aandelen toegevoegd aan Te ontvangen."
-                  : mode === "label"
-                    ? "Labels aangepast."
-                    : "Verplaatst naar de prullenbak.",
+                mode === "label"
+                  ? "Labels aangepast."
+                  : "Verplaatst naar de prullenbak.",
               );
             }
           } catch {
@@ -89,9 +71,7 @@ export function Bulk({ items, labels }: { items: Item[]; labels: string[] }) {
           >
             <option value="label">Label wijzigen</option>
             <option value="trash">Naar prullenbak</option>
-            <option value="split">Uitgave delen</option>
           </select>
-          {mode !== "split" && (
             <button
               type="button"
               className="text-primary underline"
@@ -109,7 +89,6 @@ export function Bulk({ items, labels }: { items: Item[]; labels: string[] }) {
                 ? "Selectie wissen"
                 : "Alles op deze pagina selecteren"}
             </button>
-          )}
           <div className="max-h-72 divide-y overflow-y-auto">
             {items.map((t) => (
               <label
@@ -117,20 +96,15 @@ export function Bulk({ items, labels }: { items: Item[]; labels: string[] }) {
                 className="flex min-h-12 items-center gap-2 py-2 has-[:disabled]:opacity-40"
               >
                 <input
-                  type={mode === "split" ? "radio" : "checkbox"}
+                  type="checkbox"
                   name="item"
-                  disabled={
-                    (mode !== "trash" && !!t.transfer_id) ||
-                    (mode === "split" && t.type !== "expense")
-                  }
+                  disabled={mode !== "trash" && !!t.transfer_id}
                   checked={ids.includes(t.id)}
                   onChange={(e) =>
                     pick(
-                      mode === "split"
-                        ? [t.id]
-                        : e.target.checked
-                          ? [...ids, t.id]
-                          : ids.filter((id) => id !== t.id),
+                      e.target.checked
+                        ? [...ids, t.id]
+                        : ids.filter((id) => id !== t.id),
                     )
                   }
                 />
@@ -154,19 +128,15 @@ export function Bulk({ items, labels }: { items: Item[]; labels: string[] }) {
             </p>
           ) : (
             <label className="block">
-              {mode === "split"
-                ? "Andere deelnemers, gescheiden door komma’s"
-                : "Nieuw label"}
+              Nieuw label
               <input
                 required
-                maxLength={mode === "split" ? 3050 : 100}
-                list={mode === "label" ? "bulk-labels" : undefined}
+                maxLength={100}
+                list="bulk-labels"
                 value={value}
                 onChange={(e) => enter(e.target.value)}
                 className="mt-1 h-11 w-full rounded-xl border bg-card px-3"
-                placeholder={
-                  mode === "split" ? "Charlotte, Ruben" : "Boodschappen"
-                }
+                placeholder="Boodschappen"
               />
             </label>
           )}
@@ -180,14 +150,6 @@ export function Bulk({ items, labels }: { items: Item[]; labels: string[] }) {
               <option key={l} value={l} />
             ))}
           </datalist>
-          {mode === "split" && one && (
-            <p className="rounded-xl bg-accent p-3">
-              Jouw aandeel {cash(one.amount_cents - part * names.length)} ·{" "}
-              {cash(part)} per andere deelnemer. Afrondingscenten blijven bij
-              jou. Dit maakt openstaande terugbetalingen aan. Je kunt deze
-              uitgave eenmaal verdelen.
-            </p>
-          )}
           <label className="flex min-h-10 items-center gap-2">
             <input key={mode + ids.join() + value} required type="checkbox" />
             Ik bevestig deze bewerking voor {selected.length} transacties

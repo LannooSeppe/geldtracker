@@ -13,8 +13,8 @@ export async function batch(ids: string[], mode: string, value: string) {
   const { supabase } = await requireUser();
   if (
     !z.array(uuid).min(1).max(100).safeParse(ids).success ||
-    !["label", "trash", "split"].includes(mode) ||
-    value.length > 3100
+    !["label", "trash"].includes(mode) ||
+    value.length > 100
   )
     return "Controleer je selectie.";
   const { error } = await supabase.rpc("tracker_batch", {
@@ -24,10 +24,8 @@ export async function batch(ids: string[], mode: string, value: string) {
   });
   if (error)
     return error.message.includes("linked")
-      ? "Een gedeelde uitgave of geboekte terugbetaling kan niet naar de prullenbak."
-      : error.code === "23505"
-        ? "Deze uitgave is al verdeeld."
-        : "Actie mislukt. Controleer je selectie en de database-update.";
+      ? "Een geboekte terugbetaling kan niet naar de prullenbak."
+      : "Actie mislukt. Controleer je selectie en de database-update.";
   refresh();
   return null;
 }
@@ -38,29 +36,18 @@ export async function manage(form: FormData) {
   const op = val("op"),
     id = val("id");
   const tab =
-    op === "unshare"
-      ? "delen"
-      : op === "import" || op === "trash"
+    op === "import" || op === "trash"
         ? "herstel"
         : op.includes("rule")
           ? "regels"
-          : op.includes("pot")
-            ? "potjes"
-            : "budget";
+          : "potjes";
   function finish(status: string): never {
+    if (op === "plan") redirect("/protected/month?status=period-" + status + "#loonperiode");
     redirect(home + "?tab=" + tab + "&result=" + status);
   }
   const own = { user_id: user.id };
   if (id && !uuid.safeParse(id).success) finish("invalid");
-  if (op === "unshare") {
-    if (!id || form.get("confirm") !== "yes") finish("invalid");
-    const { error } = await db.rpc("tracker_batch", {
-      p_ids: [id],
-      p_action: op,
-      p_value: "",
-    });
-    if (error) finish(error.message.includes("linked") ? "paid" : "failed");
-  } else if (op === "import" || op === "trash") {
+  if (op === "import" || op === "trash") {
     if (!id || form.get("confirm") !== "yes") finish("invalid");
     const { error } = await db.rpc("tracker_recover", { p_id: id, p_kind: op });
     if (error) finish("conflict");

@@ -45,7 +45,7 @@ export function TrackerNavigation() {
   const tab = params.get("tab") || "";
   const active =
     path === "/protected/insights"
-      ? ["delen", "potjes"].includes(tab)
+      ? tab === "potjes"
         ? 2
         : ["regels", "herstel"].includes(tab)
           ? 3

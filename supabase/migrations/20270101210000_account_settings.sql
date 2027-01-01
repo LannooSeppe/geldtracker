@@ -3,7 +3,7 @@ begin;
 create table if not exists public.account_settings (
   account_id uuid primary key,
   user_id uuid not null default auth.uid(),
-  color text not null default 'rose' check (color ~ '^[a-z]{1,20}$'),
+  color text check (color ~ '^[a-z]{1,20}$'),
   icon text not null default 'auto' check (icon ~ '^[a-z]{1,20}$'),
   digits text check (digits ~ '^[0-9]{4}$'),
   position int not null default 1000,

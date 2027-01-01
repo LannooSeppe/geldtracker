@@ -1,6 +1,6 @@
 import type { createClient } from "@/lib/supabase/server";
 import { isManagedCategory } from "./category-management";
-import { isCustomLabelColor, isLabelColor, isLabelIcon, type CustomLabelColor, type SavedLabel } from "./label-style";
+import { isCustomLabelColor, isLabelColor, isLabelIcon, type SavedLabel } from "./label-style";
 
 const defaultLabels: SavedLabel[] = [
   { name: "Wonen", color: "violet", icon: "home" },
@@ -111,19 +111,5 @@ async function getLabelPreferences(
       preferences.set(label_name, { favorite, position: position ?? undefined });
     }
     if (data.length < pageSize) return preferences;
-  }
-}
-
-export async function getSavedLabelColors(
-  supabase: Awaited<ReturnType<typeof createClient>>, userId: string,
-) {
-  const colors: CustomLabelColor[] = [];
-  const pageSize = 100;
-  for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await supabase.from("saved_label_colors").select("color")
-      .eq("user_id", userId).order("created_at").order("color").range(offset, offset + pageSize - 1);
-    if (error || !data) return null;
-    for (const { color } of data) if (isCustomLabelColor(color)) colors.push(color);
-    if (data.length < pageSize) return colors;
   }
 }
