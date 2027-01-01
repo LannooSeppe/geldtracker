@@ -1,3 +1,4 @@
+import { euro } from "@/lib/format";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -17,7 +18,6 @@ type Props = {
   searchParams: Promise<{ status?: string }>;
 };
 
-const euro = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
 const date = new Intl.DateTimeFormat("nl-BE", { dateStyle: "long", timeZone: "UTC" });
 
 export default function ReceiptPage(props: Props) {

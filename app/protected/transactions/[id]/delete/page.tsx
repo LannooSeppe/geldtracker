@@ -1,3 +1,4 @@
+import { euro } from "@/lib/format";
 import Link from "next/link";
 import { PageHeading } from "@/components/page-heading";
 import { notFound } from "next/navigation";
@@ -11,7 +12,6 @@ type ConfirmDeleteProps = {
   searchParams: Promise<{ status?: string }>;
 };
 
-const euro = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
 const dateFormat = new Intl.DateTimeFormat("nl-BE", { dateStyle: "long", timeZone: "UTC" });
 
 export default function DeleteTransactionPage(props: ConfirmDeleteProps) {

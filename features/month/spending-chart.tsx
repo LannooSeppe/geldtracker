@@ -1,3 +1,4 @@
+import { euro } from "@/lib/format";
 import Form from "next/form";
 import { isCustomLabelColor, labelSwatches, type SavedLabel } from "@/features/labels/label-style";
 import type { ExpenseCategoryTotals } from "./expense-breakdown";
@@ -8,7 +9,6 @@ import { monthlyExpensesHref } from "./monthly-expenses-href";
 import { CalendarField } from "@/components/calendar-field";
 
 const colors = ["#e34f65", "#438acb", "#22a68a", "#d89b2f", "#9369db", "#d4783f", "#78879a"];
-const euro = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
 const monthLabel = new Intl.DateTimeFormat("nl-BE", { month: "short", year: "numeric", timeZone: "UTC" });
 const percent = new Intl.NumberFormat("nl-BE", { style: "percent", maximumFractionDigits: 1 });
 

@@ -1,6 +1,6 @@
 import { AnalysisNav } from "@/features/navigation/sections";
 import { Suspense } from "react";
-import { getMonthData } from "@/features/dashboard/dashboard-data";
+import { getMonthData } from "@/features/month/month-data";
 import { MonthSummary } from "@/features/month/month-summary";
 import { PageLoader } from "@/components/page-loader";
 import { SpendingChartCard } from "@/features/month/spending-chart";

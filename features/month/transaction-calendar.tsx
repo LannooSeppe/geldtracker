@@ -1,5 +1,6 @@
 "use client";
 
+import { euro } from "@/lib/format";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ReceiptText, X } from "lucide-react";
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -8,7 +9,6 @@ import { lastDayOfMonth, monthDate } from "@/lib/monthly-calendar";
 
 const weekdays = ["ma", "di", "wo", "do", "vr", "za", "zo"];
 const fullDate = new Intl.DateTimeFormat("nl-BE", { dateStyle: "full", timeZone: "UTC" });
-const euro = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
 const money = (cents: number) => euro.format(cents / 100);
 
 export function TransactionCalendar({ month, today, days }: {

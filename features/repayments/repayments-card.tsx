@@ -1,3 +1,4 @@
+import { euro } from "@/lib/format";
 import { AccountPicker } from "@/features/accounts/account-picker";
 import { CalendarClock, CircleCheck, Plus, WalletCards } from "lucide-react";
 import Link from "next/link";
@@ -20,7 +21,6 @@ type Props = {
   initialDirection: RepaymentDirection;
 };
 
-const euro = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
 const monthFormat = new Intl.DateTimeFormat("nl-BE", { month: "long", year: "numeric", timeZone: "UTC" });
 const dueFormat = new Intl.DateTimeFormat("nl-BE", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const input = "mt-1 block h-11 w-full min-w-0 rounded-lg border bg-background px-3 text-base";

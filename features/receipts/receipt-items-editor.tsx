@@ -1,5 +1,6 @@
 "use client";
 
+import { euro } from "@/lib/format";
 import { ChevronDown, Plus } from "lucide-react";
 import { plainLabels, type SavedLabel } from "@/features/labels/label-style";
 import { useState } from "react";
@@ -16,7 +17,6 @@ export type EditableReceiptItem = {
 };
 
 const fieldClass = "mt-1 block h-11 w-full min-w-0 rounded-lg border bg-background px-3 text-base";
-const euro = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
 
 export function formatReceiptCents(cents: number) {
   return (cents / 100).toFixed(2).replace(".", ",");

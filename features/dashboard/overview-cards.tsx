@@ -1,3 +1,4 @@
+import { euro } from "@/lib/format";
 import Link from "next/link";
 import {
   ArrowDownLeft,
@@ -12,10 +13,6 @@ import { monthDate } from "@/lib/monthly-calendar";
 import { labelIcons } from "@/features/labels/label-style";
 
 type Dashboard = Awaited<ReturnType<typeof getDashboardData>>;
-const euro = new Intl.NumberFormat("nl-BE", {
-  style: "currency",
-  currency: "EUR",
-});
 const monthLabel = new Intl.DateTimeFormat("nl-BE", {
   month: "long",
   year: "numeric",

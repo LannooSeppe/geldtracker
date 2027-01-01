@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { getTransactionsData } from "@/features/dashboard/dashboard-data";
+import { getTransactionsData } from "@/features/transactions/transactions-data";
 import { isCalendarMonth } from "@/lib/monthly-calendar";
 import { PageLoader } from "@/components/page-loader";
 import { RecentTransactions } from "@/features/transactions/recent-transactions";

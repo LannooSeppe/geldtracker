@@ -1,3 +1,4 @@
+import { euro } from "@/lib/format";
 import { ChevronDown } from "lucide-react";
 import { monthDate } from "@/lib/monthly-calendar";
 import type { ExpenseCategoryTotals } from "./expense-breakdown";
@@ -12,7 +13,6 @@ export type PreviousMonth = {
 const monthLabel = new Intl.DateTimeFormat("nl-BE", {
   timeZone: "UTC", month: "long", year: "numeric",
 });
-const euro = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
 const signedEuro = new Intl.NumberFormat("nl-BE", {
   style: "currency", currency: "EUR", signDisplay: "exceptZero",
 });

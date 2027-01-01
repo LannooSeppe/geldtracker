@@ -1,8 +1,8 @@
+import { euro } from "@/lib/format";
 import Link from "next/link";
 import { CalendarClock, CheckCircle2, Repeat } from "lucide-react";
-import type { getMonthData } from "@/features/dashboard/dashboard-data";
+import type { getMonthData } from "./month-data";
 
-const euro = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
 const dateLabel = new Intl.DateTimeFormat("nl-BE", { day: "numeric", month: "short", timeZone: "UTC" });
 
 type Props = Pick<Awaited<ReturnType<typeof getMonthData>>, "fixed" | "planned" | "month" | "currentMonth" | "hasError">;

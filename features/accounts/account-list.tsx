@@ -1,3 +1,4 @@
+import { euro } from "@/lib/format";
 import { accountCaption } from "./account-caption";
 import Link from "next/link";
 import { ArrowUpRight, CreditCard, PiggyBank } from "lucide-react";
@@ -15,11 +16,6 @@ type AccountListProps = {
   hasError: boolean;
   balanceError: boolean;
 };
-
-const euro = new Intl.NumberFormat("nl-BE", {
-  style: "currency",
-  currency: "EUR",
-});
 
 export function AccountList({
   accounts,

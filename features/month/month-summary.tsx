@@ -1,3 +1,4 @@
+import { euro } from "@/lib/format";
 import Form from "next/form";
 import { TransactionCalendar } from "./transaction-calendar";
 import type { CalendarDay } from "./calendar-data";
@@ -27,11 +28,6 @@ type MonthSummaryProps = {
   hasSavingsAccount: boolean;
   hasError: boolean;
 };
-
-const euro = new Intl.NumberFormat("nl-BE", {
-  style: "currency",
-  currency: "EUR",
-});
 
 const percent = new Intl.NumberFormat("nl-BE", { style: "percent" });
 const monthArrowClass = "grid h-11 w-11 shrink-0 place-items-center rounded-xl border bg-background hover:bg-accent";

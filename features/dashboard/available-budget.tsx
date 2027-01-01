@@ -1,3 +1,4 @@
+import { euro } from "@/lib/format";
 import { brusselsDate, lastDayOfMonth } from "@/lib/monthly-calendar";
 import { distance, perDay } from "@/features/insights/maths";
 import { ChevronDown,Info } from "lucide-react";
@@ -5,7 +6,6 @@ import Link from "next/link";
 import { monthDate } from "@/lib/monthly-calendar";
 
 type PlannedExpense = { id: string; description: string; amount_cents: number; date: string };
-const euro = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
 const day = new Intl.DateTimeFormat("nl-BE", { day: "numeric", month: "short", timeZone: "UTC" });
 const monthFormat = new Intl.DateTimeFormat("nl-BE", { month: "long", year: "numeric", timeZone: "UTC" });
 

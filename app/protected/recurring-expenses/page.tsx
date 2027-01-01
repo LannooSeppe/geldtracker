@@ -1,3 +1,4 @@
+import { euro } from "@/lib/format";
 import { accountCaption } from "@/features/accounts/account-caption";
 import { AccountPicker } from "@/features/accounts/account-picker";
 import { CalendarDays, Check, ChevronDown, Pause, Pencil, Play } from "lucide-react";
@@ -19,7 +20,6 @@ type RecurringExpensesPageProps = {
 };
 
 const fieldClass = "mt-1 block h-11 w-full min-w-0 max-w-full rounded-lg border bg-background px-3";
-const euro = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
 const dateLabel = new Intl.DateTimeFormat("nl-BE", { timeZone: "UTC", dateStyle: "long" });
 const cardActionClass = "flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 

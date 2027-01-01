@@ -1,4 +1,4 @@
-import { Preferences } from "@/features/privacy/device";
+import { Preferences } from "@/features/privacy/preferences";
 import {Directory} from "@/features/navigation/sections";
 import {CreditCard,Tags,WandSparkles,History,ChevronDown,KeyRound} from "lucide-react";
 import Link from "next/link";

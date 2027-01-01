@@ -1,3 +1,4 @@
+import { euro } from "@/lib/format";
 import { Bulk } from "@/features/insights/bulk";
 import Form from "next/form";
 import { PageHeading } from "@/components/page-heading";
@@ -48,11 +49,6 @@ type RecentTransactionsProps = {
   receiptCategories: string[];
   status?: string;
 };
-
-const euro = new Intl.NumberFormat("nl-BE", {
-  style: "currency",
-  currency: "EUR",
-});
 
 const numberFormatter = new Intl.NumberFormat("nl-BE");
 
