@@ -2,6 +2,7 @@ import { quickEntries as modes } from "@/features/navigation/quick-entries";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PageLoader } from "@/components/page-loader";
+import { getAccountSettings, withSettings } from "@/features/accounts/account-settings";
 import { requireUser } from "@/lib/supabase/require-user";
 import { TransactionForm } from "@/features/transactions/transaction-form";
 import { PageHeading } from "@/components/page-heading";
@@ -27,10 +28,12 @@ export default function QuickEntryPage(props: QuickEntryProps) {
 async function QuickEntry({ searchParams }: QuickEntryProps) {
   const [{ entry, status }, { supabase, user }] = await Promise.all([searchParams, requireUser()]);
   const mode = modes.find(({ key }) => key === entry)?.key ?? "quick";
-  const [{ data: accounts, error }, savedLabels] = await Promise.all([
+  const [{ data, error }, savedLabels, settings] = await Promise.all([
     supabase.from("accounts").select("id, name, type").eq("user_id", user.id).is("archived_at", null).order("created_at"),
     mode === "transfer" ? null : getSavedLabels(supabase, user.id),
+    getAccountSettings(supabase, user.id),
   ]);
+  const accounts = data && withSettings(data, settings);
 
   if (error || !accounts) return <p role="alert">Je rekeningen konden niet worden geladen.</p>;
   if (accounts.length === 0) {

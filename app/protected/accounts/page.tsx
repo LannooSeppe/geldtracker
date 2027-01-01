@@ -1,9 +1,12 @@
 import { accountCaption } from "@/features/accounts/account-caption";
-import { Pencil, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
+import { AccountEditor } from "@/features/accounts/account-editor";
+import { getAccountSettings, withSettings } from "@/features/accounts/account-settings";
 import { AccountForm } from "@/features/accounts/account-form";
 import { Suspense } from "react";
 import { PageLoader } from "@/components/page-loader";
-import { deleteArchivedAccount, manageAccount, renameAccount } from "@/features/accounts/actions";
+import { deleteArchivedAccount, manageAccount } from "@/features/accounts/actions";
+import { brusselsDate } from "@/lib/monthly-calendar";
 import { requireUser } from "@/lib/supabase/require-user";
 import { PageHeading } from "@/components/page-heading";
 
@@ -20,8 +23,20 @@ export default function AccountsPage(props: Props) {
 
 async function Accounts({ searchParams }: Props) {
   const [{ status }, { supabase, user }] = await Promise.all([searchParams, requireUser()]);
-  const { data: accounts, error } = await supabase.from("accounts")
-    .select("id, name, type, archived_at").eq("user_id", user.id).order("created_at");
+  const [{ data, error }, settings, rollup] = await Promise.all([
+    supabase.from("accounts")
+      .select("id, name, type, archived_at, opening_balance_cents").eq("user_id", user.id).order("created_at"),
+    getAccountSettings(supabase, user.id),
+    supabase.rpc("tracker_rollup", { p_day: brusselsDate(), p_filters: false }),
+  ]);
+  const accounts = data && withSettings(data, settings);
+  let changes: Map<string, number> | null = null;
+  if (!rollup.error && Array.isArray(rollup.data?.totals)) {
+    changes = new Map();
+    for (const { account_id, type, amount_cents } of rollup.data.totals) {
+      changes.set(account_id, (changes.get(account_id) ?? 0) + (type === "income" ? amount_cents : -amount_cents));
+    }
+  }
   if (error || !accounts) return <p role="alert">Je rekeningen konden niet worden geladen.</p>;
 
   const active = accounts.filter((account) => !account.archived_at);
@@ -40,58 +55,16 @@ async function Accounts({ searchParams }: Props) {
       {status === "account-name-taken" && <p role="alert">Deze naam is al in gebruik. Kies een andere naam.</p>}
       {status === "account-change-invalid" && <p role="alert">Vul een geldig saldo in of bevestig het archiveren.</p>}
       {status === "account-change-failed" && <p role="alert">De rekening kon niet worden aangepast.</p>}
+      {status === "account-look-invalid" && <p role="alert">Kies een kleur en een icoon. Vul bij het rekeningnummer precies 4 cijfers in.</p>}
       {status === "account-delete-unconfirmed" && <p role="alert">Bevestig dat je de rekening definitief wilt verwijderen.</p>}
       {status === "account-delete-has-history" && <p role="alert">Deze rekening blijft in het archief omdat er nog boekingen of gekoppelde gegevens zijn.</p>}
       {status === "account-last-savings" && <p role="alert">Er moet minstens één spaarrekening actief blijven.</p>}
       <ul className="space-y-3">
-        {active.map((account) => (
-          <li key={account.id} className="min-w-0 space-y-2 rounded-2xl border bg-card p-4">
-            <h2 className="break-words font-semibold">
-              {accountCaption(account, active)}
-            </h2>
-            <p className="text-sm text-muted-foreground">{account.type === "savings" ? "Spaarrekening" : "Zichtrekening"}</p>
-            <details className="animated-disclosure">
-              <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-semibold text-primary [&::-webkit-details-marker]:hidden">
-                <Pencil aria-hidden="true" size={16} /> Naam wijzigen
-              </summary>
-              <form action={renameAccount} className="flex flex-wrap items-end gap-2 border-t pt-3">
-                <input type="hidden" name="id" value={account.id} />
-                <label className="min-w-0 flex-auto text-sm">
-                  Rekeningnaam
-                  <input name="name" required maxLength={80} defaultValue={account.name}
-                    className="mt-1 block h-11 w-full min-w-0 rounded-lg border bg-background px-3" />
-                </label>
-                <button className="min-h-11 rounded-lg bg-primary px-4 text-sm text-primary-foreground">Naam opslaan</button>
-              </form>
-            </details>
-            <details>
-              <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-medium">Saldo corrigeren</summary>
-              <form action={manageAccount} className="space-y-3 border-t pt-3">
-                <input type="hidden" name="id" value={account.id} />
-                <label className="block text-sm">
-                  Nieuw totaal op deze rekening in euro
-                  <input name="balance" inputMode="decimal" placeholder="Bijv. 125,50" required
-                    className="mt-1 block h-11 w-full min-w-0 rounded-lg border bg-background px-3" />
-                </label>
-                <button name="intent" value="balance" className="min-h-11 rounded-lg bg-primary px-4 text-sm text-primary-foreground">Saldo opslaan</button>
-              </form>
-            </details>
-            {account.type === "savings" && savingsCount === 1 ? (
-              <p className="text-sm text-muted-foreground">Dit is je laatste actieve spaarrekening.</p>
-            ) : (
-              <details>
-                <summary className="min-h-11 cursor-pointer py-2.5 text-sm font-medium">Rekening archiveren</summary>
-                <form action={manageAccount} className="space-y-3 border-t pt-3">
-                  <input type="hidden" name="id" value={account.id} />
-                  <label className="flex items-start gap-2 text-sm">
-                    <input type="checkbox" name="confirm" value="yes" required className="mt-1" />
-                    <span>Haal deze rekening en haar saldo uit het overzicht. Eerdere transacties blijven zichtbaar.</span>
-                  </label>
-                  <button name="intent" value="archive" className="min-h-11 rounded-lg border px-4 text-sm text-destructive">Archiveren</button>
-                </form>
-              </details>
-            )}
-          </li>
+        {active.map((account, index) => (
+          <AccountEditor key={account.id} account={account} caption={accountCaption(account, active)}
+            balance={changes && account.opening_balance_cents + (changes.get(account.id) ?? 0)}
+            canLook={settings !== null} first={index === 0} last={index === active.length - 1}
+            lastSavings={account.type === "savings" && savingsCount === 1} />
         ))}
       </ul>
       {archived.length > 0 && (

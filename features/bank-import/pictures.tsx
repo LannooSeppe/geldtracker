@@ -1,10 +1,10 @@
 "use client";
 import { useState, useRef, useEffect, type PointerEvent } from "react";
 import { ShieldCheck, Undo2 } from "lucide-react";
-import type { Scan } from "./match";
+import type { FoundAccount, Scan } from "./match";
 
 type Rect = { x: number; y: number; w: number; h: number };
-type Screen = { balance: number | null; rows: Scan[] };
+export type Screen = { balance: number | null; accounts: FoundAccount[]; rows: Scan[] };
 type Photo = { url: string; masks: Rect[]; result?: Screen };
 export type Input = Scan & { source: number };
 function point(e: PointerEvent<HTMLDivElement>) {
@@ -52,7 +52,7 @@ async function send(photo: Photo, signal: AbortSignal): Promise<Screen> {
 export function Pictures({
   onReady,
 }: {
-  onReady: (rows: Input[], balances: (number | null)[]) => void;
+  onReady: (rows: Input[], screens: Screen[]) => void;
 }) {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [error, setError] = useState("");
@@ -91,7 +91,7 @@ export function Pictures({
       }
       onReady(
         results.flatMap((s, i) => s.rows.map((r) => ({ ...r, source: i + 1 }))),
-        results.map((s) => s.balance),
+        results,
       );
     } catch (e) {
       setError(
