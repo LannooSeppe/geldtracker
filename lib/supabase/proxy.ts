@@ -1,7 +1,7 @@
-import { quickEntries } from "../quick-entries";
+import { quickEntries } from "@/features/navigation/quick-entries";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { hasEnvVars } from "../utils";
+import { hasEnvVars } from "@/lib/utils";
 
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({

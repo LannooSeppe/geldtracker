@@ -1,11 +1,11 @@
-import { accountCaption } from "../account-caption";
+import { accountCaption } from "@/features/accounts/account-caption";
 import { Pencil, Plus } from "lucide-react";
-import { AccountForm } from "../account-form";
+import { AccountForm } from "@/features/accounts/account-form";
 import { Suspense } from "react";
-import { PageLoader } from "../page-loader";
-import { deleteArchivedAccount, manageAccount, renameAccount } from "../actions/account";
-import { requireUser } from "../actions/require-user";
-import { PageHeading } from "../page-heading";
+import { PageLoader } from "@/components/page-loader";
+import { deleteArchivedAccount, manageAccount, renameAccount } from "@/features/accounts/actions";
+import { requireUser } from "@/lib/supabase/require-user";
+import { PageHeading } from "@/components/page-heading";
 
 type Props = { searchParams: Promise<{ status?: string }> };
 

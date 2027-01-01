@@ -1,10 +1,10 @@
 import Link from "next/link";
-import { PageHeading } from "../../../page-heading";
+import { PageHeading } from "@/components/page-heading";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { PageLoader } from "../../../page-loader";
-import { deleteTransaction } from "../../../actions/delete-transaction";
-import { requireUser } from "../../../actions/require-user";
+import { PageLoader } from "@/components/page-loader";
+import { deleteTransaction } from "@/features/transactions/actions/delete-transaction";
+import { requireUser } from "@/lib/supabase/require-user";
 
 type ConfirmDeleteProps = {
   params: Promise<{ id: string }>;

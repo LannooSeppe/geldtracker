@@ -1,17 +1,17 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { AnalysisNav } from "../sections";
-import { PageHeading } from "../page-heading";
-import { PageLoader } from "../page-loader";
-import { requireUser } from "../actions/require-user";
-import { getDashboardData } from "../dashboard-data";
-import { getSavedLabels } from "../saved-labels";
-import { brusselsDate, lastDayOfMonth } from "../monthly-calendar";
-import { storedReceiptItemsSchema } from "../receipt-items";
-import { allocateExpenseCategories } from "../expense-breakdown";
-import { manage } from "./actions";
-import { Lab, Prices, type Price } from "./lab";
-import { period, distance, dateLabel, money, offset } from "./maths";
+import { AnalysisNav } from "@/features/navigation/sections";
+import { PageHeading } from "@/components/page-heading";
+import { PageLoader } from "@/components/page-loader";
+import { requireUser } from "@/lib/supabase/require-user";
+import { getDashboardData } from "@/features/dashboard/dashboard-data";
+import { getSavedLabels } from "@/features/labels/saved-labels";
+import { brusselsDate, lastDayOfMonth } from "@/lib/monthly-calendar";
+import { storedReceiptItemsSchema } from "@/features/receipts/receipt-items";
+import { allocateExpenseCategories } from "@/features/month/expense-breakdown";
+import { manage } from "@/features/insights/actions";
+import { Lab, Prices, type Price } from "@/features/insights/lab";
+import { period, distance, dateLabel, money, offset } from "@/features/insights/maths";
 const tabs = [
  ["budget","Vooruitblik",""],["prijzen","Prijzen",""],
  ["potjes","Spaarpotjes","planning"],["delen","Gedeelde kosten","planning"],

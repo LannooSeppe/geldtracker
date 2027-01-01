@@ -2,15 +2,15 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { requireUser } from "../../../actions/require-user";
-import { updateReceiptItems } from "../../../actions/update-receipt-items";
-import { PageHeading } from "../../../page-heading";
-import { PageLoader } from "../../../page-loader";
-import { ReceiptItemsEditor } from "../../../receipt-items-editor";
-import { receiptItemRevision } from "../../../receipt-item-revision";
-import { storedReceiptItemsSchema } from "../../../receipt-items";
-import { receiptPhotoExtension } from "../../../receipt-photo";
-import { getSavedLabels } from "../../../saved-labels";
+import { requireUser } from "@/lib/supabase/require-user";
+import { updateReceiptItems } from "@/features/receipts/actions";
+import { PageHeading } from "@/components/page-heading";
+import { PageLoader } from "@/components/page-loader";
+import { ReceiptItemsEditor } from "@/features/receipts/receipt-items-editor";
+import { receiptItemRevision } from "@/features/receipts/receipt-item-revision";
+import { storedReceiptItemsSchema } from "@/features/receipts/receipt-items";
+import { receiptPhotoExtension } from "@/features/receipts/receipt-photo";
+import { getSavedLabels } from "@/features/labels/saved-labels";
 
 type Props = {
   params: Promise<{ id: string }>;

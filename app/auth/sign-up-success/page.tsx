@@ -1,5 +1,5 @@
-import { AuthScreen } from "@/components/auth-screen";
-import { ResendSignUpConfirmation } from "@/components/resend-sign-up-confirmation";
+import { AuthScreen } from "@/components/auth/auth-screen";
+import { ResendSignUpConfirmation } from "@/components/auth/resend-sign-up-confirmation";
 import {
   Card,
   CardContent,

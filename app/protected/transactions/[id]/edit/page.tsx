@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { PageHeading } from "../../../page-heading";
+import { PageHeading } from "@/components/page-heading";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { PageLoader } from "../../../page-loader";
-import { requireUser } from "../../../actions/require-user";
-import { updateTransaction } from "../../../actions/update-transaction";
-import { TransactionFields } from "../../../transaction-fields";
-import { getSavedLabels } from "../../../saved-labels";
+import { PageLoader } from "@/components/page-loader";
+import { requireUser } from "@/lib/supabase/require-user";
+import { updateTransaction } from "@/features/transactions/actions/update-transaction";
+import { TransactionFields } from "@/features/transactions/transaction-fields";
+import { getSavedLabels } from "@/features/labels/saved-labels";
 
 type EditTransactionPageProps = {
   params: Promise<{ id: string }>;

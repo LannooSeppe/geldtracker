@@ -1,18 +1,18 @@
-import { accountCaption } from "../account-caption";
-import { AccountPicker } from "../account-picker";
+import { accountCaption } from "@/features/accounts/account-caption";
+import { AccountPicker } from "@/features/accounts/account-picker";
 import { CalendarDays, Check, ChevronDown, Pause, Pencil, Play } from "lucide-react";
-import { PageHeading } from "../page-heading";
+import { PageHeading } from "@/components/page-heading";
 import { Suspense } from "react";
-import { PageLoader } from "../page-loader";
-import { bookRecurringExpense, saveRecurringExpense, setRecurringExpenseActive } from "../actions/recurring-expense";
-import { requireUser } from "../actions/require-user";
-import { brusselsDate } from "../monthly-calendar";
-import { defaultRecurringExpenseCategory, nextRecurringDate, recurringPaymentDate, syncRecurringExpenses, type RecurringExpense } from "../recurring-expenses";
-import { getSavedLabels } from "../saved-labels";
-import { LabelField } from "../label-field";
-import { LabelBadge } from "../label-badge";
-import { plainLabels, type SavedLabel } from "../label-style";
-import { CalendarField } from "../calendar-field";
+import { PageLoader } from "@/components/page-loader";
+import { bookRecurringExpense, saveRecurringExpense, setRecurringExpenseActive } from "@/features/recurring-expenses/actions";
+import { requireUser } from "@/lib/supabase/require-user";
+import { brusselsDate } from "@/lib/monthly-calendar";
+import { defaultRecurringExpenseCategory, nextRecurringDate, recurringPaymentDate, syncRecurringExpenses, type RecurringExpense } from "@/features/recurring-expenses/recurring-expenses";
+import { getSavedLabels } from "@/features/labels/saved-labels";
+import { LabelField } from "@/features/labels/label-field";
+import { LabelBadge } from "@/features/labels/label-badge";
+import { plainLabels, type SavedLabel } from "@/features/labels/label-style";
+import { CalendarField } from "@/components/calendar-field";
 
 type RecurringExpensesPageProps = {
   searchParams: Promise<{ status?: string }>;

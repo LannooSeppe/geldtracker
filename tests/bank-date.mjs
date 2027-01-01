@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   bankDate,
   displayDate,
-} from "../app/protected/bank-import/bank-date.ts";
+} from "../features/bank-import/bank-date.ts";
 
 test("Belgische volgorde en lopend jaar", () => {
   for (const year of ["2026", "2027"]) {

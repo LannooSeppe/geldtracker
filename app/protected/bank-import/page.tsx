@@ -1,12 +1,12 @@
 import { Suspense } from "react";
-import { requireUser } from "../actions/require-user";
-import { PageHeading } from "../page-heading";
-import { PageLoader } from "../page-loader";
-import { getSavedLabels } from "../saved-labels";
-import { syncRecurringExpenses } from "../recurring-expenses";
-import { accountCaption } from "../account-caption";
-import { Importer } from "./importer";
-import { brusselsDate } from "../monthly-calendar";
+import { requireUser } from "@/lib/supabase/require-user";
+import { PageHeading } from "@/components/page-heading";
+import { PageLoader } from "@/components/page-loader";
+import { getSavedLabels } from "@/features/labels/saved-labels";
+import { syncRecurringExpenses } from "@/features/recurring-expenses/recurring-expenses";
+import { accountCaption } from "@/features/accounts/account-caption";
+import { Importer } from "@/features/bank-import/importer";
+import { brusselsDate } from "@/lib/monthly-calendar";
 
 export default function Page() {
   return (

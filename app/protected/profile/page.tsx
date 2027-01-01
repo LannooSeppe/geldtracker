@@ -1,16 +1,16 @@
-import { Preferences } from "../device";
-import {Directory} from "../sections";
+import { Preferences } from "@/features/privacy/device";
+import {Directory} from "@/features/navigation/sections";
 import {CreditCard,Tags,WandSparkles,History,ChevronDown,KeyRound} from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 
-import { PageLoader } from "../page-loader";
-import { requestEmailChange, saveProfile } from "./actions";
-import { AvatarEditor } from "./avatar-editor";
-import { ProfileAppearanceFields } from "./profile-appearance-fields";
-import { getCurrentProfile } from "./profile-data";
-import { avatarBucket, avatarPath, coverBackground } from "./profile-options";
+import { PageLoader } from "@/components/page-loader";
+import { requestEmailChange, saveProfile } from "@/features/profile/actions";
+import { AvatarEditor } from "@/features/profile/avatar-editor";
+import { ProfileAppearanceFields } from "@/features/profile/profile-appearance-fields";
+import { getCurrentProfile } from "@/features/profile/profile-data";
+import { avatarBucket, avatarPath, coverBackground } from "@/features/profile/profile-options";
 
 type Props = { searchParams: Promise<{ status?: string }> };
 

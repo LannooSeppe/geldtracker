@@ -3,8 +3,8 @@ import {
   hasInvalidDateRange,
   parseTransactionFilters,
   transactionHistoryQuery,
-} from "../../../protected/transaction-history";
-import { parseTransactionHistoryOptions } from "../../../protected/transaction-history-options";
+} from "@/features/transactions/transaction-history";
+import { parseTransactionHistoryOptions } from "@/features/transactions/transaction-history-options";
 
 const cacheHeaders = { "Cache-Control": "private, no-store" };
 const batchSize = 100;

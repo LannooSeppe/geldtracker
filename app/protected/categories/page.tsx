@@ -1,18 +1,18 @@
-import { PageHeading } from "../page-heading";
+import { PageHeading } from "@/components/page-heading";
 import { Star } from "lucide-react";
 import { Suspense } from "react";
-import { PageLoader } from "../page-loader";
-import { renameCategory } from "../actions/rename-category";
-import { manageSavedLabel, setLabelFavorite } from "../actions/saved-label";
-import { LabelBadge } from "../label-badge";
-import { LabelField } from "../label-field";
-import { labelGroups, type SavedLabel } from "../label-style";
-import { LabelStyleFields } from "../label-style-fields";
-import { getSavedLabelColors, getSavedLabels } from "../saved-labels";
-import { LabelPaletteProvider } from "../label-color-palette";
-import { requireUser } from "../actions/require-user";
-import { isManagedCategory } from "../category-management";
-import { SortableLabelList } from "./sortable-label-list";
+import { PageLoader } from "@/components/page-loader";
+import { renameCategory } from "@/features/labels/rename-category";
+import { manageSavedLabel, setLabelFavorite } from "@/features/labels/actions";
+import { LabelBadge } from "@/features/labels/label-badge";
+import { LabelField } from "@/features/labels/label-field";
+import { labelGroups, type SavedLabel } from "@/features/labels/label-style";
+import { LabelStyleFields } from "@/features/labels/label-style-fields";
+import { getSavedLabelColors, getSavedLabels } from "@/features/labels/saved-labels";
+import { LabelPaletteProvider } from "@/features/labels/label-color-palette";
+import { requireUser } from "@/lib/supabase/require-user";
+import { isManagedCategory } from "@/features/labels/category-management";
+import { SortableLabelList } from "@/features/labels/sortable-label-list";
 
 type CategoriesPageProps = {
   searchParams: Promise<{ status?: string }>;

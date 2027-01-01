@@ -1,13 +1,13 @@
-import { quickEntries as modes } from "@/lib/quick-entries";
+import { quickEntries as modes } from "@/features/navigation/quick-entries";
 import Link from "next/link";
 import { Suspense } from "react";
-import { PageLoader } from "../page-loader";
-import { requireUser } from "../actions/require-user";
-import { TransactionForm } from "../transaction-form";
-import { PageHeading } from "../page-heading";
-import { getSavedLabels } from "../saved-labels";
-import { TransferForm } from "../transfer-form";
-import { brusselsDate } from "../monthly-calendar";
+import { PageLoader } from "@/components/page-loader";
+import { requireUser } from "@/lib/supabase/require-user";
+import { TransactionForm } from "@/features/transactions/transaction-form";
+import { PageHeading } from "@/components/page-heading";
+import { getSavedLabels } from "@/features/labels/saved-labels";
+import { TransferForm } from "@/features/transactions/transfer-form";
+import { brusselsDate } from "@/lib/monthly-calendar";
 
 type QuickEntryProps = {
   searchParams: Promise<{ entry?: string; status?: string }>;
