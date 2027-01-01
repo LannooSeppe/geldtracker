@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseAmountCents } from "@/lib/parse-amount-cents";
 import type { createClient } from "@/lib/supabase/server";
 import type { TransactionHistoryOptions } from "./transaction-history-options";
 
@@ -10,9 +11,15 @@ export type TransactionFilters = {
   description?: string;
   category?: string;
   receiptCategory?: string;
+  minCents?: number;
+  maxCents?: number;
 };
 
 const filterDate = z.iso.date().refine((date) => !date.startsWith("0000"));
+
+function filterAmount(value: unknown) {
+  return typeof value === "string" ? parseAmountCents(value, { allowNegative: false }) || undefined : undefined;
+}
 
 export function parseTransactionFilters(params: {
   account?: unknown;
@@ -22,8 +29,13 @@ export function parseTransactionFilters(params: {
   q?: unknown;
   category?: unknown;
   receiptCategory?: unknown;
+  min?: unknown;
+  max?: unknown;
 }): TransactionFilters {
   const { account, type, from, to, q, category, receiptCategory } = params;
+  let minCents = filterAmount(params.min);
+  let maxCents = filterAmount(params.max);
+  if (minCents && maxCents && minCents > maxCents) [minCents, maxCents] = [maxCents, minCents];
 
   return {
     accountId: typeof account === "string" && account ? account : undefined,
@@ -39,6 +51,8 @@ export function parseTransactionFilters(params: {
     receiptCategory: typeof receiptCategory === "string" && receiptCategory.trim()
       ? receiptCategory.replaceAll("\0", "")
       : undefined,
+    minCents,
+    maxCents,
   };
 }
 
@@ -60,6 +74,8 @@ export function transactionHistoryQuery<Columns extends string>(
   if (filters.receiptCategory) {
     query.contains("receipt_items", JSON.stringify([{ category: filters.receiptCategory }]));
   }
+  if (filters.minCents) query.gte("amount_cents", filters.minCents);
+  if (filters.maxCents) query.lte("amount_cents", filters.maxCents);
   if (filters.fromDate) query.gte("transaction_date", filters.fromDate);
   if (filters.toDate) query.lte("transaction_date", filters.toDate);
   if (filters.description) {

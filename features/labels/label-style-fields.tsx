@@ -8,7 +8,7 @@ export function LabelStyleFields({ label }: { label?: SavedLabel }) {
       <LabelColorPalette color={label?.color} />
       <fieldset className="min-w-0">
         <legend className="mb-1 text-sm font-medium">Icoon</legend>
-        <div className="max-h-56 overflow-y-auto rounded-xl border p-2">
+        <div className="max-h-40 overflow-y-auto rounded-xl border p-2">
           <div className="flex flex-wrap gap-1">
             {Object.entries(labelIcons).map(([key, icon]) => (
               <label key={key} title={icon.name}>

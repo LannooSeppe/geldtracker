@@ -7,7 +7,7 @@ import {
 import { parseTransactionHistoryOptions } from "@/features/transactions/transaction-history-options";
 
 const cacheHeaders = { "Cache-Control": "private, no-store" };
-const batchSize = 100;
+const batchSize = 500;
 
 function csvText(value: string) {
   // Excel can interpret text starting with formula markers.
