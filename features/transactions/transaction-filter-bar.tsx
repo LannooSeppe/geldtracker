@@ -21,7 +21,7 @@ type Values = {
   sort: TransactionHistoryOptions["sort"]; size: TransactionHistoryOptions["pageSize"];
 };
 const types = [["income", "Inkomsten"], ["expense", "Uitgaven"], ["transfer", "Overschrijvingen"]] as const;
-const fieldClass = "mt-1 block h-11 w-full min-w-0 max-w-full rounded-lg border bg-background px-2.5";
+const fieldClass = "mt-1 block h-11 w-full min-w-0 max-w-full rounded-xl border bg-background px-2.5";
 const euros = (cents?: number) => (cents ? (cents / 100).toFixed(2).replace(/\.00$/, "").replace(".", ",") : "");
 const cents = (value: string) => (value.trim() ? parseAmountCents(value, { allowNegative: false }) : 0);
 const shortDate = (date: string) => date.split("-").reverse().join("/");

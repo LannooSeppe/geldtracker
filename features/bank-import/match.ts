@@ -62,23 +62,30 @@ function words(text?: string | null) {
   const useful = all.filter((w) => !noise.has(w) && !/^\d+$/.test(w));
   return useful.length ? useful : all;
 }
-function dice(a: string, b: string) {
-  if (a.length < 2 || b.length < 2) return a === b ? 1 : 0;
-  const pairs = new Map<string, number>();
-  for (let i = 1; i < a.length; i++) {
-    const pair = a.slice(i - 1, i + 1);
-    pairs.set(pair, (pairs.get(pair) ?? 0) + 1);
-  }
-  let shared = 0;
-  for (let i = 1; i < b.length; i++) {
-    const pair = b.slice(i - 1, i + 1);
-    const left = pairs.get(pair) ?? 0;
-    if (left) {
-      shared++;
-      pairs.set(pair, left - 1);
+// Letter pairs of a text with how often each occurs, kept because texts are compared many times.
+const pairCache = new Map<string, Map<number, number>>();
+function pairsOf(text: string) {
+  let pairs = pairCache.get(text);
+  if (!pairs) {
+    pairs = new Map();
+    for (let i = 1; i < text.length; i++) {
+      const pair = text.charCodeAt(i - 1) * 65536 + text.charCodeAt(i);
+      pairs.set(pair, (pairs.get(pair) ?? 0) + 1);
     }
+    if (pairCache.size > 40000) pairCache.clear();
+    pairCache.set(text, pairs);
   }
-  return (2 * shared) / (a.length + b.length - 2);
+  return pairs;
+}
+// How alike two texts are, or 0 when they can never reach the needed score.
+function dice(a: string, b: string, needed = 0) {
+  if (a.length < 2 || b.length < 2) return a === b ? 1 : 0;
+  const total = a.length + b.length - 2;
+  if ((2 * (Math.min(a.length, b.length) - 1)) / total < needed) return 0;
+  const other = pairsOf(b);
+  let shared = 0;
+  for (const [pair, count] of pairsOf(a)) shared += Math.min(count, other.get(pair) ?? 0);
+  return (2 * shared) / total;
 }
 // 1 is the same name, 0 has nothing in common. From 0.6 we treat names as the same shop.
 export const sameShop = 0.6;
@@ -104,7 +111,7 @@ export function similarity(a?: string | null, b?: string | null) {
     y = second.words;
   const [short, long] = x.length <= y.length ? [x, y] : [y, x];
   const shared = short.filter((w) =>
-    long.some((v) => v === w || (w.length >= 5 && v.length >= 5 && dice(v, w) >= 0.75)),
+    long.some((v) => v === w || (w.length >= 5 && v.length >= 5 && dice(v, w, 0.75) >= 0.75)),
   );
   const overlap = shared.some((w) => w.length >= 3)
     ? (0.95 * shared.length) / short.length
@@ -184,17 +191,27 @@ export function inspectAll(rows: Row[], ctx: Context): Info[] {
     } else overlaps.add(i);
   });
 
+  const byAmount = new Map<number, Booking[]>();
+  const byAlias = new Map<string, Booking[]>();
+  const collect = <K,>(map: Map<K, Booking[]>, id: K, booking: Booking) => {
+    const list = map.get(id);
+    if (list) list.push(booking);
+    else map.set(id, [booking]);
+  };
+  for (const booking of ctx.history) {
+    collect(byAmount, booking.cents, booking);
+    if (booking.alias) collect(byAlias, nameOf(booking.alias).key, booking);
+  }
+
   // Give every existing booking to the single line that fits best.
   const pairs: { row: number; booking: Booking; score: number; sure: boolean }[] = [];
   rows.forEach((row, i) => {
     if (base[i].blocked || twins.has(i) || !row.date || !row.cents) return;
     // Names you linked before teach us which shop hides behind a bank name.
-    const learned = ctx.history.filter(
-      (b) => b.alias && key(b.alias) === key(row.description),
-    );
+    const learned = byAlias.get(nameOf(row.description).key) ?? [];
     const mine = [row.description, ...learned.flatMap((b) => [b.merchant, b.description])];
-    for (const booking of ctx.history) {
-      if (booking.cents !== row.cents || otherRef(row.ref, booking.ref)) continue;
+    for (const booking of byAmount.get(row.cents) ?? []) {
+      if (otherRef(row.ref, booking.ref)) continue;
       const days = distance(row.date, booking.date);
       if (!(days <= 3)) continue;
       const name = Math.max(
@@ -224,9 +241,8 @@ export function inspectAll(rows: Row[], ctx: Context): Info[] {
     const { account, known, internal, blocked } = base[i];
     const pair = hits.get(i);
     const hit = known ?? pair?.booking;
-    const free = ctx.history.filter(
+    const free = (byAmount.get(row.cents ?? 0) ?? []).filter(
       (b) =>
-        b.cents === row.cents &&
         !!row.date &&
         !otherRef(row.ref, b.ref) &&
         (taken.get(b.id) ?? i) === i,
@@ -292,7 +308,7 @@ function labelExamples(history: Booking[]) {
     if (booking.transfer || !booking.category) continue;
     for (const name of names(booking)) {
       const id = Math.sign(booking.cents) + key(name);
-      if (!name || seen.has(id)) continue;
+      if (!name || !key(name) || seen.has(id)) continue;
       seen.add(id);
       examples.push({ name, booking });
     }
@@ -312,17 +328,23 @@ export function prepare(
   }));
   const info = inspectAll(rows, ctx);
   const examples = labelExamples(ctx.history);
+  const exact = new Map(examples.map(({ name, booking }) => [Math.sign(booking.cents) + key(name), booking]));
+  const suggested = new Map<string, Booking | undefined>();
   rows.forEach((row, i) => {
     const { reason, hit, fixed, internal, account } = info[i];
-    let previous: Booking | undefined,
-      best = sameShop - 0.001;
-    for (const { name, booking } of examples) {
-      if (Math.sign(booking.cents) !== Math.sign(row.cents || 0)) continue;
-      const score = similarity(row.description, name);
-      if (score > best) {
-        best = score;
-        previous = booking;
+    const id = Math.sign(row.cents || 0) + key(row.description);
+    let previous = exact.get(id) ?? suggested.get(id);
+    if (!previous && !suggested.has(id)) {
+      let best = sameShop - 0.001;
+      for (const { name, booking } of examples) {
+        if (Math.sign(booking.cents) !== Math.sign(row.cents || 0)) continue;
+        const score = similarity(row.description, name);
+        if (score > best) {
+          best = score;
+          previous = booking;
+        }
       }
+      suggested.set(id, previous);
     }
     const rule = ctx.rules
       ?.filter((v) => row.description.toLowerCase().includes(v.pattern.toLowerCase()))

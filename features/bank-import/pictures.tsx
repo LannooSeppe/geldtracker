@@ -111,7 +111,7 @@ export function Pictures({
       <label className="block rounded-2xl border border-dashed bg-background p-4 text-sm font-medium">
         Screenshots kiezen · maximaal 5
         <input
-          className="mt-2 block w-full min-w-0 text-xs file:mr-2 file:rounded-xl file:bg-accent file:p-3 file:text-primary"
+          className="mt-2 block w-full min-w-0 text-xs file:mr-2 file:rounded-xl file:border-0 file:bg-accent file:p-3 file:text-primary"
           type="file"
           multiple
           accept="image/png,image/jpeg,image/webp"

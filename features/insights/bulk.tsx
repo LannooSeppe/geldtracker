@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { batch } from "./actions";
+import { euro } from "@/lib/format";
 import { ListChecks } from "lucide-react";
 type Item = {
   id: string;
@@ -11,8 +12,7 @@ type Item = {
   transaction_date: string;
   transfer_id: string | null;
 };
-const cash = (n: number) =>
-  (n / 100).toLocaleString("nl-BE", { style: "currency", currency: "EUR" });
+const cash = (n: number) => euro.format(n / 100);
 export function Bulk({ items, labels }: { items: Item[]; labels: string[] }) {
   const [ids, pick] = useState<string[]>([]),
     [mode, choose] = useState("label"),

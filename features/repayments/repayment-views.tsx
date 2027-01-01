@@ -36,11 +36,11 @@ export function RepaymentViews({ initialDirection, incoming, outgoing }: {
       <div role="group" aria-label="Geld ontvangen of teruggeven" className="relative grid grid-cols-2 rounded-xl bg-muted p-1">
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg border bg-card shadow-sm motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out ${selected === "to_pay" ? "translate-x-full" : ""}`}
+          className={`pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-xl border bg-card shadow-sm motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out ${selected === "to_pay" ? "translate-x-full" : ""}`}
         />
         {views.map(({ direction, label }) => (
           <button key={direction} type="button" aria-pressed={selected === direction} aria-controls={panelId}
-            className={`relative min-h-11 rounded-lg px-1.5 py-2 text-sm font-medium ${selected === direction ? "text-foreground" : "text-muted-foreground"}`}
+            className={`relative min-h-11 rounded-xl px-1.5 py-2 text-sm font-medium ${selected === direction ? "text-foreground" : "text-muted-foreground"}`}
             onClick={() => choose(direction)}>
             {label}
           </button>

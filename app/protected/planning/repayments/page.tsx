@@ -10,7 +10,7 @@ export default function Page(props: Props) {
   return (
     <main className="mx-auto w-full max-w-3xl space-y-4 p-4 sm:p-6">
       <PageHeading
-        title="Planning"
+        title="Terugbetalingen"
         backHref="/protected/planning"
         backLabel="Naar planning"
       />

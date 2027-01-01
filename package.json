@@ -6,7 +6,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "node --experimental-strip-types --test tests/bank-date.mjs tests/bank-import.mjs tests/tracker.mjs tests/transaction-filters.mjs"
+    "test": "node --experimental-strip-types --test tests/bank-date.mjs tests/bank-import.mjs tests/tracker.mjs tests/transaction-filters.mjs tests/csv-import.mjs tests/schedule.mjs tests/notify.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dropdown-menu": "^2.1.14",

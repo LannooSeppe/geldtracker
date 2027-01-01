@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { labelAppearance, labelGroups, labelIcons, type SavedLabel } from "./label-style";
+import { labelGroups, labelIcons, type SavedLabel } from "./label-style";
 
 export const receiptLabelSuggestion = "geldtracker:receipt-label-suggestion";
 
@@ -18,7 +18,6 @@ export function LabelField({ labels, name, value, defaultValue = "", onChange }:
   const [picked, setPicked] = useState(defaultValue);
   const selected = value ?? picked;
   const style = labels.find((label) => label.name === selected);
-  const appearance = style && labelAppearance(style.color);
   const favorites = labels.filter((label) => label.favorite);
 
   useEffect(() => {
@@ -50,8 +49,6 @@ export function LabelField({ labels, name, value, defaultValue = "", onChange }:
     return () => form?.removeEventListener("reset", reset);
   }, [defaultValue]);
 
-  const fieldColor = appearance?.className ?? (selected ? "bg-background" : "border-primary/30 bg-accent text-primary");
-
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="block text-sm font-medium">Label</label>
@@ -67,8 +64,7 @@ export function LabelField({ labels, name, value, defaultValue = "", onChange }:
           else setPicked(label);
         }}
         required
-        style={appearance?.style}
-        className={"mt-1 block h-11 w-full min-w-0 rounded-lg border px-3 text-sm " + fieldColor}
+        className="mt-1 block h-11 w-full min-w-0 rounded-xl border bg-background px-3 text-base invalid:text-muted-foreground"
       >
         <option value="" disabled>{labels.length ? "Kies een label" : "Geen labels beschikbaar"}</option>
         {selected && !style && <option value={selected}>{selected}</option>}

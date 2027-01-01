@@ -45,7 +45,7 @@ export function rowErrors(
   else if (Math.abs(r.cents) > 2147483647)
     errors.amount = "Maximaal € 21.474.836,47.";
   if (r.choice === "add" && !r.category.trim())
-    errors.category = "Kies een label of vul er een in.";
+    errors.category = "Kies een label.";
   if (r.choice === "move" && !others.some((a) => a.id === r.other))
     errors.other = "Kies de andere rekening.";
   if (r.choice.startsWith("link:")) {

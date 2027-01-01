@@ -1,33 +1,21 @@
-import { lastDayOfMonth, shiftMonth } from "@/lib/monthly-calendar";
+import { lastDayOfMonth } from "@/lib/monthly-calendar";
 import type { createClient } from "@/lib/supabase/server";
+import { addDays, paymentDates, type Schedule } from "./schedule";
 
 export const defaultRecurringExpenseCategory = "Vaste kosten";
 
-export type RecurringExpense = {
+export type RecurringExpense = Schedule & {
   id: string;
   description: string;
   category: string;
   amount_cents: number;
-  due_day: number;
-  starts_on: string;
   active: boolean;
   auto_booked_through: string;
 };
 
-export function recurringPaymentDate(month: string, dueDay: number) {
-  const lastDay = Number(lastDayOfMonth(month).slice(-2));
-  return month + "-" + String(Math.min(dueDay, lastDay)).padStart(2, "0");
-}
-
-export function nextRecurringDate(expense: RecurringExpense, today: string) {
-  const currentMonth = today.slice(0, 7);
-  const startMonth = expense.starts_on.slice(0, 7);
-  const month = startMonth > currentMonth ? startMonth : currentMonth;
-  const payment = recurringPaymentDate(month, expense.due_day);
-
-  return payment < today
-    ? recurringPaymentDate(shiftMonth(month, 1), expense.due_day)
-    : payment;
+export function nextRecurringDate(expense: Schedule, today: string) {
+  const from = expense.starts_on > today ? expense.starts_on : today;
+  return paymentDates(expense, from, addDays(from, 400))[0] ?? null;
 }
 
 export async function syncRecurringExpenses(supabase: Awaited<ReturnType<typeof createClient>>) {
@@ -39,27 +27,29 @@ export async function syncRecurringExpenses(supabase: Awaited<ReturnType<typeof 
 export async function getUnbookedExpenses(
   supabase: Awaited<ReturnType<typeof createClient>>, userId: string, today: string,
 ) {
-  const month = today.slice(0, 7);
-  const monthStart = month + "-01";
+  const monthStart = today.slice(0, 7) + "-01";
+  const monthEnd = lastDayOfMonth(today.slice(0, 7));
   const pending = [];
   const pageSize = 100;
   for (let offset = 0; ; offset += pageSize) {
     const [{ data: expenses }, { data: bookings }] = await Promise.all([
-      supabase.from("recurring_expenses").select("id, description, amount_cents, due_day")
+      supabase.from("recurring_expenses").select("id, description, amount_cents, due_day, starts_on, period, auto_booked_through")
         .eq("user_id", userId).eq("active", true).lte("starts_on", monthStart)
-        .lt("auto_booked_through", monthStart)
         .order("id").range(offset, offset + pageSize - 1),
-      supabase.from("transactions").select("recurring_expense_id")
-        .eq("user_id", userId).eq("recurring_expense_month", monthStart)
+      supabase.from("transactions").select("recurring_expense_id, recurring_expense_month")
+        .eq("user_id", userId).gte("recurring_expense_month", monthStart).lte("recurring_expense_month", monthEnd)
         .lte("transaction_date", today).order("id").range(offset, offset + pageSize - 1),
     ]);
     if (!expenses || !bookings) return null;
     pending.push({ expenses, bookings });
     if (expenses.length < pageSize && bookings.length < pageSize) break;
   }
-  const bookedIds = new Set(pending.flatMap(({ bookings }) => bookings.map((row) => row.recurring_expense_id)));
+  // A weekly booking is known by its own date, the others by the first day of the month.
+  const booked = new Set(pending.flatMap(({ bookings }) => bookings.map((row) => row.recurring_expense_id + row.recurring_expense_month)));
   return pending.flatMap(({ expenses }) => expenses)
-    .filter((expense) => !bookedIds.has(expense.id))
-    .map((expense) => ({ ...expense, date: recurringPaymentDate(month, expense.due_day) }))
+    .flatMap((expense) => paymentDates(expense, monthStart, monthEnd).flatMap((date) => {
+      const slot = expense.period === "week" ? date : monthStart;
+      return slot <= expense.auto_booked_through || booked.has(expense.id + slot) ? [] : [{ ...expense, date }];
+    }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.description.localeCompare(b.description, "nl-BE"));
 }

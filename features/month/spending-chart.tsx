@@ -29,7 +29,7 @@ export function SpendingChart({ month, categories, comparison, savedLabels, unav
   const amounts = Array.from(labels, (category) => {
     return {
       category,
-      label: category ?? "Zonder categorie",
+      label: category ?? "Zonder label",
       current: totalExpense(categories.get(category)),
       comparison: totalExpense(comparison?.categoryExpenses.get(category)),
     };
@@ -153,7 +153,7 @@ export function SpendingChartCard({ month, currentMonth, categories, comparison,
             <CalendarField key={comparison?.month ?? month} type="month" name="compare" defaultValue={comparison?.month}
               min="0001-01" max={currentMonth} required />
           </label>
-          <button type="submit" className="h-11 rounded-lg border px-3 text-sm font-medium hover:bg-accent">Vergelijken</button>
+          <button type="submit" className="h-11 rounded-xl border px-3 text-sm font-medium hover:bg-accent">Vergelijken</button>
         </Form>
       )}
     </aside>

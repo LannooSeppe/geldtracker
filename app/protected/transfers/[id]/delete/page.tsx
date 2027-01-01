@@ -6,14 +6,14 @@ import { Suspense } from "react";
 import { PageLoader } from "@/components/page-loader";
 import { z } from "zod";
 import { deleteTransfer } from "@/features/transactions/actions/delete-transfer";
+import { transactionsHref } from "@/features/transactions/transaction-params";
 import { requireUser } from "@/lib/supabase/require-user";
 
 type DeleteTransferProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; back?: string }>;
 };
 
-const transactionsPath = "/protected/transactions";
 const dateFormat = new Intl.DateTimeFormat("nl-BE", { dateStyle: "long", timeZone: "UTC" });
 
 export default function DeleteTransferPage(props: DeleteTransferProps) {
@@ -28,7 +28,7 @@ export default function DeleteTransferPage(props: DeleteTransferProps) {
 }
 
 async function ConfirmDelete({ params, searchParams }: DeleteTransferProps) {
-  const [{ id }, { status }, { supabase, user }] = await Promise.all([
+  const [{ id }, { status, back }, { supabase, user }] = await Promise.all([
     params, searchParams, requireUser(),
   ]);
 
@@ -67,7 +67,7 @@ async function ConfirmDelete({ params, searchParams }: DeleteTransferProps) {
   const to = accounts?.find((account) => account.id === incoming.account_id);
 
   return (
-    <form action={deleteTransfer.bind(null, id)} className="space-y-4 rounded-2xl border bg-card p-4 shadow-sm">
+    <form action={deleteTransfer.bind(null, id, back ?? "")} className="space-y-4 rounded-2xl border bg-card p-4 shadow-sm">
       <div>
         <p className="font-semibold">{euro.format(outgoing.amount_cents / 100)}</p>
         {from && to && <p>Van {from.name} naar {to.name}</p>}
@@ -79,11 +79,11 @@ async function ConfirmDelete({ params, searchParams }: DeleteTransferProps) {
       {status === "delete-failed" && (
         <p role="alert">De overschrijving kon niet worden verwijderd.</p>
       )}
-      <div className="flex flex-wrap items-center gap-4">
-        <button type="submit" className="rounded border border-destructive px-4 py-2 font-semibold text-destructive">
+      <div className="grid grid-cols-2 gap-2 text-sm font-medium">
+        <button type="submit" className="min-h-11 rounded-xl border border-destructive px-4 py-2 font-semibold text-destructive">
           Naar prullenbak
         </button>
-        <Link href={transactionsPath} className="underline">Annuleren</Link>
+        <Link href={transactionsHref(back)} className="flex min-h-11 items-center justify-center rounded-xl border px-3 hover:bg-accent">Annuleren</Link>
       </div>
     </form>
   );

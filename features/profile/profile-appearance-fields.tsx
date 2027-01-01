@@ -41,7 +41,7 @@ export function ProfileAppearanceFields({ initialHue, initialCover }: {
             <label key={value} className="cursor-pointer rounded-xl border p-1.5 focus-within:ring-2 focus-within:ring-ring has-[:checked]:border-primary has-[:checked]:bg-muted">
               <input className="sr-only" type="radio" name="cover" value={value}
                 checked={cover === value} onChange={() => setCover(value)} />
-              <span aria-hidden="true" className="block h-10 rounded-lg" style={{ background: coverBackground(value, hue) }} />
+              <span aria-hidden="true" className="block h-10 rounded-xl" style={{ background: coverBackground(value, hue) }} />
               <span className="block px-1 py-1 text-sm">{name}</span>
             </label>
           ))}

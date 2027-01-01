@@ -69,7 +69,7 @@ export function AvailableBudget({ checking, planned, savingsRemaining, repayment
           </summary>
           <ul className="divide-y text-sm">
             {planned.map((expense) => (
-              <li key={expense.id} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2">
+              <li key={expense.id + expense.date} className="flex flex-wrap justify-between gap-x-4 gap-y-1 py-2">
                 <span className="min-w-0 break-words">
                   {expense.description} <time className="text-muted-foreground" dateTime={expense.date}>
                     {day.format(new Date(expense.date + "T00:00:00Z"))}

@@ -4,12 +4,19 @@ import { revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
 import { z } from "zod";
 import { brusselsDate, lastDayOfMonth, shiftMonth } from "@/lib/monthly-calendar";
-import { defaultRecurringExpenseCategory, recurringPaymentDate, syncRecurringExpenses } from "./recurring-expenses";
+import { defaultRecurringExpenseCategory, syncRecurringExpenses } from "./recurring-expenses";
+import { addDays, paymentDates, periods, recurringPaymentDate, type Period } from "./schedule";
 import { parseSavedLabel } from "@/features/labels/saved-labels";
 import { parseAmountCents } from "@/lib/parse-amount-cents";
 import { requireUser } from "@/lib/supabase/require-user";
 
 const path = "/protected/recurring-expenses";
+
+// Nothing before this day is booked again after a pause or a new rhythm.
+function startingPoint(period: Period) {
+  const today = brusselsDate();
+  return period === "week" ? addDays(today, -1) : shiftMonth(today.slice(0, 7), -1) + "-01";
+}
 
 export async function saveRecurringExpense(formData: FormData) {
   const { supabase, user } = await requireUser();
@@ -19,11 +26,12 @@ export async function saveRecurringExpense(formData: FormData) {
   const firstDate = z.iso.date().refine((date) => !date.startsWith("0000")).safeParse(formData.get("first_date"));
   const amount = parseAmountCents(formData.get("amount"), { allowNegative: false });
   const category = parseSavedLabel(formData.get("category") ?? defaultRecurringExpenseCategory);
+  const period = periods.find(({ value }) => value === formData.get("period"))?.value;
 
   if (
     (id !== null && !z.guid().safeParse(id).success) ||
     !description || description.length > 200 ||
-    !firstDate.success || !category ||
+    !firstDate.success || !category || !period ||
     amount === null || amount <= 0
   ) {
     redirect(path + "?status=invalid", RedirectType.replace);
@@ -34,6 +42,7 @@ export async function saveRecurringExpense(formData: FormData) {
     description,
     category,
     amount_cents: amount,
+    period,
     starts_on: month + "-01",
     due_day: Number(firstDate.data.slice(-2)),
   };
@@ -41,7 +50,7 @@ export async function saveRecurringExpense(formData: FormData) {
   if (typeof id === "string") {
     if (!await syncRecurringExpenses(supabase)) redirect(path + "?status=failed", RedirectType.replace);
     const { data: previous, error: previousError } = await supabase.from("recurring_expenses")
-      .select("starts_on, due_day").eq("user_id", user.id).eq("id", id).maybeSingle();
+      .select("starts_on, due_day, period").eq("user_id", user.id).eq("id", id).maybeSingle();
     if (previousError || !previous) redirect(path + "?status=failed", RedirectType.replace);
     if (firstDate.data === recurringPaymentDate(previous.starts_on.slice(0, 7), previous.due_day)) {
       values.due_day = previous.due_day;
@@ -49,7 +58,7 @@ export async function saveRecurringExpense(formData: FormData) {
 
     const { data, error } = await supabase
       .from("recurring_expenses")
-      .update(values)
+      .update(previous.period === period ? values : { ...values, auto_booked_through: startingPoint(period) })
       .eq("user_id", user.id)
       .eq("id", id)
       .select("id")
@@ -59,7 +68,11 @@ export async function saveRecurringExpense(formData: FormData) {
   } else {
     const { error } = await supabase
       .from("recurring_expenses")
-      .insert({ ...values, user_id: user.id });
+      .insert({
+        ...values, user_id: user.id,
+        // Like a monthly cost, a new weekly cost books the days that already passed this month, nothing older.
+        ...(period === "week" ? { auto_booked_through: addDays(brusselsDate().slice(0, 7) + "-01", -1) } : {}),
+      });
 
     if (error) redirect(path + "?status=failed", RedirectType.replace);
   }
@@ -76,12 +89,15 @@ export async function setRecurringExpenseActive(id: string, active: boolean) {
   }
 
   if (!await syncRecurringExpenses(supabase)) redirect(path + "?status=failed", RedirectType.replace);
-  const previousMonth = shiftMonth(brusselsDate().slice(0, 7), -1) + "-01";
   if (active) {
+    const { data: expense } = await supabase.from("recurring_expenses").select("period")
+      .eq("user_id", user.id).eq("id", id).maybeSingle();
+    if (!expense) redirect(path + "?status=failed", RedirectType.replace);
+    const through = startingPoint(expense.period);
     const { error } = await supabase.from("recurring_expenses")
-      .update({ auto_booked_through: previousMonth })
+      .update({ auto_booked_through: through })
       .eq("user_id", user.id).eq("id", id).eq("active", false)
-      .lt("auto_booked_through", previousMonth);
+      .lt("auto_booked_through", through);
     if (error) redirect(path + "?status=failed", RedirectType.replace);
   }
 
@@ -116,7 +132,7 @@ export async function bookRecurringExpense(id: string, month: string, formData: 
 
   const [{ data: expense, error: expenseError }, { data: account, error: accountError }] = await Promise.all([
     supabase.from("recurring_expenses")
-      .select("description, amount_cents")
+      .select("description, amount_cents, starts_on, due_day, period")
       .eq("user_id", user.id)
       .eq("id", id)
       .eq("active", true)
@@ -129,7 +145,8 @@ export async function bookRecurringExpense(id: string, month: string, formData: 
       .is("archived_at", null)
       .maybeSingle(),
   ]);
-  if (expenseError || accountError || !expense || !account) {
+  if (expenseError || accountError || !expense || !account || expense.period === "week" ||
+    !paymentDates(expense, month + "-01", lastDayOfMonth(month)).length) {
     redirect(path + "?status=booking-failed", RedirectType.replace);
   }
 

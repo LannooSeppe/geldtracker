@@ -55,7 +55,7 @@ export function Device({ id }: { id: string }) {
           y = t.clientY - start.y;
         if (start.row && x < -85 && Math.abs(y) < 35)
           start.row
-            .querySelector<HTMLAnchorElement>("a[href$='/edit']")
+            .querySelector<HTMLAnchorElement>("a[data-edit]")
             ?.click();
         if (
           start.top &&

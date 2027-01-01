@@ -407,3 +407,18 @@
 
 /* The standard red is too dark to read on the dark theme. */
 .dark .text-destructive {color:#fca5a5}
+
+/* Every dropdown has the same arrow, on every device. */
+@layer base {
+  select:not([multiple]) {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23927a80' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.75rem center;
+    background-repeat: no-repeat;
+    background-size: 1rem;
+    text-overflow: ellipsis;
+  }
+  select:not([multiple])[class] {
+    padding-right: 2.25rem;
+  }
+}

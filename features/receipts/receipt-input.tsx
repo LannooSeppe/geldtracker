@@ -231,7 +231,7 @@ export function ReceiptInput({ disabled, onPhotoChange }: ReceiptInputProps) {
           type="button"
           onClick={() => openCamera()}
           disabled={opening || disabled}
-          className="rounded border px-3 py-2"
+          className="min-h-11 rounded-xl border px-3 py-2"
         >
           {opening ? "Camera openen…" : "Camera openen"}
         </button>
@@ -243,7 +243,7 @@ export function ReceiptInput({ disabled, onPhotoChange }: ReceiptInputProps) {
         muted
         playsInline
         onPlaying={() => setCameraReady(true)}
-        className={cameraOpen ? "w-full rounded-lg" : "hidden"}
+        className={cameraOpen ? "w-full rounded-xl" : "hidden"}
       />
 
       {cameraOpen && (
@@ -252,7 +252,7 @@ export function ReceiptInput({ disabled, onPhotoChange }: ReceiptInputProps) {
             type="button"
             onClick={takePhoto}
             disabled={!cameraReady || disabled}
-            className="rounded border px-3 py-2"
+            className="min-h-11 rounded-xl border px-3 py-2"
           >
             Foto nemen
           </button>
@@ -263,7 +263,7 @@ export function ReceiptInput({ disabled, onPhotoChange }: ReceiptInputProps) {
             onClick={() =>
               openCamera(facingMode === "environment" ? "user" : "environment", true)
             }
-            className="hidden rounded border px-3 py-2 [@media(pointer:coarse)]:inline-flex"
+            className="hidden min-h-11 rounded-xl border px-3 py-2 [@media(pointer:coarse)]:inline-flex"
           >
             {facingMode === "environment" ? "Naar voorkant" : "Naar achterkant"}
           </button>
@@ -289,9 +289,9 @@ export function ReceiptInput({ disabled, onPhotoChange }: ReceiptInputProps) {
           <img
             src={previewUrl}
             alt="Voorbeeld van het bonnetje"
-            className="max-h-80 w-full rounded-lg border bg-muted object-contain"
+            className="max-h-80 w-full rounded-xl border bg-muted object-contain"
           />
-          <button type="button" onClick={removePhoto} disabled={disabled} className="rounded border px-3 py-2">
+          <button type="button" onClick={removePhoto} disabled={disabled} className="min-h-11 rounded-xl border px-3 py-2">
             Foto verwijderen
           </button>
         </div>
@@ -303,7 +303,7 @@ export function ReceiptInput({ disabled, onPhotoChange }: ReceiptInputProps) {
             type="button"
             onClick={() => cameraFileRef.current?.click()}
             disabled={disabled}
-            className="rounded border px-3 py-2"
+            className="min-h-11 rounded-xl border px-3 py-2"
           >
             Camera van toestel gebruiken
           </button>
@@ -322,7 +322,7 @@ export function ReceiptInput({ disabled, onPhotoChange }: ReceiptInputProps) {
         type="button"
         onClick={() => pickerRef.current?.click()}
         disabled={disabled}
-        className="block rounded border px-3 py-2"
+        className="block min-h-11 rounded-xl border px-3 py-2"
       >
         Foto’s kiezen (max. 10)
       </button>

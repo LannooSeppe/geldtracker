@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
+import { withBack } from "@/features/transactions/transaction-params";
 import { requireUser } from "@/lib/supabase/require-user";
 import { updateReceiptItems } from "@/features/receipts/actions";
 import { PageHeading } from "@/components/page-heading";
@@ -15,7 +16,7 @@ import { getSavedLabels } from "@/features/labels/saved-labels";
 
 type Props = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; back?: string }>;
 };
 
 const date = new Intl.DateTimeFormat("nl-BE", { dateStyle: "long", timeZone: "UTC" });
@@ -32,7 +33,7 @@ export default function ReceiptPage(props: Props) {
 }
 
 async function Receipt({ params, searchParams }: Props) {
-  const [{ id }, { status }, { supabase, user }] = await Promise.all([params, searchParams, requireUser()]);
+  const [{ id }, { status, back }, { supabase, user }] = await Promise.all([params, searchParams, requireUser()]);
   if (!z.guid().safeParse(id).success) notFound();
 
   const [{ data: transaction, error }, { data: photo }, savedLabels] = await Promise.all([
@@ -47,7 +48,7 @@ async function Receipt({ params, searchParams }: Props) {
 
   const items = storedReceiptItemsSchema.safeParse(transaction.receipt_items ?? []);
   const revision = receiptItemRevision(transaction.receipt_items);
-  const editHref = "/protected/transactions/" + encodeURIComponent(id) + "/edit";
+  const editHref = withBack("/protected/transactions/" + encodeURIComponent(id) + "/edit", back);
 
   return (
     <>
@@ -72,10 +73,10 @@ async function Receipt({ params, searchParams }: Props) {
       {status === "failed" && <p role="alert">De wijzigingen konden niet worden opgeslagen.</p>}
       {status === "stale" && <p role="alert">De bon is intussen gewijzigd. De meest recente versie staat hieronder.</p>}
       {items.success ? (
-        <form action={updateReceiptItems.bind(null, id, revision)} className="space-y-3 rounded-2xl border bg-card p-4 shadow-sm">
+        <form action={updateReceiptItems.bind(null, id, revision, back ?? "")} className="space-y-3 rounded-2xl border bg-card p-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-muted-foreground">Tik op een artikel om het te bewerken.</p>
-            <button type="submit" className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Artikelen opslaan</button>
+            <button type="submit" className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Artikelen opslaan</button>
           </div>
           <ReceiptItemsEditor key={revision} initialItems={items.data} labels={savedLabels ?? []} />
         </form>

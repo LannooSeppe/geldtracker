@@ -75,11 +75,11 @@ export function MonthComparison({
       </ul>
       {differences.length > 0 && (
         <div>
-          <h3 className="text-sm font-semibold">Verschil in uitgaven per categorie</h3>
+          <h3 className="text-sm font-semibold">Verschil in uitgaven per label</h3>
           <ul className="divide-y">
             {differences.map(({ category, difference }) => (
               <li key={category ?? ""} className="flex items-start justify-between gap-3 py-2 text-sm">
-                <span className="min-w-0 break-words">{category ?? "Zonder categorie"}</span>
+                <span className="min-w-0 break-words">{category ?? "Zonder label"}</span>
                 <span className="shrink-0 tabular-nums">{signedEuro.format(difference / 100)}</span>
               </li>
             ))}

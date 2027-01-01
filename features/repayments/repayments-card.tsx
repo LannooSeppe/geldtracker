@@ -1,6 +1,6 @@
 import { euro } from "@/lib/format";
 import { AccountPicker } from "@/features/accounts/account-picker";
-import { CalendarClock, CircleCheck, Plus, WalletCards } from "lucide-react";
+import { CalendarClock, CircleCheck, Plus } from "lucide-react";
 import Link from "next/link";
 import { bookRepayment, removeRepayment, saveRepayment } from "./actions";
 import { CalendarField } from "@/components/calendar-field";
@@ -23,17 +23,14 @@ type Props = {
 
 const monthFormat = new Intl.DateTimeFormat("nl-BE", { month: "long", year: "numeric", timeZone: "UTC" });
 const dueFormat = new Intl.DateTimeFormat("nl-BE", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
-const input = "mt-1 block h-11 w-full min-w-0 rounded-lg border bg-background px-3 text-base";
-const primary = "min-h-11 w-full rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:opacity-90";
-const summary = "flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-2 py-2 text-sm font-medium hover:bg-accent [&::-webkit-details-marker]:hidden";
+const input = "mt-1 block h-11 w-full min-w-0 rounded-xl border bg-background px-3 text-base";
+const primary = "min-h-11 w-full rounded-xl bg-primary px-3 py-2 text-sm font-medium text-primary-foreground hover:opacity-90";
+const summary = "flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-xl px-2 py-2 text-sm font-medium hover:bg-accent [&::-webkit-details-marker]:hidden";
 
 export function RepaymentsCard({ repayments, initialDirection, ...props }: Props) {
   return (
     <section id="terugbetalingen" aria-labelledby="repayments-heading" className="min-w-0 scroll-mt-4 space-y-4 rounded-3xl border bg-card p-4 shadow-sm sm:p-5">
-      <h2 id="repayments-heading" className="flex min-w-0 items-center gap-2 text-lg font-bold tracking-tight sm:text-xl">
-        <WalletCards aria-hidden="true" className="h-5 w-5 shrink-0 text-primary" />
-        Terugbetalingen
-      </h2>
+      <h2 id="repayments-heading" className="sr-only">Terugbetalingen</h2>
       <RepaymentViews key={initialDirection} initialDirection={initialDirection}
         incoming={<RepaymentPanel {...props} direction="to_receive" repayments={repayments?.to_receive ?? null} />}
         outgoing={<RepaymentPanel {...props} direction="to_pay" repayments={repayments?.to_pay ?? null} />} />
@@ -141,7 +138,7 @@ function RepaymentPanel({ repayments, reservations, nextMonth, today, accounts, 
                             <label className="flex items-start gap-2">
                               <input className="mt-1" name="confirm" type="checkbox" value="yes" required /> Verwijder dit openstaande bedrag.
                             </label>
-                            <button type="submit" className="min-h-11 rounded-lg border px-3 text-destructive">Verwijderen</button>
+                            <button type="submit" className="min-h-11 rounded-xl border px-3 text-destructive">Verwijderen</button>
                           </form>
                         </details>
                       </div>

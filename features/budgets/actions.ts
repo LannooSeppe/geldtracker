@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect, RedirectType } from "next/navigation";
-import { defaultSavingsGoalCents, getSummaryPeriod } from "./monthly-targets";
+import { noLimitCents } from "./carry-over";
+import { defaultSavingsGoalCents, getMonthlyTargets, getSummaryPeriod } from "./monthly-targets";
 import { parseAmountCents } from "@/lib/parse-amount-cents";
 import { requireUser } from "@/lib/supabase/require-user";
 
@@ -33,23 +34,22 @@ export async function saveMonthlyTarget(formData: FormData) {
   };
 
   if (changingPause) {
+    const current = await getMonthlyTargets(supabase, user.id, month);
+    if (current.targetsError) redirect(path + "&status=failed", RedirectType.replace);
     const { error } = await supabase.from("monthly_finance_targets")
-      .upsert({ ...key, savings_paused: intent === "pause" }, { onConflict: "user_id,month,category" });
+      .upsert({ ...key, amount_cents: current.savingsGoalCents, savings_paused: intent === "pause" }, { onConflict: "user_id,month,category" });
 
     if (error) redirect(path + "&status=failed", RedirectType.replace);
   } else if (intent === "remove" && target === "category") {
-    const { error } = await supabase
-      .from("monthly_finance_targets")
-      .delete()
-      .eq("user_id", key.user_id)
-      .eq("month", key.month)
-      .eq("category", key.category);
+    // Without this row the budget of an earlier month would simply continue.
+    const { error } = await supabase.from("monthly_finance_targets")
+      .upsert({ ...key, amount_cents: noLimitCents }, { onConflict: "user_id,month,category" });
 
     if (error) redirect(path + "&status=failed", RedirectType.replace);
   } else {
     const amount = intent === "remove" ? defaultSavingsGoalCents
       : parseAmountCents(formData.get("amount"), { allowNegative: false });
-    if (amount === null || amount <= 0) redirect(path + "&status=invalid", RedirectType.replace);
+    if (amount === null || amount <= 0 || amount >= noLimitCents) redirect(path + "&status=invalid", RedirectType.replace);
 
     const { error } = await supabase
       .from("monthly_finance_targets")

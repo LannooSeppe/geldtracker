@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { parsePurchaseItems } from "@/features/receipts/receipt-items";
 import { parseAmountCents } from "@/lib/parse-amount-cents";
+import { transactionsHref, withBack } from "@/features/transactions/transaction-params";
 import { requireUser } from "@/lib/supabase/require-user";
 
 const transactionDate = z.iso.date().refine((date) => !date.startsWith("0000"));
@@ -12,6 +13,8 @@ const transactionDate = z.iso.date().refine((date) => !date.startsWith("0000"));
 export async function updateTransaction(id: string, formData: FormData) {
   const { supabase, user } = await requireUser();
   const editPath = "/protected/transactions/" + encodeURIComponent(id) + "/edit";
+  const back = formData.get("back");
+  const failed = (status: string) => withBack(editPath + "?status=" + status, back);
   const accountId = String(formData.get("account_id") ?? "");
   const type = formData.get("type");
   const description = String(formData.get("description") ?? "").trim();
@@ -29,13 +32,13 @@ export async function updateTransaction(id: string, formData: FormData) {
     cents === null ||
     cents <= 0
   ) {
-    redirect(editPath + "?status=invalid");
+    redirect(failed("invalid"));
   }
 
   const receiptItems = formData.has("receipt_items")
     ? parsePurchaseItems(formData.get("receipt_items"))
     : undefined;
-  if (receiptItems === null) redirect(editPath + "?status=receipt-items-invalid");
+  if (receiptItems === null) redirect(failed("receipt-items-invalid"));
 
   const { data: account, error: accountError } = await supabase
     .from("accounts")
@@ -44,8 +47,8 @@ export async function updateTransaction(id: string, formData: FormData) {
     .eq("user_id", user.id)
     .maybeSingle();
 
-  if (accountError) redirect(editPath + "?status=failed");
-  if (!account) redirect(editPath + "?status=invalid");
+  if (accountError) redirect(failed("failed"));
+  if (!account) redirect(failed("invalid"));
 
   const { data, error } = await supabase
     .from("transactions")
@@ -65,9 +68,9 @@ export async function updateTransaction(id: string, formData: FormData) {
     .select("id")
     .maybeSingle();
 
-  if (error) redirect(editPath + "?status=failed");
-  if (!data) redirect("/protected/transactions?status=transaction-unavailable");
+  if (error) redirect(failed("failed"));
+  if (!data) redirect(transactionsHref(back, "transaction-unavailable"));
 
   revalidatePath("/protected", "layout");
-  redirect("/protected/transactions?status=transaction-updated");
+  redirect(transactionsHref(back, "transaction-updated"));
 }

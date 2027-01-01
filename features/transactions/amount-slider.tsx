@@ -17,7 +17,7 @@ export function AmountSlider({ highest, min, max, invalid, onChange }: {
   const last = stops.length - 1;
   const low = Math.min(nearestStop(stops, parseAmountCents(min, { allowNegative: false }) ?? 0), last);
   const high = Math.max(low, nearestStop(stops, parseAmountCents(max, { allowNegative: false }) || stops[last]));
-  const field = "mt-1 block h-11 w-full min-w-0 rounded-lg border bg-background px-3 text-base tabular-nums aria-invalid:border-red-500";
+  const field = "mt-1 block h-11 w-full min-w-0 rounded-xl border bg-background px-3 text-base tabular-nums aria-invalid:border-red-500";
 
   return (
     <fieldset className="col-span-full min-w-0 text-sm">

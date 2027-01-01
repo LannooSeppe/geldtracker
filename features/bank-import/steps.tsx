@@ -1,6 +1,6 @@
 import { Check } from "lucide-react";
 
-const names = ["Rekening", "Screenshots", "Nakijken", "Klaar"];
+const names = ["Rekening", "Inlezen", "Nakijken", "Klaar"];
 
 export function Steps({ current }: { current: 1 | 2 | 3 | 4 }) {
   return (
