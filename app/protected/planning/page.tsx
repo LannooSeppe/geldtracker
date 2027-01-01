@@ -1,4 +1,4 @@
-import { Target, Repeat, PiggyBank, ArrowLeftRight, Users } from "lucide-react";
+import { Target, Repeat, PiggyBank, ArrowLeftRight } from "lucide-react";
 import { Directory } from "@/features/navigation/sections";
 export default function Planning() {
   return (
@@ -32,12 +32,6 @@ export default function Planning() {
             "/protected/planning/repayments",
             ArrowLeftRight,
             "Wat je moet betalen en nog ontvangt",
-          ],
-          [
-            "Gedeelde kosten",
-            "/protected/insights?tab=delen",
-            Users,
-            "Je aandeel in gedeelde uitgaven",
           ],
         ]}
       />

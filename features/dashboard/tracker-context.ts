@@ -1,3 +1,4 @@
+import { getAccountSettings, withSettings } from "@/features/accounts/account-settings";
 import { accountCaption } from "@/features/accounts/account-caption";
 import { getSavedLabels } from "@/features/labels/saved-labels";
 import { accountLine, recordTransfer, type TransferRoutes } from "@/features/month/calendar-data";
@@ -21,13 +22,15 @@ export async function summary({supabase,today}:Tracker, filters:boolean):Promise
 export async function tracker() {
   const { supabase, user } = await requireUser();
   const today = brusselsDate();
-  const [{ data: allAccounts, error }, savedLabels, recurringSyncOk] = await Promise.all([
+  const [{ data, error }, savedLabels, recurringSyncOk, settings] = await Promise.all([
     supabase.from("accounts")
       .select("id, name, type, opening_balance_cents, archived_at")
       .eq("user_id", user.id).order("created_at"),
     getSavedLabels(supabase, user.id),
     syncRecurringExpenses(supabase),
+    getAccountSettings(supabase, user.id),
   ]);
+  const allAccounts = data && withSettings(data, settings);
   const accounts = allAccounts?.filter((account) => account.archived_at === null) ?? null;
   const accountNames = new Map<string, string>(allAccounts?.map((account) => [
     account.id, account.archived_at ? account.name + " (gearchiveerd)" : accountCaption(account, accounts ?? []),

@@ -106,7 +106,7 @@ async function ProfileEditor({ searchParams }: Props) {
 
       </details>
       <details><summary className="flex min-h-14 cursor-pointer list-none items-center justify-between font-semibold">Privacy, offline en export<ChevronDown size={17}/></summary>
-      <Preferences id={user.id} /></details>
+      <Preferences /></details>
       <details className="pb-2"><summary className="flex min-h-14 cursor-pointer list-none items-center justify-between font-semibold">E-mail en wachtwoord<ChevronDown size={17}/></summary>
         <details className="rounded-xl border px-3">
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">E-mailadres wijzigen</summary>

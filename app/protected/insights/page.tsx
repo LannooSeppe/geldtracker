@@ -1,17 +1,13 @@
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PageHeading } from "@/components/page-heading";
 import { PageLoader } from "@/components/page-loader";
-import { BudgetPanel } from "@/features/insights/budget-panel";
 import { PotsPanel } from "@/features/insights/pots-panel";
-import { PricesPanel } from "@/features/insights/prices-panel";
 import { RecoveryPanel } from "@/features/insights/recovery-panel";
 import { RulesPanel } from "@/features/insights/rules-panel";
-import { SharesPanel } from "@/features/insights/shares-panel";
-import { AnalysisNav } from "@/features/navigation/sections";
 
 const tabs = [
- ["budget","Vooruitblik",""],["prijzen","Prijzen",""],
- ["potjes","Spaarpotjes","planning"],["delen","Gedeelde kosten","planning"],
+ ["potjes","Spaarpotjes","planning"],
  ["regels","Automatische labels bij bankimport","profile"],["herstel","Prullenbak en imports","profile"]
 ] as const;
 type Props = {
@@ -28,7 +24,6 @@ export default function Insights(props: Props) {
   );
 }
 const messages = new Map([
-  ["paid", "Er is al een terugbetaling geboekt. De verdeling blijft behouden."],
   ["invalid", "Controleer je invoer."],
   ["ok", "Opgeslagen."],
   ["failed", "Opslaan mislukt."],
@@ -41,10 +36,13 @@ const messages = new Map([
 ]);
 async function Content({ searchParams }: Props) {
   const { tab, result, page } = await searchParams;
-  const [key,title,parent]=tabs.find(([v])=>v===tab)??tabs[0];
+  const found = tabs.find(([v]) => v === tab);
+  // Old links to removed parts go to the page that took over.
+  if (!found) redirect(tab === "delen" ? "/protected/planning/repayments" : tab === "budget" ? "/protected" : "/protected/month");
+  const [key, title, parent] = found;
   return (
     <>
-      {parent?<PageHeading title={title} backHref={"/protected/"+parent} backLabel="Terug"/>:<><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Inzichten</h1><AnalysisNav active={key}/></>}
+      <PageHeading title={title} backHref={"/protected/"+parent} backLabel="Terug"/>
       {result && messages.has(result) && (
         <p className="rounded-xl border bg-card p-3" role="status">
           {messages.get(result)}
@@ -64,9 +62,6 @@ function Panel({ tab, page }: { tab: string; page: number }) {
   switch (tab) {
     case "herstel": return <RecoveryPanel page={page} />;
     case "regels": return <RulesPanel />;
-    case "potjes": return <PotsPanel />;
-    case "prijzen": return <PricesPanel />;
-    case "delen": return <SharesPanel />;
-    default: return <BudgetPanel />;
+    default: return <PotsPanel />;
   }
 }

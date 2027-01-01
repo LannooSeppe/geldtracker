@@ -40,14 +40,6 @@ export async function manageSavedLabel(formData: FormData) {
   redirect(path + (intent === "save" ? "label-saved" : "label-removed"), RedirectType.replace);
 }
 
-export async function saveLabelColor(color: string) {
-  if (!isCustomLabelColor(color)) return false;
-  const { supabase, user } = await requireUser();
-  const { error } = await supabase.from("saved_label_colors")
-    .upsert({ user_id: user.id, color }, { onConflict: "user_id,color", ignoreDuplicates: true });
-  return !error;
-}
-
 export async function setLabelFavorite(formData: FormData) {
   const { supabase, user } = await requireUser();
   const name = parseSavedLabel(formData.get("name"));

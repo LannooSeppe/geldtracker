@@ -29,6 +29,8 @@ const messages: Record<string, Record<string, string>> = {
     added: "Rekening toegevoegd",
     "account-renamed": "Rekeningnaam aangepast",
     "account-balance-saved": "Saldo aangepast",
+    "account-type-saved": "Soort rekening aangepast",
+    "account-look-saved": "Rekening opgeslagen",
     "account-archived": "Rekening gearchiveerd",
     "account-restored": "Rekening teruggezet",
     "account-deleted": "Rekening verwijderd",
@@ -44,6 +46,7 @@ const messages: Record<string, Record<string, string>> = {
     "label-removed": "Label uit de keuzelijst verwijderd",
     updated: "Transactielabels aangepast",
   },
+  "/protected/month": { "period-ok": "Loonperiode opgeslagen" },
   "/protected/budgets": { saved: "Budgetinstellingen opgeslagen" },
 };
 

@@ -9,8 +9,7 @@ import { LabelEditor, ParentField } from "@/features/labels/label-editor";
 import { LabelField } from "@/features/labels/label-field";
 import { labelGroups, type SavedLabel } from "@/features/labels/label-style";
 import { LabelStyleFields } from "@/features/labels/label-style-fields";
-import { getSavedLabelColors, getSavedLabels } from "@/features/labels/saved-labels";
-import { LabelPaletteProvider } from "@/features/labels/label-color-palette";
+import { getSavedLabels } from "@/features/labels/saved-labels";
 import { requireUser } from "@/lib/supabase/require-user";
 import { isManagedCategory } from "@/features/labels/category-management";
 import { SortableLabelList } from "@/features/labels/sortable-label-list";
@@ -36,7 +35,6 @@ async function CategoryForm({ searchParams }: CategoriesPageProps) {
   ]);
 
   const savedLabels = getSavedLabels(supabase, user.id);
-  const savedColors = getSavedLabelColors(supabase, user.id);
   const labels = new Set<string>();
   let historyError = false;
   const batchSize = 100;
@@ -60,7 +58,7 @@ async function CategoryForm({ searchParams }: CategoriesPageProps) {
   }
 
   const categories = [...labels].sort((a, b) => a.localeCompare(b, "nl-BE"));
-  const [saved, colors] = await Promise.all([savedLabels, savedColors]);
+  const saved = await savedLabels;
   const groups = labelGroups(saved ?? []);
   const parents = groups.map(({ parent }) => parent).filter((label) => !label.parentName).map(({ name }) => name);
   const favorites = saved?.filter((label) => label.favorite) ?? [];
@@ -77,11 +75,10 @@ async function CategoryForm({ searchParams }: CategoriesPageProps) {
         {status === "label-parent-invalid" && <p role="alert">Kies een andere hoofdcategorie. Verplaats eventuele sublabels eerst.</p>}
         {status === "label-failed" && <p role="alert">Het label kon niet worden aangepast.</p>}
         {status === "label-favorite-failed" && <p role="alert">De favoriet kon niet worden aangepast.</p>}
-        {colors === null && <p role="alert">Je eigen kleuren konden niet worden geladen.</p>}
         {saved === null ? (
           <p role="alert">Opgeslagen labels konden niet worden geladen.</p>
         ) : (
-          <LabelPaletteProvider initialColors={colors ?? []}>
+          <>
             {favorites.length > 0 && (
               <div className="space-y-1">
                 <h3 className="text-sm font-semibold">Favorieten</h3>
@@ -136,7 +133,7 @@ async function CategoryForm({ searchParams }: CategoriesPageProps) {
                 </>
               ),
             }))} />
-          </LabelPaletteProvider>
+          </>
         )}
       </section>
       {status === "invalid" && (

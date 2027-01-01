@@ -2,6 +2,8 @@ import { euro } from "@/lib/format";
 import { brusselsDate, lastDayOfMonth } from "@/lib/monthly-calendar";
 import { distance, perDay } from "@/features/insights/maths";
 import { ChevronDown,Info } from "lucide-react";
+import { Suspense } from "react";
+import { BudgetPlanner } from "./budget-planner";
 import Link from "next/link";
 import { monthDate } from "@/lib/monthly-calendar";
 
@@ -35,7 +37,7 @@ export function AvailableBudget({ checking, planned, savingsRemaining, repayment
           <p className="mt-1 break-words text-4xl font-bold tabular-nums tracking-tight text-primary sm:text-5xl">{euro.format(available / 100)}</p>
         )}
       </div>
-      {available !== null && recurringSyncOk && <Link href="/protected/insights?tab=budget" prefetch={false} className="inline-flex min-h-11 flex-wrap items-center gap-x-1 text-sm hover:underline"><strong>{euro.format(perDay(available,days) / 100)}</strong> per dag <span className="text-muted-foreground">· nog {days} {days===1?"dag":"dagen"}</span><span className="ml-1 text-primary">→</span></Link>}
+      {available !== null && recurringSyncOk && <p className="flex min-h-11 flex-wrap items-center gap-x-1 text-sm"><strong>{euro.format(perDay(available,days) / 100)}</strong> per dag <span className="text-muted-foreground">· nog {days} {days===1?"dag":"dagen"}</span></p>}
       {available !== null && checking !== null && plannedTotal !== undefined && savingsRemaining !== null && repaymentReserve !== null && (
         <details className="gt-calculation">
           <summary aria-label="Berekening bekijken" title="Berekening bekijken" className="absolute -right-2 -top-3 grid size-11 cursor-pointer list-none place-items-center rounded-full text-primary hover:bg-primary/10 [&::-webkit-details-marker]:hidden">
@@ -83,6 +85,11 @@ export function AvailableBudget({ checking, planned, savingsRemaining, repayment
         </details>
       )}
         </details>
+      )}
+      {available !== null && recurringSyncOk && (
+        <Suspense fallback={null}>
+          <BudgetPlanner available={available} days={days} today={today} />
+        </Suspense>
       )}
       {!recurringSyncOk && <p role="status" className="text-sm text-muted-foreground">Automatisch boeken is tijdelijk niet gelukt.</p>}
     </section>
