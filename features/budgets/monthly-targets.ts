@@ -1,4 +1,5 @@
 import type { createClient } from "@/lib/supabase/server";
+import { activeTargets } from "./carry-over";
 import { brusselsDate, isCalendarMonth } from "@/lib/monthly-calendar";
 
 export const defaultSavingsGoalCents = 50_000;
@@ -21,25 +22,16 @@ export async function getMonthlyTargets(
 ) {
   const { data, error } = await supabase
     .from("monthly_finance_targets")
-    .select("category, amount_cents, savings_paused")
+    .select("month, category, amount_cents, savings_paused")
     .eq("user_id", userId)
-    .eq("month", month + "-01")
-    .order("category");
+    .lte("month", month + "-01")
+    .order("month", { ascending: false });
+  const { budgets, goalCents, paused } = activeTargets(data ?? [], month);
 
-  const categoryBudgets = new Map<string, number>();
-  let savingsGoalCents = defaultSavingsGoalCents;
-  let savingsPaused = false;
-
-  for (const target of data ?? []) {
-    if (target.category === "") {
-      savingsGoalCents = target.amount_cents;
-      savingsPaused = target.savings_paused;
-    } else {
-      categoryBudgets.set(target.category, target.amount_cents);
-    }
-  }
-
-  return { categoryBudgets, savingsGoalCents, savingsPaused, targetsError: Boolean(error) };
+  return {
+    categoryBudgets: budgets, savingsGoalCents: goalCents ?? defaultSavingsGoalCents,
+    savingsPaused: paused, targetsError: Boolean(error),
+  };
 }
 
 export function budgetStatus(spentCents: number, budgetCents: number) {

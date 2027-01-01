@@ -50,7 +50,7 @@ export function TrackerNavigation() {
         : ["regels", "herstel"].includes(tab)
           ? 3
           : 1
-      : path.startsWith("/protected/month")
+      : /^\/protected\/(month|year)/.test(path)
         ? 1
         : /^\/protected\/(planning|budgets|recurring-expenses)/.test(path)
           ? 2

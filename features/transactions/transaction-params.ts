@@ -21,3 +21,24 @@ export function transactionParams(filters: TransactionFilters, options: Transact
   ]) if (key && value) params.set(key, value);
   return params;
 }
+
+const remembered = ["account", "type", "from", "to", "q", "category", "receiptCategory", "min", "max",
+  "sort", "size", "month", "compare", "page"];
+
+// The list you came from, with the same filters. Unknown parts are dropped, so this never leaves the list.
+export function transactionsHref(back: unknown, status?: string) {
+  const given = new URLSearchParams(typeof back === "string" ? back.slice(0, 2000) : "");
+  const params = new URLSearchParams();
+  for (const key of remembered) {
+    const value = given.get(key);
+    if (value) params.set(key, value);
+  }
+  if (status) params.set("status", status);
+  const query = params.toString();
+  return "/protected/transactions" + (query ? "?" + query : "");
+}
+
+export function withBack(href: string, back: unknown) {
+  const query = transactionsHref(back).split("?")[1];
+  return query ? href + (href.includes("?") ? "&" : "?") + "back=" + encodeURIComponent(query) : href;
+}

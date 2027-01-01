@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
+import { transactionsHref, withBack } from "@/features/transactions/transaction-params";
 import { requireUser } from "@/lib/supabase/require-user";
 
-export async function deleteTransfer(id: string) {
+export async function deleteTransfer(id: string, back: string) {
   const { supabase,user } = await requireUser();
   if (!z.guid().safeParse(id).success) notFound();
 
@@ -13,9 +14,9 @@ export async function deleteTransfer(id: string) {
   if(!row)notFound();
   const {error}=await supabase.rpc("tracker_batch",{p_ids:[row.id],p_action:"trash",p_value:""});
   if(error) {
-    redirect("/protected/transfers/" + id + "/delete?status=delete-failed");
+    redirect(withBack("/protected/transfers/" + id + "/delete?status=delete-failed", back));
   }
 
   revalidatePath("/protected", "layout");
-  redirect("/protected/transactions?status=transfer-deleted");
+  redirect(transactionsHref(back, "transfer-deleted"));
 }

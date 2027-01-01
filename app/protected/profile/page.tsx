@@ -1,3 +1,4 @@
+import { NotificationSettings } from "@/features/notifications/notification-settings";
 import { Preferences } from "@/features/privacy/preferences";
 import {Directory} from "@/features/navigation/sections";
 import {CreditCard,Tags,WandSparkles,History,ChevronDown,KeyRound} from "lucide-react";
@@ -105,9 +106,11 @@ async function ProfileEditor({ searchParams }: Props) {
       </section>
 
       </details>
-      <details><summary className="flex min-h-14 cursor-pointer list-none items-center justify-between font-semibold">Privacy, offline en export<ChevronDown size={17}/></summary>
+      <details id="meldingen" className="group"><summary className="flex min-h-14 cursor-pointer list-none items-center justify-between font-semibold">Meldingen<ChevronDown size={17} className="group-open:rotate-180"/></summary>
+      <NotificationSettings /></details>
+      <details className="group"><summary className="flex min-h-14 cursor-pointer list-none items-center justify-between font-semibold">Privacy, offline en export<ChevronDown size={17} className="group-open:rotate-180"/></summary>
       <Preferences /></details>
-      <details className="pb-2"><summary className="flex min-h-14 cursor-pointer list-none items-center justify-between font-semibold">E-mail en wachtwoord<ChevronDown size={17}/></summary>
+      <details className="group pb-2"><summary className="flex min-h-14 cursor-pointer list-none items-center justify-between font-semibold">E-mail en wachtwoord<ChevronDown size={17} className="group-open:rotate-180"/></summary>
         <details className="rounded-xl border px-3">
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">E-mailadres wijzigen</summary>
           <form action={requestEmailChange} className="space-y-3 pb-3">

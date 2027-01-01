@@ -9,7 +9,7 @@ import type { TransactionFilters } from "./transaction-history";
 import { TransactionListMenu } from "./transaction-list-menu";
 import { TransactionFilterBar } from "./transaction-filter-bar";
 import type { TransactionHistoryOptions } from "./transaction-history-options";
-import { transactionParams } from "./transaction-params";
+import { transactionParams, withBack } from "./transaction-params";
 
 type RecentTransaction = {
   id: string;
@@ -94,6 +94,8 @@ export function RecentTransactions({
     return query ? "/protected/transactions?" + query : "/protected/transactions";
   }
 
+  // Editing a booking brings you back to this page with the same filters.
+  const back = pageHref(page).split("?")[1];
   const backHref = summaryMonth ? "/protected/month?month=" + summaryMonth +
     (summaryComparison ? "&compare=" + summaryComparison : "") : "/protected";
   return (
@@ -140,7 +142,7 @@ export function RecentTransactions({
         <ul className="divide-y rounded-2xl border">
           {recentTransactions.map((transaction) => {
             if (transaction.transfer_id !== null) {
-              return <TransferRow key={transaction.transfer_id} transaction={transaction} transferId={transaction.transfer_id} />;
+              return <TransferRow key={transaction.transfer_id} transaction={transaction} transferId={transaction.transfer_id} back={back} />;
             }
             const isExpense = transaction.type === "expense";
             const label = styles.get(transaction.category);
@@ -194,7 +196,8 @@ export function RecentTransactions({
                       {euro.format(amount / 100)}
                     </p>
                     <Link
-                      href={"/protected/transactions/" + encodeURIComponent(transaction.id) + "/edit"}
+                      href={withBack("/protected/transactions/" + encodeURIComponent(transaction.id) + "/edit", back)}
+                      data-edit=""
                       prefetch={false}
                       aria-label={"Bewerken " + transaction.description}
                       title="Bewerken"
@@ -205,7 +208,7 @@ export function RecentTransactions({
                   </div>
                 </div>
                 {hasReceiptDetails && (
-                  <Link href={"/protected/transactions/" + encodeURIComponent(transaction.id) + "/receipt"} prefetch={false}
+                  <Link href={withBack("/protected/transactions/" + encodeURIComponent(transaction.id) + "/receipt", back)} prefetch={false}
                     className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-3 text-sm font-semibold text-primary hover:bg-primary/20">
                     <ReceiptText aria-hidden="true" className="h-4 w-4 shrink-0" />
                     {receiptCount ? `Bekijk bonartikelen (${receiptCount})` : "Bekijk bon"}
@@ -249,7 +252,7 @@ export function RecentTransactions({
   );
 }
 
-function TransferRow({ transaction, transferId }: { transaction: RecentTransaction; transferId: string }) {
+function TransferRow({ transaction, transferId, back }: { transaction: RecentTransaction; transferId: string; back?: string }) {
   return (
     <li className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 bg-indigo-50 p-3 first:rounded-t-2xl last:rounded-b-2xl dark:bg-indigo-950/60 sm:gap-x-3 sm:p-4">
       <span className="grid size-8 place-items-center rounded-xl bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200 sm:row-span-3 sm:self-start">
@@ -266,7 +269,7 @@ function TransferRow({ transaction, transferId }: { transaction: RecentTransacti
       <p className="col-span-2 col-start-1 row-start-4 break-words font-semibold tabular-nums sm:col-span-1 sm:col-start-3 sm:row-start-1 sm:max-w-44 sm:text-right">
         {euro.format(transaction.amount_cents / 100)}
       </p>
-      <Link href={"/protected/transfers/" + encodeURIComponent(transferId) + "/delete"} prefetch={false}
+      <Link href={withBack("/protected/transfers/" + encodeURIComponent(transferId) + "/delete", back)} prefetch={false}
         aria-label={"Overschrijving verwijderen " + transaction.accountLine} title="Overschrijving verwijderen"
         className="col-start-3 row-span-2 row-start-3 grid size-11 place-items-center justify-self-end rounded-xl text-muted-foreground hover:bg-accent hover:text-foreground sm:row-start-2">
         <Trash2 aria-hidden size={16} />

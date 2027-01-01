@@ -135,7 +135,7 @@ export function MonthSummary({
       {targetsError && <p role="status" className="text-sm text-muted-foreground">Budgetinstellingen konden niet worden geladen.</p>}
       {!hasError && !targetsError && categoryBudgets.size > 0 && (
         <details open className="group border-t">
-          <summary className={row}>Categoriebudgetten <ChevronDown aria-hidden size={17} className="group-open:rotate-180" /></summary>
+          <summary className={row}>Budget per label <ChevronDown aria-hidden size={17} className="group-open:rotate-180" /></summary>
           <ul className="space-y-3">
             {Array.from(categoryBudgets, ([category, budget]) => {
               const allocation = expenseCategories.get(category);
@@ -170,7 +170,7 @@ export function MonthSummary({
       )}
       {!hasError && expenses > 0 && expenseCategories.size > 0 && (
         <details className="group border-t">
-          <summary className={row}>Uitgaven per categorie ({expenseCategories.size}) <ChevronDown aria-hidden size={17} className="group-open:rotate-180" /></summary>
+          <summary className={row}>Uitgaven per label ({expenseCategories.size}) <ChevronDown aria-hidden size={17} className="group-open:rotate-180" /></summary>
           <ul className="divide-y">
             {Array.from(expenseCategories)
               .map(([category, { bookedCents, receiptCents }]) => ({
@@ -200,7 +200,7 @@ export function MonthSummary({
                           {category}
                         </Link>
                       ) : (
-                        <span>Zonder categorie</span>
+                        <span>Zonder label</span>
                       )}
                       {category && !targetsError && !categoryBudgets.has(category) && amount > 0 && (
                         <Link

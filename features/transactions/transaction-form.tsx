@@ -1,3 +1,4 @@
+import type { ComponentProps } from "react";
 import type { SavedLabel } from "@/features/labels/label-style";
 import { addQuickIncome, addQuickReceiptTransaction, addQuickTransaction } from "@/features/transactions/actions/add-transaction";
 import { BookingButton } from "./booking-button";
@@ -10,6 +11,7 @@ type TransactionFormProps = {
   status?: string;
   mode: "quick" | "income" | "receipt";
   defaultDate?: string;
+  copied?: ComponentProps<typeof TransactionFields>["transaction"];
 };
 
 export function TransactionForm({
@@ -18,6 +20,7 @@ export function TransactionForm({
   status,
   mode,
   defaultDate,
+  copied,
 }: TransactionFormProps) {
   const action = {
     quick: addQuickTransaction,
@@ -28,7 +31,7 @@ export function TransactionForm({
   return (
     <form action={action} className="min-w-0 space-y-4 rounded-2xl border bg-card p-4 shadow-sm">
       {mode === "receipt" && <ReceiptScan labels={categories} />}
-      <TransactionFields accounts={accounts} categories={categories} defaultDate={defaultDate}
+      <TransactionFields accounts={accounts} categories={categories} transaction={copied} defaultDate={defaultDate}
         defaultType={mode === "income" ? "income" : "expense"} />
       {status === "receipt-items-invalid" && (
         <p role="alert">Controleer de productnamen, labels, aantallen en bedragen.</p>

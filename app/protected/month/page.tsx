@@ -1,3 +1,5 @@
+import { ChartColumn } from "lucide-react";
+import Link from "next/link";
 import { Suspense } from "react";
 import { getMonthData } from "@/features/month/month-data";
 import { MonthSummary } from "@/features/month/month-summary";
@@ -11,7 +13,12 @@ type Props = { searchParams: Promise<{ month?: string; compare?: string; status?
 export default function MonthPage(props: Props) {
   return (
     <main id="maandoverzicht" className="mx-auto w-full max-w-6xl space-y-4 px-3 py-4 sm:space-y-6 sm:p-6">
-      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Inzichten</h1>
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Inzichten</h1>
+        <Link href="/protected/year" prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-xl border bg-card px-4 text-sm font-semibold hover:bg-accent">
+          <ChartColumn aria-hidden="true" size={17} className="text-primary" /> Jaaroverzicht
+        </Link>
+      </header>
       <Suspense fallback={<PageLoader label="Maand laden" />}>
         <MonthContent {...props} />
       </Suspense>

@@ -51,3 +51,36 @@ self.addEventListener("fetch", (e) => {
     );
   }
 });
+self.addEventListener("push", (e) => {
+  let data = {};
+  try {
+    data = e.data.json();
+  } catch {}
+  e.waitUntil(
+    self.registration.showNotification(data.title || "Geldtracker", {
+      body: data.body || "",
+      icon: "/icons/geldtracker-192.png",
+      badge: "/icons/geldtracker-192.png",
+      lang: "nl-BE",
+      data: { url: data.url },
+    }),
+  );
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url || "/protected", location.origin);
+  if (url.origin !== location.origin) return;
+  e.waitUntil(
+    (async () => {
+      const open = await self.clients.matchAll({ type: "window" });
+      for (const client of open) {
+        try {
+          await client.focus();
+          await client.navigate(url.href);
+          return;
+        } catch {}
+      }
+      await self.clients.openWindow(url.href);
+    })(),
+  );
+});

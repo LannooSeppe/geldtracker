@@ -8,9 +8,8 @@ const dateLabel = new Intl.DateTimeFormat("nl-BE", { day: "numeric", month: "sho
 type Props = Pick<Awaited<ReturnType<typeof getMonthData>>, "fixed" | "planned" | "month" | "currentMonth" | "hasError">;
 
 export function FixedCosts({ fixed, planned, month, currentMonth, hasError }: Props) {
-  const booked = new Set(fixed.map((row) => row.id));
-  const pending = planned?.filter((row) => !booked.has(row.id)) ?? [];
-  const rows = [...fixed, ...pending].sort((a, b) => a.date.localeCompare(b.date));
+  const pending = planned ?? [];
+  const rows = [...fixed.map((row) => ({ ...row, done: true })), ...pending.map((row) => ({ ...row, done: false }))].sort((a, b) => a.date.localeCompare(b.date));
   return (
     <section className="min-w-0 space-y-3 rounded-3xl border bg-card p-4 shadow-sm sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -36,8 +35,7 @@ export function FixedCosts({ fixed, planned, month, currentMonth, hasError }: Pr
           </dl>
           {rows.length ? (
             <ul className="divide-y text-sm">
-              {rows.map((row) => {
-                const done = booked.has(row.id);
+              {rows.map(({ done, ...row }) => {
                 const Icon = done ? CheckCircle2 : CalendarClock;
                 return (
                   <li key={row.id + row.date} className="flex items-center gap-3 py-2.5">

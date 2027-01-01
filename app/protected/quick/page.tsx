@@ -9,9 +9,10 @@ import { PageHeading } from "@/components/page-heading";
 import { getSavedLabels } from "@/features/labels/saved-labels";
 import { TransferForm } from "@/features/transactions/transfer-form";
 import { brusselsDate } from "@/lib/monthly-calendar";
+import { z } from "zod";
 
 type QuickEntryProps = {
-  searchParams: Promise<{ entry?: string; status?: string }>;
+  searchParams: Promise<{ entry?: string; status?: string; copy?: string }>;
 };
 
 export default function QuickEntryPage(props: QuickEntryProps) {
@@ -26,12 +27,15 @@ export default function QuickEntryPage(props: QuickEntryProps) {
 }
 
 async function QuickEntry({ searchParams }: QuickEntryProps) {
-  const [{ entry, status }, { supabase, user }] = await Promise.all([searchParams, requireUser()]);
+  const [{ entry, status, copy }, { supabase, user }] = await Promise.all([searchParams, requireUser()]);
   const mode = modes.find(({ key }) => key === entry)?.key ?? "quick";
-  const [{ data, error }, savedLabels, settings] = await Promise.all([
+  const [{ data, error }, savedLabels, settings, source] = await Promise.all([
     supabase.from("accounts").select("id, name, type").eq("user_id", user.id).is("archived_at", null).order("created_at"),
     mode === "transfer" ? null : getSavedLabels(supabase, user.id),
     getAccountSettings(supabase, user.id),
+    copy && z.guid().safeParse(copy).success ? supabase.from("transactions")
+      .select("account_id, type, description, merchant, category, amount_cents")
+      .eq("user_id", user.id).eq("id", copy).is("transfer_id", null).maybeSingle() : null,
   ]);
   const accounts = data && withSettings(data, settings);
 
@@ -43,6 +47,15 @@ async function QuickEntry({ searchParams }: QuickEntryProps) {
   const categories = savedLabels ?? [];
 
   const today = brusselsDate();
+  const original = source?.data;
+  // Receipt lines and the photo belong to the old purchase, so a mixed label has to be chosen again.
+  const copied = original && {
+    ...original,
+    account_id: accounts.some(({ id }) => id === original.account_id) ? original.account_id : "",
+    category: original.category?.trim().toLocaleLowerCase("nl-BE") === "gemengd" ? "" : original.category,
+    transaction_date: today,
+    receipt_items: null,
+  };
 
   return (
     <>
@@ -59,14 +72,16 @@ async function QuickEntry({ searchParams }: QuickEntryProps) {
           </Link>
         ))}
       </nav>
-      {mode==="quick"&&<a href="/offline.html" className="inline-flex min-h-10 items-center text-sm font-medium text-primary hover:underline">Offline boeken →</a>}
+      {copied && <p role="status" className="rounded-xl border bg-accent p-3 text-sm">Kopie van {copied.description || "je transactie"}. Kijk het bedrag en de datum na en sla op.</p>}
+      {source && !copied && <p role="alert" className="text-sm">Deze transactie kon niet worden gekopieerd.</p>}
+      {mode==="quick"&&!copied&&<a href="/offline.html" className="inline-flex min-h-10 items-center text-sm font-medium text-primary hover:underline">Offline boeken →</a>}
       {mode === "transfer" ? (
         accounts.length >= 2 ? (
           <div className="rounded-2xl border bg-card shadow-sm">
             <TransferForm accounts={accounts} status={status} defaultDate={today} />
           </div>
         ) : <p>Voeg een tweede rekening toe via <Link href="/protected/accounts" className="underline">Rekeningen beheren</Link>.</p>
-      ) : <TransactionForm key={mode} accounts={accounts} categories={categories} status={status} mode={mode} defaultDate={today} />}
+      ) : <TransactionForm key={mode + (copy ?? "")} copied={copied ?? undefined} accounts={accounts} categories={categories} status={status} mode={mode} defaultDate={today} />}
     </>
   );
 }

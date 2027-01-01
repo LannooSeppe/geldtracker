@@ -29,7 +29,7 @@ export function SpendingChart({ month, categories, comparison, savedLabels, unav
   const amounts = Array.from(labels, (category) => {
     return {
       category,
-      label: category ?? "Zonder categorie",
+      label: category ?? "Zonder label",
       current: totalExpense(categories.get(category)),
       comparison: totalExpense(comparison?.categoryExpenses.get(category)),
     };

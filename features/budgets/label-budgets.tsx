@@ -42,7 +42,7 @@ export function LabelBudgets({ month, budgets, spent, labels, requested }: {
 
       {rows.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          Je hebt deze maand nog geen budgetten. Kies hieronder een label en hoeveel je er maximaal aan wilt uitgeven.
+          Je hebt nog geen budgetten. Kies hieronder een label en hoeveel je er per maand maximaal aan wilt uitgeven.
         </p>
       ) : (
         <>
@@ -55,6 +55,7 @@ export function LabelBudgets({ month, budgets, spent, labels, requested }: {
               <Meter label="Alle budgetten samen" amount={used} limit={total} color={colors[budgetStatus(used, total)]} />
             </div>
           )}
+          <p className="text-sm text-muted-foreground">Je budgetten gaan vanzelf mee naar de volgende maand. Het uitgegeven bedrag begint dan weer bij € 0.</p>
           <ul className="divide-y rounded-2xl border">
             {rows.map(({ name, budget, used, label }) => {
               const status = budgetStatus(used, budget);
@@ -89,7 +90,7 @@ export function LabelBudgets({ month, budgets, spent, labels, requested }: {
                     <form action={saveMonthlyTarget} className="space-y-3 p-3 pt-1">
                       {fields}
                       <input type="hidden" name="category" value={name} />
-                      <AmountField label="Budget voor deze maand" cents={budget} />
+                      <AmountField label="Budget per maand" cents={budget} />
                       <div className="grid grid-cols-2 gap-2">
                         <button name="intent" value="save" className={primaryButton}>Opslaan</button>
                         <button name="intent" value="remove" formNoValidate aria-label={"Budget verwijderen: " + name}
@@ -111,7 +112,7 @@ export function LabelBudgets({ month, budgets, spent, labels, requested }: {
         <form action={saveMonthlyTarget} className="space-y-3 p-4 pt-2">
           {fields}
           <LabelField name="category" labels={labels.filter((label) => !budgets.has(label.name))} defaultValue={budgets.has(requested) ? "" : requested} />
-          <AmountField label="Hoeveel mag je maximaal uitgeven?" />
+          <AmountField label="Hoeveel mag je per maand maximaal uitgeven?" />
           <button name="intent" value="save" className={primaryButton}>Budget opslaan</button>
           <Link href="/protected/categories" className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline">Labels beheren</Link>
         </form>

@@ -7,8 +7,9 @@ import { Suspense } from "react";
 import { PageLoader } from "@/components/page-loader";
 import { bookRecurringExpense, saveRecurringExpense, setRecurringExpenseActive } from "@/features/recurring-expenses/actions";
 import { requireUser } from "@/lib/supabase/require-user";
-import { brusselsDate } from "@/lib/monthly-calendar";
-import { defaultRecurringExpenseCategory, nextRecurringDate, recurringPaymentDate, syncRecurringExpenses, type RecurringExpense } from "@/features/recurring-expenses/recurring-expenses";
+import { brusselsDate, lastDayOfMonth } from "@/lib/monthly-calendar";
+import { defaultRecurringExpenseCategory, nextRecurringDate, syncRecurringExpenses, type RecurringExpense } from "@/features/recurring-expenses/recurring-expenses";
+import { paymentDates, periods, recurringPaymentDate } from "@/features/recurring-expenses/schedule";
 import { getSavedLabels } from "@/features/labels/saved-labels";
 import { LabelField } from "@/features/labels/label-field";
 import { LabelBadge } from "@/features/labels/label-badge";
@@ -48,7 +49,7 @@ function ExpenseForm({ today, expense, labels }: {
         <input name="description" defaultValue={expense?.description} maxLength={200} required className={fieldClass} />
       </label>
       <label className="block text-sm">
-        Bedrag per maand in euro
+        Bedrag per keer in euro
         <input
           name="amount"
           inputMode="decimal"
@@ -57,11 +58,17 @@ function ExpenseForm({ today, expense, labels }: {
           className={fieldClass}
         />
       </label>
+      <label className="block text-sm">
+        Hoe vaak betaal je dit?
+        <select name="period" defaultValue={expense?.period ?? "month"} className={fieldClass}>
+          {periods.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>
       <label className="block min-w-0 text-sm">
         Eerste betaaldatum
         <CalendarField key={firstDate} name="first_date" type="date" min="0001-01-01" max="9999-12-31"
           defaultValue={firstDate} required />
-        <span className="mt-1 block text-muted-foreground">Herhaalt elke maand op die dag, of op de laatste dag van een kortere maand.</span>
+        <span className="mt-1 block text-muted-foreground">Herhaalt vanaf deze dag. In een kortere maand telt de laatste dag.</span>
       </label>
       <LabelField name="category" labels={labels} defaultValue={expense?.category ?? defaultRecurringExpenseCategory} />
       <button type="submit" className="min-h-11 w-full rounded-lg bg-primary px-4 text-sm text-primary-foreground sm:w-auto">
@@ -77,9 +84,10 @@ async function RecurringExpenses({ searchParams }: RecurringExpensesPageProps) {
   const today = brusselsDate();
   const currentMonth = today.slice(0, 7);
   const monthStart = currentMonth + "-01";
+  const monthEnd = lastDayOfMonth(currentMonth);
   const [{ data, error }, { data: accounts }, { data: bookings }, labels] = await Promise.all([
     supabase.from("recurring_expenses")
-      .select("id, description, category, amount_cents, due_day, starts_on, active, auto_booked_through")
+      .select("id, description, category, amount_cents, due_day, starts_on, period, active, auto_booked_through")
       .eq("user_id", user.id)
       .order("description"),
     supabase.from("accounts").select("id, name, type").eq("user_id", user.id).is("archived_at", null).order("created_at").order("id"),
@@ -101,15 +109,14 @@ async function RecurringExpenses({ searchParams }: RecurringExpensesPageProps) {
   const expenses = data.map((expense: RecurringExpense) => ({
     ...expense,
     nextDate: expense.active ? nextRecurringDate(expense, today) : null,
-    dueThisMonth: expense.active && expense.starts_on <= monthStart
-      ? recurringPaymentDate(currentMonth, expense.due_day)
+    // Weekly costs are booked on the day itself, so they have no separate step for this month.
+    dueThisMonth: expense.active && expense.period !== "week"
+      ? paymentDates(expense, monthStart, monthEnd)[0] ?? null
       : null,
   })).sort((a, b) => (a.nextDate ?? "9999-99").localeCompare(b.nextDate ?? "9999-99"));
 
   const monthlyTotal = expenses.reduce((sum, expense) =>
-    expense.active && expense.starts_on.slice(0, 7) <= currentMonth
-      ? sum + expense.amount_cents
-      : sum,
+    expense.active ? sum + expense.amount_cents * paymentDates(expense, monthStart, monthEnd).length : sum,
   0);
 
   return (
@@ -161,7 +168,8 @@ async function RecurringExpenses({ searchParams }: RecurringExpensesPageProps) {
                 <div className="min-h-11 min-w-0 pr-24">
                   <h3 className="break-words font-semibold">{expense.description}</h3>
                   <p className={`text-xl font-semibold tabular-nums ${expense.active ? "text-primary" : ""}`}>
-                    {euro.format(expense.amount_cents / 100)}
+                    {euro.format(expense.amount_cents / 100)}{" "}
+                    <span className="text-sm font-normal text-muted-foreground">{periods.find(({ value }) => value === expense.period)?.short}</span>
                   </p>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">

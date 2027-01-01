@@ -53,7 +53,7 @@ export function SavingsGoal({ month, goal, saved, paused, isCurrentMonth }: {
       <form action={saveMonthlyTarget} className="space-y-3 border-t pt-4">
         <input type="hidden" name="month" value={month} />
         <input type="hidden" name="target" value="savings" />
-        <AmountField key={goal} label="Hoeveel wil je deze maand sparen?" cents={goal} />
+        <AmountField key={goal} label="Hoeveel wil je per maand sparen?" cents={goal} />
         <button name="intent" value="save" className={primaryButton}>Spaardoel opslaan</button>
         <div className="flex flex-wrap justify-center gap-x-2">
           {isCurrentMonth && (

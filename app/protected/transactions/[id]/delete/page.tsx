@@ -5,11 +5,12 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageLoader } from "@/components/page-loader";
 import { deleteTransaction } from "@/features/transactions/actions/delete-transaction";
+import { withBack } from "@/features/transactions/transaction-params";
 import { requireUser } from "@/lib/supabase/require-user";
 
 type ConfirmDeleteProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ status?: string }>;
+  searchParams: Promise<{ status?: string; back?: string }>;
 };
 
 const dateFormat = new Intl.DateTimeFormat("nl-BE", { dateStyle: "long", timeZone: "UTC" });
@@ -26,7 +27,7 @@ export default function DeleteTransactionPage(props: ConfirmDeleteProps) {
 }
 
 async function ConfirmDelete({ params, searchParams }: ConfirmDeleteProps) {
-  const [{ id }, { status }, { supabase, user }] = await Promise.all([
+  const [{ id }, { status, back }, { supabase, user }] = await Promise.all([
     params, searchParams, requireUser(),
   ]);
 
@@ -48,7 +49,7 @@ async function ConfirmDelete({ params, searchParams }: ConfirmDeleteProps) {
     : transaction.amount_cents;
 
   return (
-    <form action={deleteTransaction.bind(null, transaction.id)} className="space-y-4 rounded-2xl border bg-card p-4 shadow-sm">
+    <form action={deleteTransaction.bind(null, transaction.id, back ?? "")} className="space-y-4 rounded-2xl border bg-card p-4 shadow-sm">
       <div>
         <p className="font-semibold">{transaction.description}</p>
         <p>{euro.format(signedCents / 100)}</p>
@@ -61,11 +62,11 @@ async function ConfirmDelete({ params, searchParams }: ConfirmDeleteProps) {
         <p role="alert">De transactie kon niet worden verwijderd.</p>
       )}
       <div className="flex flex-wrap items-center gap-4">
-        <button type="submit" className="rounded border border-destructive px-4 py-2 font-semibold text-destructive">
+        <button type="submit" className="min-h-11 rounded-xl border border-destructive px-4 py-2 font-semibold text-destructive">
           Naar prullenbak
         </button>
         <Link
-          href={"/protected/transactions/" + encodeURIComponent(transaction.id) + "/edit"}
+          href={withBack("/protected/transactions/" + encodeURIComponent(transaction.id) + "/edit", back)}
           className="underline"
         >
           Annuleren
