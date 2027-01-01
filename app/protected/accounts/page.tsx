@@ -34,7 +34,7 @@ async function Accounts({ searchParams }: Props) {
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-2xl bg-primary px-4 font-medium text-primary-foreground [&::-webkit-details-marker]:hidden">
           <Plus aria-hidden="true" size={18} /> Rekening toevoegen
         </summary>
-        <AccountForm management status={status} />
+        <AccountForm status={status} />
       </details>
       {status === "account-name-invalid" && <p role="alert">Kies een rekeningnaam van 1 tot 80 tekens.</p>}
       {status === "account-name-taken" && <p role="alert">Deze naam is al in gebruik. Kies een andere naam.</p>}

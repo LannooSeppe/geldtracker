@@ -60,7 +60,7 @@ async function QuickEntry({ searchParams }: QuickEntryProps) {
       {mode === "transfer" ? (
         accounts.length >= 2 ? (
           <div className="rounded-2xl border bg-card shadow-sm">
-            <TransferForm accounts={accounts} status={status} quick defaultDate={today} />
+            <TransferForm accounts={accounts} status={status} defaultDate={today} />
           </div>
         ) : <p>Voeg een tweede rekening toe via <Link href="/protected/accounts" className="underline">Rekeningen beheren</Link>.</p>
       ) : <TransactionForm key={mode} accounts={accounts} categories={categories} status={status} mode={mode} defaultDate={today} />}

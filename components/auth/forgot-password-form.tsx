@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { authErrorMessage } from "./auth-error-message";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,7 +41,7 @@ export function ForgotPasswordForm({
       if (error) throw error;
       setSuccess(true);
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "De mail kon niet worden verstuurd.");
+      setError(authErrorMessage(error, "De mail kon niet worden verstuurd."));
     } finally {
       setIsLoading(false);
     }

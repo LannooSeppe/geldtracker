@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { authErrorMessage } from "./auth-error-message";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,7 +39,7 @@ export function UpdatePasswordForm({
       // Update this route to redirect to an authenticated route. The user already has an active session.
       router.push("/protected");
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "Het wachtwoord kon niet worden opgeslagen.");
+      setError(authErrorMessage(error, "Het wachtwoord kon niet worden opgeslagen."));
     } finally {
       setIsLoading(false);
     }

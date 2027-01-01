@@ -84,7 +84,7 @@ async function BudgetForms({ searchParams }: BudgetsPageProps) {
               </button>
               {savingsGoalCents !== defaultSavingsGoalCents && (
                 <button name="intent" value="remove" formNoValidate className="rounded border px-3 py-2 text-sm">
-                  Terug naar ?500
+                  Terug naar €500
                 </button>
               )}
               {month === currentMonth && (

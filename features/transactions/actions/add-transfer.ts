@@ -5,15 +5,9 @@ import { redirect } from "next/navigation";
 import { parseAmountCents } from "@/lib/parse-amount-cents";
 import { requireUser } from "@/lib/supabase/require-user";
 
+const statusPath = "/protected/quick?entry=transfer&status=";
+
 export async function addTransfer(formData: FormData) {
-  return saveTransfer(formData, "/protected?status=");
-}
-
-export async function addQuickTransfer(formData: FormData) {
-  return saveTransfer(formData, "/protected/quick?entry=transfer&status=");
-}
-
-async function saveTransfer(formData: FormData, statusPath: string) {
   const { supabase } = await requireUser();
 
   const fromAccount = String(formData.get("from_account") ?? "");

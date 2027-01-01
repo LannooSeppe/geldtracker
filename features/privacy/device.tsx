@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Eye, EyeOff, LockKeyhole } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { loadAuth } from "./load-auth";
+import { loadAuth } from "@/lib/supabase/load-auth";
 import { button, bytes, digest, encode, field, guard, keyFor, save, type Guard } from "./screen-lock";
 
 export function Device({ id }: { id: string }) {

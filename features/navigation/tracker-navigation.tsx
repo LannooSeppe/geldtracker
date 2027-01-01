@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { usePathname, useSearchParams, useRouter } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   ArrowDownLeft,
   ArrowLeftRight,
@@ -41,8 +41,7 @@ const sections = [
 ] as const;
 export function TrackerNavigation() {
   const path = usePathname(),
-    params = useSearchParams(),
-    router = useRouter();
+    params = useSearchParams();
   const tab = params.get("tab") || "";
   const active =
     path === "/protected/insights"
@@ -71,9 +70,6 @@ export function TrackerNavigation() {
     return (
       <Link
         href={href}
-        prefetch={false}
-        onPointerEnter={() => router.prefetch(href)}
-        onFocus={() => router.prefetch(href)}
         aria-current={active === i ? "page" : undefined}
         className="tracker-item flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl font-medium text-muted-foreground hover:bg-accent hover:text-primary lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-sm"
       >

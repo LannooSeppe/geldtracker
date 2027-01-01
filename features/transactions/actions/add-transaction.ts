@@ -7,10 +7,6 @@ import { parsePurchaseItems } from "@/features/receipts/receipt-items";
 import { parseAmountCents } from "@/lib/parse-amount-cents";
 import { requireUser } from "@/lib/supabase/require-user";
 
-export async function addTransaction(formData: FormData) {
-  return saveTransaction(formData, "/protected?status=");
-}
-
 export async function addQuickTransaction(formData: FormData) {
   return saveTransaction(formData, "/protected/quick?status=");
 }

@@ -59,7 +59,7 @@ export async function snapshot(
   id: string,
 ): Promise<import("./match").Snapshot | null> {
   const { supabase } = await requireUser();
-  if (!z.uuid().safeParse(id)) return null;
+  if (!z.guid().safeParse(id).success) return null;
   const { data, error } = await supabase.rpc("bank_import_state", {
     p_account: id,
   });

@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { authErrorMessage } from "./auth-error-message";
 import { createClient } from "@/lib/supabase/client";
 import { authEmailUrl } from "@/lib/auth-email-origin";
 import { Button } from "@/components/ui/button";
@@ -51,7 +52,7 @@ export function SignUpForm({
       if (error) throw error;
       router.push("/auth/sign-up-success");
     } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "Het account kon niet worden aangemaakt.");
+      setError(authErrorMessage(error, "Het account kon niet worden aangemaakt."));
     } finally {
       setIsLoading(false);
     }

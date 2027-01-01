@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { loadAuth } from "./load-auth";
+import { loadAuth } from "@/lib/supabase/load-auth";
 import { button, bytes, digest, encode, field, guard, save } from "./screen-lock";
 
 export function Preferences({ id }: { id: string }) {

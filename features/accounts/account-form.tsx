@@ -1,12 +1,11 @@
 import { addAccount } from "./actions";
 import { AccountSubmitButton } from "./account-submit-button";
 
-export function AccountForm({ status, management = false }: { status?: string; management?: boolean }) {
+export function AccountForm({ status }: { status?: string }) {
   const fieldClass = "mt-1 block h-11 w-full min-w-0 rounded-lg border bg-background px-3";
 
   return (
     <form action={addAccount} className="min-w-0 space-y-4 p-4">
-      {management && <input type="hidden" name="source" value="accounts" />}
       <label className="block">
         Naam
         <input

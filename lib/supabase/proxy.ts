@@ -54,6 +54,14 @@ export async function updateSession(request: NextRequest) {
     !request.nextUrl.pathname.startsWith("/login") &&
     !request.nextUrl.pathname.startsWith("/auth")
   ) {
+    // A redirect would hand the login page to a download or fetch as if it were the answer.
+    if (request.nextUrl.pathname.startsWith("/api/")) {
+      return NextResponse.json({ error: "Log opnieuw in." }, {
+        status: 401,
+        headers: { "Cache-Control": "private, no-store" },
+      });
+    }
+
     // no user, potentially respond by redirecting the user to the login page
     const url = request.nextUrl.clone();
     url.pathname = "/auth/login";

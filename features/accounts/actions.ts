@@ -9,7 +9,7 @@ import { requireUser } from "@/lib/supabase/require-user";
 
 export async function addAccount(formData: FormData) {
   const { supabase, user } = await requireUser();
-  const path = formData.get("source") === "accounts" ? "/protected/accounts" : "/protected";
+  const path = "/protected/accounts";
   const name = z.string().trim().min(1).max(80).safeParse(formData.get("name"));
   const type = formData.get("type");
   const openingBalanceCents = parseAmountCents(formData.get("balance"));

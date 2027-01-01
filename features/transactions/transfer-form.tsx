@@ -1,19 +1,18 @@
 import { AccountPicker } from "@/features/accounts/account-picker";
-import { addQuickTransfer, addTransfer } from "@/features/transactions/actions/add-transfer";
+import { addTransfer } from "@/features/transactions/actions/add-transfer";
 import { CalendarField } from "@/components/calendar-field";
 
 type TransferFormProps = {
   accounts: { id: string; name: string; type: string }[];
   status?: string;
-  quick?: boolean;
   defaultDate?: string;
 };
 
 const fieldClass = "mt-1 block h-11 w-full min-w-0 rounded-lg border bg-background px-3";
 
-export function TransferForm({ accounts, status, quick, defaultDate }: TransferFormProps) {
+export function TransferForm({ accounts, status, defaultDate }: TransferFormProps) {
   return (
-    <form action={quick ? addQuickTransfer : addTransfer} className="min-w-0 space-y-4 p-4">
+    <form action={addTransfer} className="min-w-0 space-y-4 p-4">
       {[
         { name: "from_account", label: "Van rekening" },
         { name: "to_account", label: "Naar rekening" },
