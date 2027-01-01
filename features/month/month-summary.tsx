@@ -1,3 +1,4 @@
+import { Meter } from "@/components/meter";
 import { euro } from "@/lib/format";
 import Form from "next/form";
 import { TransactionCalendar } from "./transaction-calendar";
@@ -151,7 +152,7 @@ export function MonthSummary({
                     </span>
                   </div>
                   <Meter label={"Budget " + category} amount={spent} limit={budget}
-                    color={status === "over" ? "bg-destructive" : status === "near" || status === "reached" ? "bg-amber-500" : "bg-primary"} />
+                    color={status === "over" ? "bg-red-500" : status === "near" || status === "reached" ? "bg-amber-500" : "bg-primary"} />
                   <p className={status === "over" ? "text-sm font-medium text-destructive" : "text-sm text-muted-foreground"}>
                     {status === "over"
                       ? euro.format(-difference / 100) + " over budget"
@@ -246,15 +247,3 @@ export function MonthSummary({
 }
 
 const row = "flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 pt-2 text-sm font-semibold hover:text-primary [&::-webkit-details-marker]:hidden";
-
-function Meter({ label, amount, limit, color = "bg-primary" }: {
-  label: string; amount: number; limit: number; color?: string;
-}) {
-  const value = limit > 0 ? Math.max(0, Math.min(100, Math.round(100 * amount / limit))) : 0;
-  return (
-    <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value}
-      className="h-1.5 overflow-hidden rounded-full bg-foreground/10">
-      <div className={"h-full rounded-full " + color} style={{ width: value + "%" }} />
-    </div>
-  );
-}

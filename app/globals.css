@@ -404,3 +404,6 @@
 .gt-range input:focus-visible::-moz-range-thumb {outline:3px solid hsl(var(--foreground));outline-offset:2px}
 /* Live filters replace rows often, so amounts should not fade in every time. */
 #geldtracker-shell #transacties .tabular-nums {animation:none}
+
+/* The standard red is too dark to read on the dark theme. */
+.dark .text-destructive {color:#fca5a5}

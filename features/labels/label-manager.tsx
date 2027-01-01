@@ -4,7 +4,8 @@ import { ArrowUpDown, Check, Plus, Search, Star } from "lucide-react";
 import { useState } from "react";
 import { setLabelFavorite } from "./actions";
 import { LabelDialog, countText, type Editing } from "./label-dialog";
-import { labelAppearance, labelGroups, labelIcons, type SavedLabel } from "./label-style";
+import { labelGroups, type SavedLabel } from "./label-style";
+import { LabelTile } from "./label-tile";
 import { SortableLabelList } from "./sortable-label-list";
 
 export function LabelManager({ labels, usage }: { labels: SavedLabel[]; usage: Record<string, number> | null }) {
@@ -56,13 +57,13 @@ export function LabelManager({ labels, usage }: { labels: SavedLabel[]; usage: R
           name: parent.name,
           content: (
             <div className="min-w-0 flex-1">
-              <p className="flex min-h-11 items-center gap-2 font-semibold"><Tile label={parent} small /> <span className="min-w-0 break-words">{parent.name}</span></p>
+              <p className="flex min-h-11 items-center gap-2 font-semibold"><LabelTile label={parent} small /> <span className="min-w-0 break-words">{parent.name}</span></p>
               {children.length > 1 && (
                 <details>
                   <summary className="min-h-11 cursor-pointer py-2.5 text-sm text-primary">Sublabels ordenen ({children.length})</summary>
                   <SortableLabelList items={children.map((label) => ({
                     name: label.name,
-                    content: <p className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-sm"><Tile label={label} small /> <span className="min-w-0 break-words">{label.name}</span></p>,
+                    content: <p className="flex min-h-11 min-w-0 flex-1 items-center gap-2 text-sm"><LabelTile label={label} small /> <span className="min-w-0 break-words">{label.name}</span></p>,
                   }))} />
                 </details>
               )}
@@ -123,16 +124,6 @@ export function LabelManager({ labels, usage }: { labels: SavedLabel[]; usage: R
   );
 }
 
-function Tile({ label, small }: { label: SavedLabel; small?: boolean }) {
-  const { className, style } = labelAppearance(label.color);
-  return (
-    <span aria-hidden="true" style={style}
-      className={"grid shrink-0 place-items-center border " + className + (small ? " size-8 rounded-lg text-sm" : " size-10 rounded-xl text-lg")}>
-      {labelIcons[label.icon].glyph}
-    </span>
-  );
-}
-
 function Row({ label, main, count, extra, noFavorite, onOpen }: {
   label: SavedLabel; main?: boolean; count: number | null; extra?: string; noFavorite?: boolean; onOpen: () => void;
 }) {
@@ -141,7 +132,7 @@ function Row({ label, main, count, extra, noFavorite, onOpen }: {
   return (
     <div className={"flex items-center pr-2 " + (main ? "bg-muted/50" : "")}>
       <button type="button" onClick={onOpen} className={"flex min-w-0 flex-1 items-center gap-3 px-4 text-left hover:bg-accent " + (main ? "min-h-16 py-3" : "min-h-12 py-2")}>
-        <Tile label={label} small={!main} />
+        <LabelTile label={label} small={!main} />
         <span className="min-w-0 flex-1">
           <span className={"block break-words " + (main ? "font-bold" : "text-sm font-medium")}>{label.name}</span>
           {detail && <span className="block text-xs text-muted-foreground">{detail}</span>}
