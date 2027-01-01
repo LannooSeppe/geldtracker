@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import { getTransactionsData } from "../dashboard-data";
-import { isCalendarMonth } from "../monthly-calendar";
-import { PageLoader } from "../page-loader";
-import { RecentTransactions } from "../recent-transactions";
-import { parseTransactionFilters } from "../transaction-history";
-import { parseTransactionHistoryOptions } from "../transaction-history-options";
+import { getTransactionsData } from "@/features/transactions/transactions-data";
+import { isCalendarMonth } from "@/lib/monthly-calendar";
+import { PageLoader } from "@/components/page-loader";
+import { RecentTransactions } from "@/features/transactions/recent-transactions";
+import { parseTransactionFilters } from "@/features/transactions/transaction-history";
+import { parseTransactionHistoryOptions } from "@/features/transactions/transaction-history-options";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 

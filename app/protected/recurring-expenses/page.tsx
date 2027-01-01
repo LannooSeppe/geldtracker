@@ -1,25 +1,25 @@
-import { accountCaption } from "../account-caption";
-import { AccountPicker } from "../account-picker";
+import { euro } from "@/lib/format";
+import { accountCaption } from "@/features/accounts/account-caption";
+import { AccountPicker } from "@/features/accounts/account-picker";
 import { CalendarDays, Check, ChevronDown, Pause, Pencil, Play } from "lucide-react";
-import { PageHeading } from "../page-heading";
+import { PageHeading } from "@/components/page-heading";
 import { Suspense } from "react";
-import { PageLoader } from "../page-loader";
-import { bookRecurringExpense, saveRecurringExpense, setRecurringExpenseActive } from "../actions/recurring-expense";
-import { requireUser } from "../actions/require-user";
-import { brusselsDate } from "../monthly-calendar";
-import { defaultRecurringExpenseCategory, nextRecurringDate, recurringPaymentDate, syncRecurringExpenses, type RecurringExpense } from "../recurring-expenses";
-import { getSavedLabels } from "../saved-labels";
-import { LabelField } from "../label-field";
-import { LabelBadge } from "../label-badge";
-import { plainLabels, type SavedLabel } from "../label-style";
-import { CalendarField } from "../calendar-field";
+import { PageLoader } from "@/components/page-loader";
+import { bookRecurringExpense, saveRecurringExpense, setRecurringExpenseActive } from "@/features/recurring-expenses/actions";
+import { requireUser } from "@/lib/supabase/require-user";
+import { brusselsDate } from "@/lib/monthly-calendar";
+import { defaultRecurringExpenseCategory, nextRecurringDate, recurringPaymentDate, syncRecurringExpenses, type RecurringExpense } from "@/features/recurring-expenses/recurring-expenses";
+import { getSavedLabels } from "@/features/labels/saved-labels";
+import { LabelField } from "@/features/labels/label-field";
+import { LabelBadge } from "@/features/labels/label-badge";
+import { plainLabels, type SavedLabel } from "@/features/labels/label-style";
+import { CalendarField } from "@/components/calendar-field";
 
 type RecurringExpensesPageProps = {
   searchParams: Promise<{ status?: string }>;
 };
 
 const fieldClass = "mt-1 block h-11 w-full min-w-0 max-w-full rounded-lg border bg-background px-3";
-const euro = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
 const dateLabel = new Intl.DateTimeFormat("nl-BE", { timeZone: "UTC", dateStyle: "long" });
 const cardActionClass = "flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 

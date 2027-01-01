@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { receiptPhotoExtension } from "../../../../protected/receipt-photo";
+import { receiptPhotoExtension } from "@/features/receipts/receipt-photo";
 
 const privateHeaders = {
   "Cache-Control": "private, no-store",

@@ -1,11 +1,12 @@
+import { euro } from "@/lib/format";
 import Link from "next/link";
-import { PageHeading } from "../../../page-heading";
+import { PageHeading } from "@/components/page-heading";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { PageLoader } from "../../../page-loader";
+import { PageLoader } from "@/components/page-loader";
 import { z } from "zod";
-import { deleteTransfer } from "../../../actions/delete-transfer";
-import { requireUser } from "../../../actions/require-user";
+import { deleteTransfer } from "@/features/transactions/actions/delete-transfer";
+import { requireUser } from "@/lib/supabase/require-user";
 
 type DeleteTransferProps = {
   params: Promise<{ id: string }>;
@@ -13,7 +14,6 @@ type DeleteTransferProps = {
 };
 
 const transactionsPath = "/protected/transactions";
-const euro = new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" });
 const dateFormat = new Intl.DateTimeFormat("nl-BE", { dateStyle: "long", timeZone: "UTC" });
 
 export default function DeleteTransferPage(props: DeleteTransferProps) {

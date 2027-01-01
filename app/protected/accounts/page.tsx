@@ -1,11 +1,11 @@
-import { accountCaption } from "../account-caption";
+import { accountCaption } from "@/features/accounts/account-caption";
 import { Pencil, Plus } from "lucide-react";
-import { AccountForm } from "../account-form";
+import { AccountForm } from "@/features/accounts/account-form";
 import { Suspense } from "react";
-import { PageLoader } from "../page-loader";
-import { deleteArchivedAccount, manageAccount, renameAccount } from "../actions/account";
-import { requireUser } from "../actions/require-user";
-import { PageHeading } from "../page-heading";
+import { PageLoader } from "@/components/page-loader";
+import { deleteArchivedAccount, manageAccount, renameAccount } from "@/features/accounts/actions";
+import { requireUser } from "@/lib/supabase/require-user";
+import { PageHeading } from "@/components/page-heading";
 
 type Props = { searchParams: Promise<{ status?: string }> };
 
@@ -34,7 +34,7 @@ async function Accounts({ searchParams }: Props) {
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-2xl bg-primary px-4 font-medium text-primary-foreground [&::-webkit-details-marker]:hidden">
           <Plus aria-hidden="true" size={18} /> Rekening toevoegen
         </summary>
-        <AccountForm management status={status} />
+        <AccountForm status={status} />
       </details>
       {status === "account-name-invalid" && <p role="alert">Kies een rekeningnaam van 1 tot 80 tekens.</p>}
       {status === "account-name-taken" && <p role="alert">Deze naam is al in gebruik. Kies een andere naam.</p>}

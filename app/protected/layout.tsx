@@ -1,16 +1,16 @@
-import { ReceiptTray } from "./receipt-tray";
-import { Device } from "./device";
-import { LogoutButton } from "@/components/logout-button";
+import { ReceiptTray } from "@/features/receipts/receipt-tray";
+import { Device } from "@/features/privacy/device";
+import { LogoutButton } from "@/components/auth/logout-button";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { BrandLink } from "@/components/brand-link";
 import { LoaderCircle } from "lucide-react";
 
 import { Suspense } from "react";
-import { TrackerNavigation } from "./mobile-quick-menu";
-import { SuccessToast } from "./success-toast";
-import { getCurrentProfile } from "./profile/profile-data";
-import { ProfileThemeStyle } from "./profile/profile-theme-style";
-import { ReturnNavigation } from "./return-navigation";
+import { TrackerNavigation } from "@/features/navigation/tracker-navigation";
+import { SuccessToast } from "@/features/navigation/success-toast";
+import { getCurrentProfile } from "@/features/profile/profile-data";
+import { ProfileThemeStyle } from "@/features/profile/profile-theme-style";
+import { ReturnNavigation } from "@/features/navigation/return-navigation";
 
 type Props = { children: React.ReactNode };
 

@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { PageLoader } from "./page-loader";
-import { AccountList } from "./account-list";
-import { AvailableBudget } from "./available-budget";
-import { getDashboardData } from "./dashboard-data";
-import { MonthBalance, RecentPreview } from "./overview-cards";
+import { PageLoader } from "@/components/page-loader";
+import { AccountList } from "@/features/accounts/account-list";
+import { AvailableBudget } from "@/features/dashboard/available-budget";
+import { getDashboardData } from "@/features/dashboard/dashboard-data";
+import { MonthBalance, RecentPreview } from "@/features/dashboard/overview-cards";
 
 type Props = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;

@@ -1,17 +1,17 @@
-import { PageHeading } from "../page-heading";
-import { PageLoader } from "../page-loader";
+import { PageHeading } from "@/components/page-heading";
+import { PageLoader } from "@/components/page-loader";
 import { Suspense } from "react";
 import Link from "next/link";
-import { getSavedLabels } from "../saved-labels";
-import { LabelField } from "../label-field";
-import { plainLabels } from "../label-style";
-import { saveMonthlyTarget } from "../actions/monthly-target";
-import { requireUser } from "../actions/require-user";
+import { getSavedLabels } from "@/features/labels/saved-labels";
+import { LabelField } from "@/features/labels/label-field";
+import { plainLabels } from "@/features/labels/label-style";
+import { saveMonthlyTarget } from "@/features/budgets/actions";
+import { requireUser } from "@/lib/supabase/require-user";
 import {
   defaultSavingsGoalCents,
   getMonthlyTargets,
   getSummaryPeriod,
-} from "../monthly-targets";
+} from "@/features/budgets/monthly-targets";
 
 type BudgetsPageProps = {
   searchParams: Promise<{ month?: string; status?: string; category?: string }>;
@@ -84,7 +84,7 @@ async function BudgetForms({ searchParams }: BudgetsPageProps) {
               </button>
               {savingsGoalCents !== defaultSavingsGoalCents && (
                 <button name="intent" value="remove" formNoValidate className="rounded border px-3 py-2 text-sm">
-                  Terug naar ?500
+                  Terug naar €500
                 </button>
               )}
               {month === currentMonth && (

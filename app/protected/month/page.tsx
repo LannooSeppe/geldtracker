@@ -1,10 +1,10 @@
-import { AnalysisNav } from "../sections";
+import { AnalysisNav } from "@/features/navigation/sections";
 import { Suspense } from "react";
-import { getMonthData } from "../dashboard-data";
-import { MonthSummary } from "../month-summary";
-import { PageLoader } from "../page-loader";
-import { SpendingChartCard } from "../spending-chart";
-import { FixedCosts } from "./fixed-costs";
+import { getMonthData } from "@/features/month/month-data";
+import { MonthSummary } from "@/features/month/month-summary";
+import { PageLoader } from "@/components/page-loader";
+import { SpendingChartCard } from "@/features/month/spending-chart";
+import { FixedCosts } from "@/features/month/fixed-costs";
 
 type Props = { searchParams: Promise<{ month?: string; compare?: string }> };
 

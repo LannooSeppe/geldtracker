@@ -1,5 +1,5 @@
 import { Target, Repeat, PiggyBank, ArrowLeftRight, Users } from "lucide-react";
-import { Directory } from "../sections";
+import { Directory } from "@/features/navigation/sections";
 export default function Planning() {
   return (
     <main className="mx-auto w-full max-w-3xl space-y-5 px-4 py-4 sm:p-6">

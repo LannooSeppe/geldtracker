@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { period, perDay, offset } from "../app/protected/insights/maths.ts";
+import { period, perDay, offset } from "../features/insights/maths.ts";
 assert.deepEqual(period("2026-12-31", 31), {
   start: "2026-12-31",
   end: "2027-01-31",

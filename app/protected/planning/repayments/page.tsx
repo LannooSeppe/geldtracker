@@ -1,8 +1,8 @@
 import { Suspense } from "react";
-import { getDashboardData } from "../../dashboard-data";
-import { RepaymentsCard } from "../../repayments-card";
-import { PageHeading } from "../../page-heading";
-import { PageLoader } from "../../page-loader";
+import { getDashboardData } from "@/features/dashboard/dashboard-data";
+import { RepaymentsCard } from "@/features/repayments/repayments-card";
+import { PageHeading } from "@/components/page-heading";
+import { PageLoader } from "@/components/page-loader";
 type Props = {
   searchParams: Promise<{ repaymentView?: string; status?: string }>;
 };

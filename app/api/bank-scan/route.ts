@@ -3,9 +3,9 @@ import { zodTextFormat } from "openai/helpers/zod";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { brusselsDate } from "@/app/protected/monthly-calendar";
+import { brusselsDate } from "@/lib/monthly-calendar";
 
-import { bankDate } from "@/app/protected/bank-import/bank-date";
+import { bankDate } from "@/features/bank-import/bank-date";
 
 const scan = z.object({
   balance: z.number().int().nullable(),
