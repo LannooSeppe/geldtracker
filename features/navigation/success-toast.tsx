@@ -44,7 +44,7 @@ const messages: Record<string, Record<string, string>> = {
   "/protected/categories": {
     "label-saved": "Label opgeslagen",
     "label-removed": "Label uit de keuzelijst verwijderd",
-    updated: "Transactielabels aangepast",
+    updated: "Transacties verplaatst",
   },
   "/protected/month": { "period-ok": "Loonperiode opgeslagen" },
   "/protected/budgets": { saved: "Budgetinstellingen opgeslagen" },

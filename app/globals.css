@@ -391,3 +391,16 @@
   #overzicht>div:last-child{gap:.7rem}
   #recente-transacties li>a{padding-block:.7rem}
 }
+
+/* Slider with two handles. Only the handles take the pointer, so both stay reachable. */
+.gt-range {position:relative;height:2.75rem;margin-inline:.1rem;
+ background:linear-gradient(to right,hsl(var(--foreground)/.18) var(--low),hsl(var(--primary)) var(--low) var(--high),hsl(var(--foreground)/.18) var(--high)) center/calc(100% - 1.75rem) .35rem no-repeat}
+.gt-range input {position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;background:none;pointer-events:none;outline:none;touch-action:pan-y}
+.gt-range input::-webkit-slider-runnable-track {background:none}
+.gt-range input::-moz-range-track {background:none}
+.gt-range input::-webkit-slider-thumb {appearance:none;pointer-events:auto;cursor:grab;width:1.75rem;height:1.75rem;border-radius:50%;border:3px solid hsl(var(--primary));background:hsl(var(--card));box-shadow:0 1px 4px #0005}
+.gt-range input::-moz-range-thumb {box-sizing:border-box;pointer-events:auto;cursor:grab;width:1.75rem;height:1.75rem;border-radius:50%;border:3px solid hsl(var(--primary));background:hsl(var(--card));box-shadow:0 1px 4px #0005}
+.gt-range input:focus-visible::-webkit-slider-thumb {outline:3px solid hsl(var(--foreground));outline-offset:2px}
+.gt-range input:focus-visible::-moz-range-thumb {outline:3px solid hsl(var(--foreground));outline-offset:2px}
+/* Live filters replace rows often, so amounts should not fade in every time. */
+#geldtracker-shell #transacties .tabular-nums {animation:none}

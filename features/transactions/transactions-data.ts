@@ -9,10 +9,12 @@ export async function getTransactionsData(
   const context = await tracker();
   const { supabase, user, accountNames, today, savedLabels } = context;
   const history = historyPage(context, filters, requestedPage, options, false);
+  const largest = supabase.from("transactions").select("amount_cents").eq("user_id", user.id)
+    .order("amount_cents", { ascending: false }).limit(1);
   const categories = new Set<string>();
   const receipts = new Set<string>();
   const routes: TransferRoutes = new Map();
-  const compact = await summary(context,true);
+  const [compact, { data: top }] = await Promise.all([summary(context,true), largest]);
   for(const name of compact?.labels ?? []) categories.add(name);
   for(const name of compact?.items ?? []) receipts.add(name);
   let labelsError = Boolean(context.error);
@@ -40,6 +42,7 @@ export async function getTransactionsData(
     ...page, labelsError, accountNames, filters: transactionFilters, options,
     recentTransactions: displayRows(visible, compact ? visibleRoutes : routes, accountNames),
     categories: sorted(categories), receiptCategories: sorted(receipts),
+    highestCents: top?.[0]?.amount_cents ?? 0,
     currentMonth: today.slice(0, 7), savedLabels: savedLabels ?? [],
   };
 }

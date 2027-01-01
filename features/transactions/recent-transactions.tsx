@@ -1,20 +1,15 @@
 import { euro } from "@/lib/format";
 import { Bulk } from "@/features/insights/bulk";
-import Form from "next/form";
 import { PageHeading } from "@/components/page-heading";
 import { LabelBadge } from "@/features/labels/label-badge";
 import { labelIcons, type SavedLabel } from "@/features/labels/label-style";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronDown, Pencil, ReceiptText, Search, SlidersHorizontal, Trash2 } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Pencil, ReceiptText, Trash2 } from "lucide-react";
 import Link from "next/link";
 import type { TransactionFilters } from "./transaction-history";
 import { TransactionListMenu } from "./transaction-list-menu";
-import { TransactionPeriodFilter } from "./transaction-period-filter";
-import {
-  defaultTransactionHistoryOptions,
-  transactionPageSizes,
-  transactionSortOptions,
-  type TransactionHistoryOptions,
-} from "./transaction-history-options";
+import { TransactionFilterBar } from "./transaction-filter-bar";
+import type { TransactionHistoryOptions } from "./transaction-history-options";
+import { transactionParams } from "./transaction-params";
 
 type RecentTransaction = {
   id: string;
@@ -41,6 +36,7 @@ type RecentTransactionsProps = {
   hasNextPage: boolean;
   options: TransactionHistoryOptions;
   matchingCount: number | null;
+  highestCents: number;
   summaryMonth?: string;
   summaryComparison?: string;
   currentMonth: string;
@@ -68,6 +64,7 @@ export function RecentTransactions({
   hasNextPage,
   options,
   matchingCount,
+  highestCents,
   summaryMonth,
   summaryComparison,
   currentMonth,
@@ -82,41 +79,17 @@ export function RecentTransactions({
     return style ? labelIcons[style.icon].glyph + " " + name : name;
   }
 
-  const filterCount = [
-    filters.accountId, filters.type, filters.category, filters.receiptCategory, filters.fromDate || filters.toDate,
-  ].filter(Boolean).length;
-  const hasFilters = Boolean(filterCount || filters.description);
-  const showReset = hasFilters || options.sort !== defaultTransactionHistoryOptions.sort
-    || options.pageSize !== defaultTransactionHistoryOptions.pageSize;
-  const fieldClass = "mt-1 block h-11 w-full min-w-0 max-w-full rounded-lg border bg-background px-2.5";
+  const hasFilters = Object.values(filters).some(Boolean);
   const pageLinkClass = "rounded border px-3 py-2 text-sm font-medium";
 
-  function filterParams() {
-    const params = new URLSearchParams();
-    if (filters.accountId) params.set("account", filters.accountId);
-    if (filters.type) params.set("type", filters.type);
-    if (filters.fromDate) params.set("from", filters.fromDate);
-    if (filters.toDate) params.set("to", filters.toDate);
-    if (filters.description) params.set("q", filters.description);
-    if (filters.category) params.set("category", filters.category);
-    if (filters.receiptCategory) {
-      params.set("receiptCategory", filters.receiptCategory);
-    }
-    if (options.sort !== defaultTransactionHistoryOptions.sort) {
-      params.set("sort", options.sort);
-    }
-    return params;
-  }
+  const fixed = new URLSearchParams();
+  if (summaryMonth) fixed.set("month", summaryMonth);
+  if (summaryComparison) fixed.set("compare", summaryComparison);
 
-  function pageHref(targetPage: number, reset = false) {
-    const params = reset ? new URLSearchParams() : filterParams();
-    if (summaryMonth) params.set("month", summaryMonth);
-    if (summaryComparison) params.set("compare", summaryComparison);
-    if (!reset && options.pageSize !== defaultTransactionHistoryOptions.pageSize) {
-      params.set("size", String(options.pageSize));
-    }
+  function pageHref(targetPage: number) {
+    const params = transactionParams(filters, options);
+    for (const [key, value] of fixed) params.set(key, value);
     if (targetPage > 1) params.set("page", String(targetPage));
-
     const query = params.toString();
     return query ? "/protected/transactions?" + query : "/protected/transactions";
   }
@@ -129,122 +102,20 @@ export function RecentTransactions({
         <PageHeading title="Transacties" backHref={backHref} backLabel="Terug" />
         <TransactionListMenu
           exportHref={!dateRangeError && !historyError && matchingCount !== 0
-            ? "/api/transactions/export?" + filterParams().toString()
+            ? "/api/transactions/export?" + transactionParams(filters, options).toString()
             : undefined}
         />
       </div>
 
       {labelsError && <p role="alert">Niet alle rekeningen of labels konden worden geladen.</p>}
-      <Form key={pageHref(1)} action="/protected/transactions" prefetch={false} className="space-y-2.5">
-        {summaryMonth && <input type="hidden" name="month" value={summaryMonth} />}
-        {summaryComparison && <input type="hidden" name="compare" value={summaryComparison} />}
-        <div className="flex items-center gap-2">
-          <label className="min-w-0 flex-1">
-            <span className="sr-only">Zoek op omschrijving</span>
-            <input
-              type="search"
-              name="q"
-              placeholder="Zoek op omschrijving"
-              defaultValue={filters.description ?? ""}
-              className="block h-11 w-full min-w-0 rounded-xl border bg-background px-3 text-base sm:text-sm"
-            />
-          </label>
-          <button type="submit" aria-label="Zoeken" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border hover:bg-accent">
-            <Search aria-hidden="true" className="h-4 w-4" />
-          </button>
-        </div>
+      <TransactionFilterBar filters={filters} options={options} currentMonth={currentMonth} highest={highestCents} found={matchingCount}
+        accounts={Array.from(accountNames, ([value, label]) => ({ value, label }))}
+        categories={categories.map((value) => ({ value, label: optionLabel(value) }))}
+        receiptCategories={receiptCategories.map((value) => ({ value, label: optionLabel(value) }))}
+        fixedQuery={fixed.toString()} dateRangeError={dateRangeError} />
 
-        <details open={dateRangeError} className="animated-disclosure group min-w-0 rounded-2xl border">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-2xl px-3 text-sm font-medium hover:bg-accent [&::-webkit-details-marker]:hidden">
-            <SlidersHorizontal aria-hidden="true" className="h-4 w-4 shrink-0" />
-            <span>Filters{filterCount > 0 ? " (" + filterCount + ")" : ""}</span>
-            <ChevronDown aria-hidden="true" className="ml-auto h-4 w-4 shrink-0 motion-safe:transition-transform group-open:rotate-180" />
-          </summary>
-          <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] items-end gap-3 border-t bg-muted p-3">
-            <label className="min-w-0 text-sm">
-              Rekening
-              <select name="account" defaultValue={filters.accountId ?? ""} className={fieldClass}>
-                <option value="">Alle rekeningen</option>
-                {Array.from(accountNames, ([id, name]) => (
-                  <option key={id} value={id}>{name}</option>
-                ))}
-              </select>
-            </label>
-            <label className="min-w-0 text-sm">
-              Type
-              <select name="type" defaultValue={filters.type ?? ""} className={fieldClass}>
-                <option value="">Alle types</option>
-                <option value="income">Inkomsten</option>
-                <option value="expense">Uitgaven</option>
-                <option value="transfer">Overschrijvingen</option>
-              </select>
-            </label>
-            <label className="min-w-0 text-sm">
-              Label
-              <select name="category" defaultValue={filters.category ?? ""} className={fieldClass}>
-                <option value="">Alle labels</option>
-                {filters.category && !categories.includes(filters.category) && (
-                  <option value={filters.category}>{filters.category}</option>
-                )}
-                {categories.map((category) => (
-                  <option key={category} value={category}>{optionLabel(category)}</option>
-                ))}
-              </select>
-            </label>
-            {(receiptCategories.length > 0 || filters.receiptCategory) && (
-              <label className="min-w-0 text-sm">
-                Bonlabel
-                <select
-                  name="receiptCategory"
-                  defaultValue={filters.receiptCategory ?? ""}
-                  className={fieldClass}
-                >
-                  <option value="">Alle bonlabels</option>
-                  {filters.receiptCategory && !receiptCategories.includes(filters.receiptCategory) && (
-                    <option value={filters.receiptCategory}>{filters.receiptCategory}</option>
-                  )}
-                  {receiptCategories.map((category) => (
-                    <option key={category} value={category}>{optionLabel(category)}</option>
-                  ))}
-                </select>
-              </label>
-            )}
-            <TransactionPeriodFilter
-              key={currentMonth + ":" + (filters.fromDate ?? "") + ":" + (filters.toDate ?? "")}
-              currentMonth={currentMonth}
-              from={filters.fromDate}
-              to={filters.toDate}
-              fieldClass={fieldClass}
-            />
-            <label className="min-w-0 text-sm">
-              Sorteren
-              <select name="sort" defaultValue={options.sort} className={fieldClass}>
-                {transactionSortOptions.map(({ value, label }) => (
-                  <option key={value} value={value}>{label}</option>
-                ))}
-              </select>
-            </label>
-            <label className="min-w-0 text-sm">
-              Per pagina
-              <select name="size" defaultValue={options.pageSize} className={fieldClass}>
-                {transactionPageSizes.map((size) => (
-                  <option key={size} value={size}>{size}</option>
-                ))}
-              </select>
-            </label>
-            <button type="submit" className="col-span-full min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90">
-              Toepassen
-            </button>
-          </div>
-        </details>
-
-        {showReset && (
-          <Link href={pageHref(1, true)} prefetch={false} className="inline-flex min-h-11 items-center rounded-xl px-2 text-sm underline">
-            Wissen
-          </Link>
-        )}
-      </Form>
-
+      {/* The fixed minimum height keeps the page still while the list gets shorter. */}
+      <div className="min-h-[70vh] space-y-4">
       {status === "transaction-deleted-photo-remains" && (
         <p role="alert">Transactie verwijderd. De bonfoto kon niet worden verwijderd uit de opslag.</p>
       )}
@@ -253,7 +124,7 @@ export function RecentTransactions({
       )}
 
       {!dateRangeError && !historyError && matchingCount !== null && (
-        <p className="text-sm text-muted-foreground">
+        <p role="status" className="text-sm text-muted-foreground">
           {numberFormatter.format(matchingCount)}{" "}
           {matchingCount === 1 ? "transactie" : "transacties"}
           {filters.accountId && <span className="break-words"> · {accountNames.get(filters.accountId)}</span>}
@@ -373,6 +244,7 @@ export function RecentTransactions({
           )}
         </nav>
       )}
+      </div>
     </section>
   );
 }

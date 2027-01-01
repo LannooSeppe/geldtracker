@@ -82,11 +82,26 @@ function dice(a: string, b: string) {
 }
 // 1 is the same name, 0 has nothing in common. From 0.6 we treat names as the same shop.
 export const sameShop = 0.6;
+// The same names are compared many times in one import, so the prepared text is kept.
+type Name = { key: string; words: string[]; joined: string };
+const prepared = new Map<string, Name>();
+function nameOf(text: string) {
+  let name = prepared.get(text);
+  if (!name) {
+    const list = words(text);
+    name = { key: key(text), words: list, joined: list.join("") };
+    if (prepared.size > 20000) prepared.clear();
+    prepared.set(text, name);
+  }
+  return name;
+}
 export function similarity(a?: string | null, b?: string | null) {
-  if (!key(a) || !key(b)) return 0;
-  if (key(a) === key(b)) return 1;
-  const x = words(a),
-    y = words(b);
+  const first = nameOf(a || ""),
+    second = nameOf(b || "");
+  if (!first.key || !second.key) return 0;
+  if (first.key === second.key) return 1;
+  const x = first.words,
+    y = second.words;
   const [short, long] = x.length <= y.length ? [x, y] : [y, x];
   const shared = short.filter((w) =>
     long.some((v) => v === w || (w.length >= 5 && v.length >= 5 && dice(v, w) >= 0.75)),
@@ -94,7 +109,7 @@ export function similarity(a?: string | null, b?: string | null) {
   const overlap = shared.some((w) => w.length >= 3)
     ? (0.95 * shared.length) / short.length
     : 0;
-  return Math.max(overlap, 0.95 * dice(x.join(""), y.join("")));
+  return Math.max(overlap, 0.95 * dice(first.joined, second.joined));
 }
 const names = (b: Booking) => [b.alias, b.merchant, b.description];
 
@@ -269,6 +284,22 @@ export function inspect(row: Row, rows: Row[], ctx: Context) {
   return inspectAll(rows, ctx)[rows.indexOf(row)];
 }
 
+// One entry per name keeps the import fast with thousands of bookings. The newest booking wins.
+function labelExamples(history: Booking[]) {
+  const seen = new Set<string>();
+  const examples: { name: string; booking: Booking }[] = [];
+  for (const booking of history) {
+    if (booking.transfer || !booking.category) continue;
+    for (const name of names(booking)) {
+      const id = Math.sign(booking.cents) + key(name);
+      if (!name || seen.has(id)) continue;
+      seen.add(id);
+      examples.push({ name, booking });
+    }
+  }
+  return examples;
+}
+
 export function prepare(
   scans: (Scan & { source: number })[],
   ctx: Context,
@@ -280,17 +311,17 @@ export function prepare(
     other: "",
   }));
   const info = inspectAll(rows, ctx);
+  const examples = labelExamples(ctx.history);
   rows.forEach((row, i) => {
     const { reason, hit, fixed, internal, account } = info[i];
     let previous: Booking | undefined,
       best = sameShop - 0.001;
-    for (const b of ctx.history) {
-      if (b.transfer || !b.category || Math.sign(b.cents) !== Math.sign(row.cents || 0))
-        continue;
-      const score = Math.max(...names(b).map((name) => similarity(row.description, name)));
+    for (const { name, booking } of examples) {
+      if (Math.sign(booking.cents) !== Math.sign(row.cents || 0)) continue;
+      const score = similarity(row.description, name);
       if (score > best) {
         best = score;
-        previous = b;
+        previous = booking;
       }
     }
     const rule = ctx.rules

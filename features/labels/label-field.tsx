@@ -86,6 +86,21 @@ export function LabelField({ labels, name, value, defaultValue = "", onChange }:
           );
         })}
       </select>
+      {name === "category" && favorites.length > 0 && (
+        <div role="group" aria-label="Snel een favoriet kiezen" className="mt-2 flex flex-wrap gap-1.5">
+          {favorites.slice(0, 6).map((label) => (
+            <button key={label.name} type="button" aria-pressed={selected === label.name}
+              onClick={() => {
+                lastSuggested.current = "";
+                if (onChange) onChange(label.name);
+                else setPicked(label.name);
+              }}
+              className="inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full border bg-background px-3 text-sm aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:font-semibold">
+              <span aria-hidden="true">{labelIcons[label.icon].glyph}</span> <span className="min-w-0 truncate">{label.name}</span>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
