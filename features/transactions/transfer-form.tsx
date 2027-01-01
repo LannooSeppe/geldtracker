@@ -8,7 +8,7 @@ type TransferFormProps = {
   defaultDate?: string;
 };
 
-const fieldClass = "mt-1 block h-11 w-full min-w-0 rounded-lg border bg-background px-3";
+const fieldClass = "mt-1 block h-11 w-full min-w-0 rounded-xl border bg-background px-3";
 
 export function TransferForm({ accounts, status, defaultDate }: TransferFormProps) {
   return (

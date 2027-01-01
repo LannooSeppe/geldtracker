@@ -176,7 +176,7 @@ export function ReceiptScan({ labels }: { labels: SavedLabel[] }) {
           type="button"
           disabled={scanning||receiptScanned}
           onClick={(event) => void scanReceipt(event.currentTarget.form)}
-          className="min-h-11 rounded-lg bg-primary px-4 py-2 font-medium text-primary-foreground disabled:opacity-60"
+          className="min-h-11 rounded-xl bg-primary px-4 py-2 font-medium text-primary-foreground disabled:opacity-60"
         >
           {scanning ? "Bon wordt gescand…" : receiptScanned?"Bon gescand":"Bon scannen"}
         </button>

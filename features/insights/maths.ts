@@ -1,3 +1,4 @@
+import { euro } from "../../lib/format.ts";
 const day = 86400000;
 export function distance(a: string, b: string) {
   return Math.round((Date.parse(b) - Date.parse(a)) / day);
@@ -31,10 +32,7 @@ export function period(today: string, d: number, latest: string | undefined) {
     elapsed: distance(start, today) + 1,
   };
 }
-export const money = (cents: number) =>
-  new Intl.NumberFormat("nl-BE", { style: "currency", currency: "EUR" }).format(
-    cents / 100,
-  );
+export const money = (cents: number) => euro.format(cents / 100);
 export const dateLabel = (date: string) =>
   date.slice(0, 10).split("-").reverse().join("/");
 export function perDay(available: number, days: number) {

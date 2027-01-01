@@ -61,13 +61,13 @@ async function ConfirmDelete({ params, searchParams }: ConfirmDeleteProps) {
       {status === "delete-failed" && (
         <p role="alert">De transactie kon niet worden verwijderd.</p>
       )}
-      <div className="flex flex-wrap items-center gap-4">
+      <div className="grid grid-cols-2 gap-2 text-sm font-medium">
         <button type="submit" className="min-h-11 rounded-xl border border-destructive px-4 py-2 font-semibold text-destructive">
           Naar prullenbak
         </button>
         <Link
           href={withBack("/protected/transactions/" + encodeURIComponent(transaction.id) + "/edit", back)}
-          className="underline"
+          className="flex min-h-11 items-center justify-center rounded-xl border px-3 hover:bg-accent"
         >
           Annuleren
         </Link>

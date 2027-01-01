@@ -4,6 +4,7 @@ import { ArrowRightLeft, ChevronDown, CircleAlert, CircleOff, Link2, Plus } from
 import { parseAmountCents } from "@/lib/parse-amount-cents";
 import { displayDate } from "./bank-date";
 import { card, decimal, field, money, type Draft, type Errors, type Field, type ImportAccount } from "./draft";
+import { LabelChoice } from "./label-choice";
 import type { Info } from "./match";
 
 const looks = {
@@ -13,7 +14,7 @@ const looks = {
   skip: { Icon: CircleOff, tone: "bg-muted text-muted-foreground" },
 };
 
-export function RowCard({ row: r, index: i, info, errors: err, open, onToggle, change, accountName, others, taken, disabled }: {
+export function RowCard({ row: r, index: i, info, errors: err, open, onToggle, change, accountName, others, labels, taken, disabled }: {
   row: Draft;
   index: number;
   info: Info;
@@ -23,6 +24,7 @@ export function RowCard({ row: r, index: i, info, errors: err, open, onToggle, c
   change: (patch: Partial<Draft>) => void;
   accountName?: string;
   others: ImportAccount[];
+  labels: string[];
   taken: string[];
   disabled: boolean;
 }) {
@@ -59,7 +61,7 @@ export function RowCard({ row: r, index: i, info, errors: err, open, onToggle, c
           <span className="block break-words text-sm font-semibold">{r.description || "Zonder omschrijving"}</span>
           <span className="block break-words text-xs text-muted-foreground">
             {r.date ? displayDate(r.date) : "Geen datum"}
-            {r.choice === "add" && r.category ? " · " + r.category : ""}
+            {r.choice === "add" ? " · " + (r.category || "nog geen label") : ""}
             {move && other ? " · " + (incoming ? "van " : "naar ") + other.name : ""}
           </span>
           {reason !== "Nieuw" && <span className={"mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium " + tone}>{reason}</span>}
@@ -193,12 +195,11 @@ export function RowCard({ row: r, index: i, info, errors: err, open, onToggle, c
           {r.choice === "add" && (
             <label className="block text-sm">
               Label
-              <input list="bank-labels" className={field} {...attr("category")} value={r.category} maxLength={100}
-                onChange={(e) => change({ category: e.target.value })} />
+              <LabelChoice labels={labels} {...attr("category")} value={r.category} onChange={(category) => change({ category })} />
               {warning("category")}
             </label>
           )}
-          <p className="text-xs text-muted-foreground">Gelezen op beeld {r.source}</p>
+          {r.source > 0 && <p className="text-xs text-muted-foreground">Gelezen op beeld {r.source}</p>}
         </fieldset>
       )}
     </li>

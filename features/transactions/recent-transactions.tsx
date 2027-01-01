@@ -80,7 +80,7 @@ export function RecentTransactions({
   }
 
   const hasFilters = Object.values(filters).some(Boolean);
-  const pageLinkClass = "rounded border px-3 py-2 text-sm font-medium";
+  const pageLinkClass = "min-h-11 rounded-xl border px-3 py-2 text-sm font-medium";
 
   const fixed = new URLSearchParams();
   if (summaryMonth) fixed.set("month", summaryMonth);
@@ -209,7 +209,7 @@ export function RecentTransactions({
                 </div>
                 {hasReceiptDetails && (
                   <Link href={withBack("/protected/transactions/" + encodeURIComponent(transaction.id) + "/receipt", back)} prefetch={false}
-                    className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 px-3 text-sm font-semibold text-primary hover:bg-primary/20">
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 text-sm font-semibold text-primary hover:bg-primary/20">
                     <ReceiptText aria-hidden="true" className="h-4 w-4 shrink-0" />
                     {receiptCount ? `Bekijk bonartikelen (${receiptCount})` : "Bekijk bon"}
                   </Link>

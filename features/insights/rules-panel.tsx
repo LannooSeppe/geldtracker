@@ -1,5 +1,6 @@
 import { requireUser } from "@/lib/supabase/require-user";
 import { getSavedLabels } from "@/features/labels/saved-labels";
+import { LabelField } from "@/features/labels/label-field";
 import { manage } from "./actions";
 import { btn, card, Drop, failed, field, note } from "./panel-ui";
 
@@ -16,7 +17,6 @@ export async function RulesPanel() {
   if (!data) return failed;
   return (
     <section className={card}>
-
       <p className={note}>
         Als de omschrijving deze tekst bevat, krijgt de regel dit label. De
         langste overeenkomst gaat voor. Je kunt het voorstel aanpassen. Sla
@@ -24,7 +24,7 @@ export async function RulesPanel() {
       </p>
       <form
         action={manage}
-        className="grid items-end gap-3 text-sm sm:grid-cols-[1fr_1fr_auto]"
+        className="grid gap-3 text-sm"
       >
         <label>
           Tekst in omschrijving
@@ -37,22 +37,7 @@ export async function RulesPanel() {
             required
           />
         </label>
-        <label>
-          Label
-          <input
-            name="category"
-            list="labels"
-            placeholder="Boodschappen"
-            className={field}
-            maxLength={100}
-            required
-          />
-        </label>
-        <datalist id="labels">
-          {labels?.map((l) => (
-            <option key={l.name} value={l.name} />
-          ))}
-        </datalist>
+        <LabelField name="category" labels={labels ?? []} />
         <button name="op" value="rule" className={btn}>
           Regel opslaan
         </button>

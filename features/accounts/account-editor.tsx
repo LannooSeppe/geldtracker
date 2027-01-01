@@ -6,8 +6,8 @@ import { AccountIcon } from "./account-icon";
 import { accountIcons, type AccountIconName, type AccountSettings } from "./account-settings";
 import { changeAccountType, manageAccount, moveAccount, renameAccount, saveAccountLook } from "./actions";
 
-const field = "mt-1 block h-11 w-full min-w-0 rounded-lg border bg-background px-3";
-const save = "min-h-11 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground";
+const field = "mt-1 block h-11 w-full min-w-0 rounded-xl border bg-background px-3";
+const save = "min-h-11 rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground";
 const shortcut = "flex min-h-11 flex-auto items-center justify-center gap-2 rounded-xl border px-3 text-sm font-medium hover:bg-accent";
 
 export function AccountEditor({ account, caption, balance, canLook, first, last, lastSavings }: {
@@ -35,8 +35,8 @@ export function AccountEditor({ account, caption, balance, canLook, first, last,
         {canLook && !(first && last) && (
           <form action={moveAccount} className="flex shrink-0">
             <input type="hidden" name="id" value={account.id} />
-            <button name="direction" value="up" disabled={first} aria-label={"Zet " + caption + " hoger"} className="grid size-11 place-items-center rounded-lg hover:bg-accent disabled:opacity-30"><ArrowUp size={17} /></button>
-            <button name="direction" value="down" disabled={last} aria-label={"Zet " + caption + " lager"} className="grid size-11 place-items-center rounded-lg hover:bg-accent disabled:opacity-30"><ArrowDown size={17} /></button>
+            <button name="direction" value="up" disabled={first} aria-label={"Zet " + caption + " hoger"} className="grid size-11 place-items-center rounded-xl hover:bg-accent disabled:opacity-30"><ArrowUp size={17} /></button>
+            <button name="direction" value="down" disabled={last} aria-label={"Zet " + caption + " lager"} className="grid size-11 place-items-center rounded-xl hover:bg-accent disabled:opacity-30"><ArrowDown size={17} /></button>
           </form>
         )}
       </div>
@@ -120,7 +120,7 @@ export function AccountEditor({ account, caption, balance, canLook, first, last,
                 <input type="checkbox" name="confirm" value="yes" required className="mt-1" />
                 <span>Haal deze rekening en haar saldo uit het overzicht. Eerdere transacties blijven zichtbaar.</span>
               </label>
-              <button name="intent" value="archive" className="min-h-11 rounded-lg border px-4 text-destructive">Archiveren</button>
+              <button name="intent" value="archive" className="min-h-11 rounded-xl border px-4 text-destructive">Archiveren</button>
             </form>
           )}
         </div>

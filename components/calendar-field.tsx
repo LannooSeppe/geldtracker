@@ -50,7 +50,7 @@ export function CalendarField({ type, name, defaultValue = "", value, min, max, 
   }, [defaultValue, type, value]);
 
   return (
-    <span ref={frameRef} className="calendar-field relative mt-1 flex h-11 w-full min-w-0 max-w-full items-center overflow-hidden rounded-lg border bg-background focus-within:ring-2 focus-within:ring-current">
+    <span ref={frameRef} className="calendar-field relative mt-1 flex h-11 w-full min-w-0 max-w-full items-center overflow-hidden rounded-xl border bg-background focus-within:ring-2 focus-within:ring-current">
       <span aria-hidden="true" className="calendar-field-display pointer-events-none flex w-full min-w-0 items-center gap-2 px-3 text-base">
         <CalendarDays className="h-4 w-4 shrink-0 text-muted-foreground" />
         <span className={"min-w-0 truncate" + (selected ? "" : " text-muted-foreground")}>

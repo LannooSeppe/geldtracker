@@ -16,7 +16,7 @@ export type EditableReceiptItem = {
   amount: string;
 };
 
-const fieldClass = "mt-1 block h-11 w-full min-w-0 rounded-lg border bg-background px-3 text-base";
+const fieldClass = "mt-1 block h-11 w-full min-w-0 rounded-xl border bg-background px-3 text-base";
 
 export function formatReceiptCents(cents: number) {
   return (cents / 100).toFixed(2).replace(".", ",");
@@ -120,7 +120,7 @@ export function ReceiptItemFields({
               <button
                 type="button"
                 onClick={() => setItems((current) => current.filter((entry) => entry.id !== item.id))}
-                className="min-h-11 rounded-lg px-2 text-sm text-destructive underline"
+                className="min-h-11 rounded-xl px-2 text-sm text-destructive underline"
               >
                 Verwijder aankoopregel
               </button>
@@ -140,7 +140,7 @@ export function ReceiptItemFields({
             { id, name: "", category: "", quantity: "", amount: "" },
           ]);
         }}
-        className="inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 py-2 text-sm hover:bg-accent disabled:opacity-50"
+        className="inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 py-2 text-sm hover:bg-accent disabled:opacity-50"
       >
         <Plus aria-hidden="true" className="h-4 w-4" />
         Aankoopregel toevoegen

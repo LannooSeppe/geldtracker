@@ -88,7 +88,7 @@ async function Accounts({ searchParams }: Props) {
                       <input type="checkbox" name="confirm" value="yes" required className="mt-1" />
                       <span>Verwijder {account.name} definitief. Het eventuele beginsaldo verdwijnt ook. Alleen rekeningen zonder boekingen kunnen worden verwijderd.</span>
                     </label>
-                    <button type="submit" className="min-h-11 rounded-lg border px-4 text-sm text-destructive">Rekening verwijderen</button>
+                    <button type="submit" className="min-h-11 rounded-xl border px-4 text-sm text-destructive">Rekening verwijderen</button>
                   </form>
                 </details>
               </li>

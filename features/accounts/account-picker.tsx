@@ -29,7 +29,7 @@ export function AccountPicker({ accounts, name = "account_id", label = "Rekening
         aria-describedby={missing ? id + "-error" : undefined}
         onInvalid={() => setMissing(true)}
         onChange={() => setMissing(false)}
-        className="mt-1 block h-11 w-full min-w-0 max-w-full rounded-lg border bg-background px-3 text-base invalid:text-muted-foreground aria-invalid:border-red-500"
+        className="mt-1 block h-11 w-full min-w-0 max-w-full rounded-xl border bg-background px-3 text-base invalid:text-muted-foreground aria-invalid:border-red-500"
       >
         <option value="" disabled>Kies een rekening</option>
         {["checking", "savings"].map((type) => {

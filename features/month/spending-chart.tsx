@@ -153,7 +153,7 @@ export function SpendingChartCard({ month, currentMonth, categories, comparison,
             <CalendarField key={comparison?.month ?? month} type="month" name="compare" defaultValue={comparison?.month}
               min="0001-01" max={currentMonth} required />
           </label>
-          <button type="submit" className="h-11 rounded-lg border px-3 text-sm font-medium hover:bg-accent">Vergelijken</button>
+          <button type="submit" className="h-11 rounded-xl border px-3 text-sm font-medium hover:bg-accent">Vergelijken</button>
         </Form>
       )}
     </aside>

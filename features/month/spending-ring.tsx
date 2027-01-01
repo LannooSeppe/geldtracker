@@ -104,7 +104,7 @@ export function SpendingRing({ label, segments, unavailable }: {
         {activeSegment?.label ?? (!total && !unavailable ? "Geen uitgaven" : null)}
       </p>
       {selected !== null && segments[selected]?.links.map(({ href, text }) => (
-        <Link key={href} href={href} prefetch={false} className="block break-words rounded-lg border px-2 py-2 text-sm font-medium underline hover:bg-accent">
+        <Link key={href} href={href} prefetch={false} className="block break-words rounded-xl border px-2 py-2 text-sm font-medium underline hover:bg-accent">
           {text}
         </Link>
       ))}

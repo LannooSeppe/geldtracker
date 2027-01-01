@@ -2,8 +2,11 @@
 
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { transactionsHref } from "@/features/transactions/transaction-params";
 
 export function BackLink({ href, label }: { href: string; label: string }) {
+  const router = useRouter();
   const inTracker = href.startsWith("/protected");
   const description = inTracker ? "Terug" : label;
   return (
@@ -13,6 +16,13 @@ export function BackLink({ href, label }: { href: string; label: string }) {
         if (inTracker && history.state?.trackerReturn === location.pathname) {
           event.preventDefault();
           history.back();
+          return;
+        }
+        // After a reload there is no page to go back to, so the filters come from the address.
+        const back = new URLSearchParams(location.search).get("back");
+        if (back && href === "/protected/transactions") {
+          event.preventDefault();
+          router.push(transactionsHref(back));
         }
       }}
       title={description}

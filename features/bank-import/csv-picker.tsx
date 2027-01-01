@@ -112,7 +112,7 @@ export function CsvPicker({ today, ownDigits, onReady }: {
             </>
           )}
           <button type="button" className={primary} disabled={!result?.rows.length || tooMany}
-            onClick={() => result && onReady(result.rows.map((row) => ({ ...row, source: 1 })), [{ balance: recent ? result.balance : null, accounts: [], rows: result.rows }])}>
+            onClick={() => result && onReady(result.rows.map((row) => ({ ...row, source: 0 })), [{ balance: recent ? result.balance : null, accounts: [], rows: result.rows }])}>
             {result?.rows.length === 1 ? "1 regel nakijken" : (result?.rows.length ?? 0) + " regels nakijken"}
           </button>
         </>

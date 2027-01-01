@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { flushSync } from "react-dom";
 import Link from "next/link";
 import { ChevronDown, ChevronRight, PartyPopper, RefreshCw, TriangleAlert } from "lucide-react";
 import { AccountIcon } from "@/features/accounts/account-icon";
@@ -11,6 +12,7 @@ import { confirmImport, snapshot, undoBalances } from "./confirm";
 import { card, decimal, money, primary, rowErrors, type Draft, type ImportAccount } from "./draft";
 import { findAccount, inspectAll, prepare, type Context, type Level, type Snapshot } from "./match";
 import { CsvPicker } from "./csv-picker";
+import { MissingLabels } from "./missing-labels";
 import { Pictures, type Input, type Screen } from "./pictures";
 import { RowCard } from "./row-card";
 import { Steps } from "./steps";
@@ -24,6 +26,7 @@ type Props = {
   start?: string;
 };
 const batchLimit = 150;
+const pageSize = 40;
 type Done = { added: number; linked: number; skipped: number; changes: BalanceChange[]; failed: string[] };
 
 const groups: { level: Level; title: string; text: string }[] = [
@@ -48,6 +51,7 @@ export function Importer({ accounts, labels, fixed, today, rules, start }: Props
   const [done, setDone] = useState<Done | null>(null);
   const [openRows, setOpenRows] = useState<number[]>([]);
   const [closed, setClosed] = useState<Level[]>(["known", "skip"]);
+  const [shown, setShown] = useState(pageSize);
   const [needsRefresh, setNeedsRefresh] = useState(false);
   const [saved, setSaved] = useState({ added: 0, linked: 0 });
 
@@ -60,6 +64,8 @@ export function Importer({ accounts, labels, fixed, today, rules, start }: Props
   const info = useMemo(() => inspectAll(rows, ctx), [rows, ctx]);
   const errors = rows.map((r, i) => rowErrors(r, info[i], rows, today, others));
   const failed = errors.map((e) => Object.keys(e).length > 0);
+  // Missing labels are asked in one place above the list, so these lines stay closed.
+  const mustOpen = errors.map((e) => Object.keys(e).some((name) => name !== "category"));
   const errorCount = failed.filter(Boolean).length;
   // The database takes at most 150 lines at once, so a long file is saved in parts.
   const chosenRows = rows.filter((r, i) => r.choice && !failed[i] && !r.processed);
@@ -85,9 +91,13 @@ export function Importer({ accounts, labels, fixed, today, rules, start }: Props
     setRows((old) => old.map((r, j) => (index === j ? { ...r, ...patch } : r)));
   }
   function jump() {
-    const el = document.querySelector<HTMLElement>(
-      '[data-bank-row="' + failed.indexOf(true) + '"] [aria-invalid="true"]',
-    );
+    const index = failed.indexOf(true);
+    const place = rows.slice(0, index).filter((r) => r.group === rows[index].group && !r.processed).length;
+    flushSync(() => {
+      setShown((old) => Math.max(old, place + 1));
+      setOpenRows((old) => (old.includes(index) ? old : [...old, index]));
+    });
+    const el = document.querySelector<HTMLElement>('[data-bank-row="' + index + '"] [aria-invalid="true"]');
     el?.focus({ preventScroll: true });
     el?.scrollIntoView({ block: "center", behavior: "instant" });
   }
@@ -155,6 +165,7 @@ export function Importer({ accounts, labels, fixed, today, rules, start }: Props
     setSaved({ added: 0, linked: 0 });
     setOpenRows([]);
     setClosed(["known", "skip"]);
+    setShown(pageSize);
     setNeedsRefresh(false);
     setState(null);
     setScanned(false);
@@ -362,12 +373,17 @@ export function Importer({ accounts, labels, fixed, today, rules, start }: Props
           </p>
         )}
       </section>
-      <datalist id="bank-labels">{labels.map((l) => <option key={l} value={l} />)}</datalist>
+      <MissingLabels rows={rows} labels={labels} disabled={busy}
+        apply={(names, category) => {
+          setMessage("");
+          setRows((old) => old.map((r) =>
+            r.choice === "add" && !r.processed && !r.category.trim() && names.has(r.description) ? { ...r, category } : r));
+        }} />
 
       {groups.map(({ level, title, text }) => {
         const list = rows.map((r, i) => ({ r, i })).filter(({ r }) => r.group === level && !r.processed);
         if (!list.length) return null;
-        const open = !closed.includes(level) || list.some(({ i }) => failed[i]);
+        const open = !closed.includes(level) || list.some(({ i }) => mustOpen[i]);
         return (
           <section key={level} className="min-w-0 space-y-2">
             <button type="button" aria-expanded={open}
@@ -380,19 +396,25 @@ export function Importer({ accounts, labels, fixed, today, rules, start }: Props
               <>
                 <p className="px-1 text-sm text-muted-foreground">{text}</p>
                 <ul className="space-y-2">
-                  {list.map(({ r, i }) => (
+                  {list.slice(0, shown).map(({ r, i }) => (
                     <RowCard key={i} row={r} index={i} info={info[i]} errors={errors[i]} disabled={busy}
-                      open={openRows.includes(i) || failed[i]}
+                      open={openRows.includes(i) || mustOpen[i]}
                       onToggle={() => setOpenRows(openRows.includes(i) ? openRows.filter((n) => n !== i) : [...openRows, i])}
                       change={(patch) => {
                         // Keep a line open while its error is being fixed.
-                        if (failed[i] && !openRows.includes(i)) setOpenRows([...openRows, i]);
+                        if (mustOpen[i] && !openRows.includes(i)) setOpenRows([...openRows, i]);
                         change(i, patch);
                       }}
-                      accountName={selected?.name} others={others}
+                      accountName={selected?.name} others={others} labels={labels}
                       taken={rows.filter((o) => o !== r && o.choice.startsWith("link:")).map((o) => o.choice)} />
                   ))}
                 </ul>
+                {list.length > shown && (
+                  <button type="button" onClick={() => setShown(shown + pageSize)}
+                    className="min-h-11 w-full rounded-2xl border bg-card px-3 text-sm font-medium hover:bg-accent">
+                    Meer regels tonen ({list.length - shown})
+                  </button>
+                )}
               </>
             )}
           </section>
@@ -416,9 +438,10 @@ export function Importer({ accounts, labels, fixed, today, rules, start }: Props
         {errorCount > 0 && (
           <div className="space-y-2 rounded-2xl border border-red-500/60 bg-red-500/5 p-3 text-sm">
             <p role="alert" className="font-semibold text-red-800 dark:text-red-300">
-              {errorCount === 1 ? "1 regel met een fout" : errorCount + " regels met fouten"}
+              {mustOpen.some(Boolean) ? (errorCount === 1 ? "1 regel is nog niet in orde" : errorCount + " regels zijn nog niet in orde")
+                : errorCount === 1 ? "1 betaling heeft nog geen label" : errorCount + " betalingen hebben nog geen label"}
             </p>
-            <button type="button" disabled={busy} className="min-h-11 rounded-xl border bg-card px-3 font-medium" onClick={jump}>Ga naar de eerste fout</button>
+            <button type="button" disabled={busy} className="min-h-11 rounded-xl border bg-card px-3 font-medium" onClick={jump}>Ga naar de eerste regel</button>
           </div>
         )}
         {message && <p role="alert" className="text-sm">{message}</p>}

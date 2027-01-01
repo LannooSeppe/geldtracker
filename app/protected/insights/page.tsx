@@ -8,7 +8,7 @@ import { RulesPanel } from "@/features/insights/rules-panel";
 
 const tabs = [
  ["potjes","Spaarpotjes","planning"],
- ["regels","Automatische labels bij bankimport","profile"],["herstel","Prullenbak en imports","profile"]
+ ["regels","Automatische labels","profile"],["herstel","Prullenbak en imports","profile"]
 ] as const;
 type Props = {
   searchParams: Promise<{ tab?: string; result?: string; page?: string }>;

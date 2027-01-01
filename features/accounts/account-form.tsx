@@ -2,7 +2,7 @@ import { addAccount } from "./actions";
 import { AccountSubmitButton } from "./account-submit-button";
 
 export function AccountForm({ status }: { status?: string }) {
-  const fieldClass = "mt-1 block h-11 w-full min-w-0 rounded-lg border bg-background px-3";
+  const fieldClass = "mt-1 block h-11 w-full min-w-0 rounded-xl border bg-background px-3";
 
   return (
     <form action={addAccount} className="min-w-0 space-y-4 p-4">

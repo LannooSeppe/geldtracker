@@ -76,7 +76,7 @@ async function Receipt({ params, searchParams }: Props) {
         <form action={updateReceiptItems.bind(null, id, revision, back ?? "")} className="space-y-3 rounded-2xl border bg-card p-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-muted-foreground">Tik op een artikel om het te bewerken.</p>
-            <button type="submit" className="min-h-11 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Artikelen opslaan</button>
+            <button type="submit" className="min-h-11 rounded-xl bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Artikelen opslaan</button>
           </div>
           <ReceiptItemsEditor key={revision} initialItems={items.data} labels={savedLabels ?? []} />
         </form>

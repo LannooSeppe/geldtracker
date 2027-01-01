@@ -79,7 +79,7 @@ export function MonthSummary({
             <ChevronRight aria-hidden size={18} />
           </Link>
         ) : <button disabled className={monthArrowClass + " opacity-30"} aria-label="Volgende maand"><ChevronRight aria-hidden size={18} /></button>}
-        {month !== currentMonth && <Link href={monthHref(currentMonth)} prefetch={false} className="col-span-full justify-self-center rounded-lg px-3 py-2 text-sm text-primary hover:bg-accent">Deze maand</Link>}
+        {month !== currentMonth && <Link href={monthHref(currentMonth)} prefetch={false} className="col-span-full justify-self-center rounded-xl px-3 py-2 text-sm text-primary hover:bg-accent">Deze maand</Link>}
       </nav>
       {!hasError && <TransactionCalendar key={month} month={month} today={today} days={calendar} />}
 

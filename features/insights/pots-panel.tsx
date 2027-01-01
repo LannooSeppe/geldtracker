@@ -1,3 +1,5 @@
+import { Plus } from "lucide-react";
+import { Meter } from "@/components/meter";
 import { requireUser } from "@/lib/supabase/require-user";
 import { getDashboardData } from "@/features/dashboard/dashboard-data";
 import { manage } from "./actions";
@@ -39,7 +41,7 @@ function PotForm({ pot }: { pot?: Pot }) {
           defaultValue={pot ? pot.allocated / 100 : "0"}
         />
       </label>
-      <button className={btn} name="op" value="pot">
+      <button className={btn + " sm:col-span-3"} name="op" value="pot">
         {pot ? "Opslaan" : "Potje aanmaken"}
       </button>
     </form>
@@ -75,7 +77,6 @@ export async function PotsPanel() {
           Totaal op actieve spaarrekeningen {money(savings)}. Potjes verdelen
           dit bedrag virtueel. Je rekeningen en maanddoel blijven ongewijzigd.
         </p>
-        <PotForm />
       </section>
       <div className="grid gap-4 sm:grid-cols-2">
         {(data as Pot[]).map((p) => (
@@ -84,12 +85,8 @@ export async function PotsPanel() {
             <p>
               {money(p.allocated)} van {money(p.goal)}
             </p>
-            <progress
-              className="w-full accent-primary"
-              aria-label={p.name}
-              value={Math.min(p.allocated, p.goal)}
-              max={p.goal}
-            />
+            <Meter label={p.name} amount={p.allocated} limit={p.goal}
+              color={p.allocated >= p.goal ? "bg-emerald-500" : undefined} />
             <p className={note}>
               {p.goal <= p.allocated
                 ? "Doel bereikt"
@@ -105,6 +102,12 @@ export async function PotsPanel() {
           </section>
         ))}
       </div>
+      <details key={data.length} open={!data.length || undefined} className="group rounded-3xl border border-dashed bg-card">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-3xl px-4 text-sm font-semibold text-primary hover:bg-accent [&::-webkit-details-marker]:hidden">
+          <Plus aria-hidden="true" size={17} className="group-open:rotate-45" /> Potje toevoegen
+        </summary>
+        <div className="p-4 pt-1"><PotForm /></div>
+      </details>
     </>
   );
 }

@@ -63,14 +63,14 @@ async function EditTransactionForm({ params, searchParams }: EditTransactionPage
       <TransactionFields accounts={accounts.filter((account) => !account.archived_at || account.id === transaction.account_id)}
         transaction={transaction} categories={savedLabels ?? []} />
 
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2">
         <Link href={withBack(path + "/receipt", back)} prefetch={false}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 text-sm font-semibold text-primary hover:bg-primary/20">
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 text-sm font-semibold text-primary hover:bg-primary/20">
           <ReceiptText aria-hidden="true" size={16} />
-          {receiptCount ? `Bekijk bonartikelen (${receiptCount})` : "Bonartikelen toevoegen"}
+          {receiptCount ? `Bonartikelen (${receiptCount})` : "Bonartikelen"}
         </Link>
         <Link href={"/protected/quick?" + (transaction.type === "income" ? "entry=income&" : "") + "copy=" + encodeURIComponent(transaction.id)} prefetch={false}
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border px-3 text-sm font-semibold hover:bg-accent">
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold hover:bg-accent">
           <Copy aria-hidden="true" size={16} /> Kopiëren
         </Link>
       </div>
@@ -85,17 +85,17 @@ async function EditTransactionForm({ params, searchParams }: EditTransactionPage
         <p role="alert">De wijzigingen konden niet worden opgeslagen.</p>
       )}
 
-      <div className="flex flex-wrap items-center gap-4">
-        <button type="submit" className="min-h-11 rounded-xl bg-primary px-4 py-2 text-primary-foreground">
+      <div className="grid grid-cols-2 gap-2 text-sm font-medium">
+        <button type="submit" className="col-span-2 min-h-11 rounded-xl bg-primary px-4 py-2 font-semibold text-primary-foreground hover:opacity-90">
           Wijzigingen opslaan
         </button>
-        <Link href={transactionsHref(back)} className="underline">Annuleren</Link>
+        <Link href={transactionsHref(back)} className="flex min-h-11 items-center justify-center rounded-xl border px-3 hover:bg-accent">Annuleren</Link>
         <Link
           href={withBack(path + "/delete", back)}
           prefetch={false}
-          className="text-sm text-destructive underline"
+          className="flex min-h-11 items-center justify-center rounded-xl border px-3 text-destructive hover:bg-accent"
         >
-          Transactie verwijderen
+          Verwijderen
         </Link>
       </div>
     </form>
